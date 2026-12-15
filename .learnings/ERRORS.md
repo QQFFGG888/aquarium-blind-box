@@ -97,10 +97,14 @@
 | W4 | 鱼永远按 1× 显示 | `buildCard` 在元素未插入 DOM 时 `clientWidth = 0`，且抽卡结果页同样受影响 → 暴露 `el.__fitFish`，插入后用 rAF 重新适配（基准占比 0.62→0.50）。 |
 | W5 | 水族箱布局崩成右侧竖条 | 替换图鉴段 HTML 时误删 `#v-tank / #tankBox / #view / #tankBar / .fishchip` 样式 → 改前先读文件、用精确 Edit，不整段覆盖。 |
 | W6 | **卡包死锁**（抽完永久无法继续） | 初始 3 包只减不增。修：捕获新鱼种 `packs += 1`；图鉴未满且 `packs <= 0` 保底 `packs = 1`。验证：初始 1 包连抽 4 次 packs 守恒 =1、图鉴 4→5 种、`deadlock=false`。 |
-| W7 | 线上功能比本地落后 1 版 | 部署后未校验（历史：`main.js` 仍 `setFace(dir)`、`ui.js` 缺 `bindCardWobble`）。发布前 diff + 发布后核对关键标记（`hasFaceFix` / `hasOldFace` / `hasWobble` / `ready`）。 |
+| W7 | 线上功能比本地落后 1 版 | 部署后未校验（历史：`main.js` 仍 `setFace(dir)`、`ui.js` 缺 `bindCardWobble`）。发布前 diff + 发布后核对关键标记；**2026-12-15 起固定跑 `node tools/audit-online.mjs`（文本/资源）与 `node tools/verify-online.mjs`（交互全流程），两者 exit 0 才视为线上已同步**。 |
 | W8 | 朝向类 bug 回归过两次 | 无自动化回归测试，只靠截图。改动后至少跑 `verify.mjs` + `verify_pack.mjs` 并看关键视图截图。 |
 | W9 | 鱼盖住缸 / 卡面鱼太小 | 初版鱼 2× 固定放大盖住缸 → 用 `96/fishW` 自适应整数倍；`fitPackCanvas` 按可用空间取最大倍数（不强制整数）；`initStage` 需 await 图片加载完成。 |
 | W10 | 同屏鱼像素块大小不一 | 曾按种求整数倍（红绿灯 45px→3×、斗鱼 58px→2×）。**FISH_SPEC v1**：画布统一 84×52、1 精灵像素 = 1 画布像素；体长映射占用宽 40–80px；展示：卡面/图鉴 2×，水族箱/底栏 1×；由 `tools/unify_fish_spec.py` 生成，见 `web/fish/sizes.json`。 |
+| W11 | 360×640 视口下整页只露左下角一小块、画面被压成 180px 宽 | `#screen` 用 `display:grid; place-items:center` 时 grid 子项 `#scaler`（720×1280）被压缩到容器宽 360。修：`#screen` 改 `display:flex; align-items:center; justify-content:center`，`#scaler{flex:0 0 auto}`（实测 rect 360×640、缩放 0.5 后完整居中）。 |
+| W12 | 内嵌 iframe 抽卡动画不启动 / 点击画面无法跳过 | ① iframe `load` 事件早于子页模块执行，此时 `postMessage(gacha-play)` 无人监听 → 子页 `app.start()` 后先发 `gacha-ready`，父页收到再发 `gacha-play`；② 子 iframe 截获点击，父页 `wrap.onclick` 不触发（或只回报父页）→ 子页 `#view` 加 `pointerdown` 直接回 `gacha-done`，父页 `wrap.onclick` 发 `gacha-skip` 兜底；③ 软渲染帧率低动画被拉长，兜底超时改为 `ms + 9000`，正常由 `gacha-done` 结束。 |
+| W13 | 图鉴首排被顶栏/导航遮住；未获得缩略卡成一整块纯黑 | ① `#v-dex` 默认从 y=0 开始 → `#v-dex{top:122px}`（顶栏 65 + 导航 57）；② `filter:brightness(0)` 会把整卡压成黑块 → 改 `grayscale(1) brightness(.42) contrast(1.05) opacity(.62) drop-shadow(2px 3px 0 rgba(4,10,22,.4))` 保留暗剪影层次；③ 验证脚本截图前要等缩略图 `complete`，否则会拍到还未解码的纯色格。 |
+| W14 | 线上核验脚本直接 `fetch('data.js')` 全 403；在 `gacha-stage.html` 里 grep 不到 `gacha-ready`/`embed` | ① 公开域名需分享链接会话：先 GET `?sharecode=…` 取 `set-cookie`，后续请求带 Cookie（浏览器里 `page.evaluate(fetch)` 自动带）；② pixelcore 单文件是 importmap + `data:text/javascript;base64,…` 内联模块，标记须先 base64 解码再查（`audit-online.mjs` 的 `gachaSrc`）。 |
 
 ---
 

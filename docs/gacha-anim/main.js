@@ -9,6 +9,7 @@ import { createApp, setFrame, createUiTheme, createUiHits, drawPointer, font as 
 import { CARDS } from './fishdata.js';
 
 const W = 360, H = 640, BW = 300, BH = 412, CX = 180, CY = 276;
+const EMBED = new URLSearchParams(globalThis.location?.search ?? '').get('embed') === '1';   // 主站内嵌模式：隐藏控件，由 postMessage 触发/回报
 const CARD_X = 30, CARD_Y = 70;                    // 大卡最终位置（300×412，中心 (180,276)）
 setFrame(W, H);
 
@@ -711,7 +712,9 @@ const dur = () => (STATE.fx === 'A' ? meta().durA : meta().durB);
 const card = () => { const list = byRar[STATE.rar]; return list[STATE.sel[STATE.rar] % list.length]; };
 const rarList = (rar) => byRar[rar];
 
+let donePosted = false;
 function startPlay(fx, rar, next = false) {
+  donePosted = false;
   if (fx) STATE.fx = fx;
   if (rar) STATE.rar = rar;
   if (next) STATE.sel[STATE.rar] = (STATE.sel[STATE.rar] + 1) % rarList(STATE.rar).length;
@@ -1087,12 +1090,14 @@ hits.add(LAYOUT.replay.id, LAYOUT.replay.x, LAYOUT.replay.y, LAYOUT.replay.w, LA
 hits.add(LAYOUT.pack.id, LAYOUT.pack.x, LAYOUT.pack.y, LAYOUT.pack.w, LAYOUT.pack.h);
 
 function onHit(id) {
+  if (EMBED) return;
   if (id === 'fxA' || id === 'fxB') { STATE.fx = id === 'fxA' ? 'A' : 'B'; toIdle(); }
   else if (id && id.startsWith('rar')) { STATE.rar = id.slice(3); toIdle(); }
   else if (id === 'replay') { if (STATE.phase === 'idle') startPlay(STATE.fx, STATE.rar, false); else replay(); }
   else if (id === 'pack') { if (STATE.phase === 'idle') startPlay(STATE.fx, STATE.rar, false); }
 }
 window.addEventListener('keydown', (e) => {
+  if (EMBED) return;
   if (e.code === 'Space') { e.preventDefault(); if (STATE.phase === 'idle') startPlay(STATE.fx, STATE.rar, false); else replay(); }
   else if (e.key >= '1' && e.key <= '4') { STATE.rar = RARS[+e.key - 1]; toIdle(); }
   else if (e.key === 'a' || e.key === 'A') { STATE.fx = 'A'; toIdle(); }
@@ -1112,6 +1117,10 @@ const scene = (app) => ({
       if (STATE.t >= dur()) { STATE.t = dur(); STATE.phase = 'done'; STATE.hold = 0; }
     } else if (STATE.phase === 'done') {
       STATE.hold += dt;
+    }
+    if (EMBED && STATE.phase === 'done' && !donePosted && STATE.hold >= 0.5) {
+      donePosted = true;
+      try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'gacha-done' }, '*'); } catch (e) {}
     }
   },
   drawUi(ui, app) {
@@ -1135,12 +1144,14 @@ const scene = (app) => ({
         const twk = 0.35 + 0.65 * Math.abs(Math.sin(STATE.idleT * 2.4 + ph));
         star4(ui, CX + dx, cy + dy, 3, GOLD.light, twk, WHITE);
       }
-      const hx = '点击卡包拆开';
-      txt(ui, hx, CX, 382, 0xf4f9fd, { align: 'center', outline: 0x0c1c33, shadow: 0x061426 });
-      const blink = 0.55 + 0.45 * Math.sin(STATE.idleT * 4);
-      txt(ui, '点选下方按钮切换方案与稀有度', CX, 400, 0x9cc0dd, { align: 'center', alpha: 0.9 });
-      star4(ui, 118, 388, 2 + Math.round(blink * 1), GOLD.light, 0.8);
-      star4(ui, 242, 388, 3 - Math.round(blink * 1), GOLD.light, 0.8);
+      if (!EMBED) {
+        const hx = '点击卡包拆开';
+        txt(ui, hx, CX, 382, 0xf4f9fd, { align: 'center', outline: 0x0c1c33, shadow: 0x061426 });
+        const blink = 0.55 + 0.45 * Math.sin(STATE.idleT * 4);
+        txt(ui, '点选下方按钮切换方案与稀有度', CX, 400, 0x9cc0dd, { align: 'center', alpha: 0.9 });
+        star4(ui, 118, 388, 2 + Math.round(blink * 1), GOLD.light, 0.8);
+        star4(ui, 242, 388, 3 - Math.round(blink * 1), GOLD.light, 0.8);
+      }
     } else {
       const c = card();
       if (STATE.fx === 'A') drawEffectA(ui, th, c, null);
@@ -1164,22 +1175,24 @@ const scene = (app) => ({
       }
     }
 
-    // 顶部方案切换
-    for (const b of LAYOUT.fxBtns) {
-      const fx = b.id === 'fxA' ? 'A' : 'B';
-      drawControl(ui, b, FXS.find((f) => f.id === fx).label, STATE.fx === fx, hits.state(b.id), RARITY[STATE.rar]);
+    if (!EMBED) {
+      // 顶部方案切换
+      for (const b of LAYOUT.fxBtns) {
+        const fx = b.id === 'fxA' ? 'A' : 'B';
+        drawControl(ui, b, FXS.find((f) => f.id === fx).label, STATE.fx === fx, hits.state(b.id), RARITY[STATE.rar]);
+      }
+      // 底部稀有度切换
+      for (const b of LAYOUT.rarBtns) {
+        drawControl(ui, b, b.rar, STATE.rar === b.rar, hits.state(b.id), RARITY[b.rar]);
+      }
+      // 重播
+      drawControl(ui, LAYOUT.replay, '重新开包', false, hits.state('replay'), RARITY[STATE.rar]);
+      // 强度说明 + 操作提示
+      const m = meta();
+      txt(ui, '动效强度 Lv.' + m.lv + ' · ' + m.desc, CX, 586, mixc(RARITY[STATE.rar], WHITE, 0.35), { align: 'center', outline: 0x0c1c33 });
+      txt(ui, '空格重播 · 数字键 1-4 切换稀有度', CX, 604, 0x7fa6c6, { align: 'center' });
+      drawPointer(ui, app.input.pointer, theme);
     }
-    // 底部稀有度切换
-    for (const b of LAYOUT.rarBtns) {
-      drawControl(ui, b, b.rar, STATE.rar === b.rar, hits.state(b.id), RARITY[b.rar]);
-    }
-    // 重播
-    drawControl(ui, LAYOUT.replay, '重新开包', false, hits.state('replay'), RARITY[STATE.rar]);
-    // 强度说明 + 操作提示
-    const m = meta();
-    txt(ui, '动效强度 Lv.' + m.lv + ' · ' + m.desc, CX, 586, mixc(RARITY[STATE.rar], WHITE, 0.35), { align: 'center', outline: 0x0c1c33 });
-    txt(ui, '空格重播 · 数字键 1-4 切换稀有度', CX, 604, 0x7fa6c6, { align: 'center' });
-    drawPointer(ui, app.input.pointer, theme);
   },
   inspect: () => ({ fx: STATE.fx, rar: STATE.rar, phase: STATE.phase, t: +STATE.t.toFixed(3), hold: +STATE.hold.toFixed(3), dur: +dur().toFixed(3), card: card().name, level: meta().lv }),
 });
@@ -1190,6 +1203,30 @@ const app = await createApp({
   width: W, height: H, seed: 7, uiUnit: 'frame', scenes: { main: scene }, initial: 'main', input: { preset: 'menu' },
 });
 window.__gachaRenderer = app.renderer;
+if (EMBED) {
+  window.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.type === 'gacha-play') {
+      const idx = CARDS.findIndex((c) => c.fish === d.fish);
+      if (idx >= 0) {
+        const c = CARDS[idx];
+        STATE.rar = c.rar;
+        STATE.sel[c.rar] = byRar[c.rar].indexOf(c);
+      } else if (d.rar && RAR_META[d.rar]) STATE.rar = d.rar;
+      startPlay(d.fx === 'B' ? 'B' : 'A', STATE.rar, false);
+    } else if (d.type === 'gacha-skip') {
+      if (!donePosted) { donePosted = true; try { if (window.parent !== window) window.parent.postMessage({ type: 'gacha-done' }, '*'); } catch (err) {} }
+    }
+  });
+  // 内嵌模式：动画播放中点击画面 = 跳过（直接通知父页揭晓）
+  const skipNow = () => {
+    if (STATE.phase === 'play' && !donePosted) {
+      donePosted = true;
+      try { if (window.parent !== window) window.parent.postMessage({ type: 'gacha-done' }, '*'); } catch (err) {}
+    }
+  };
+  document.getElementById('view').addEventListener('pointerdown', skipNow);
+}
 window.__gacha = {
   play(fx = STATE.fx, rar = STATE.rar, next = false) { startPlay(fx, rar, next); },
   replay() { replay(); },
@@ -1200,3 +1237,6 @@ window.__gacha = {
   cards: CARDS.map((c) => ({ rar: c.rar, name: c.name })),
 };
 app.start();
+if (EMBED) {
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'gacha-ready' }, '*'); } catch (e) {}
+}

@@ -87,6 +87,48 @@ function roll() {
   for (const f of FISH) { r -= RARITY[f.rarity].w; if (r <= 0) return f; }
   return FISH[0];
 }
+/* 爆裂开包动画：动态 iframe 加载 pixelcore 单文件 gacha-stage.html（内嵌模式），
+   postMessage 传入抽中的鱼与稀有度，动画落定后回传 gacha-done；点击画面可跳过。 */
+let gachaSeq = 0;
+function playGachaAnim(f) {
+  return new Promise((resolve) => {
+    const wrap = $('gachaFx');
+    if (!wrap) { resolve(); return; }
+    wrap.innerHTML = '';
+    const frame = document.createElement('iframe');
+    frame.className = 'gacha-frame'; frame.title = '爆裂开包'; frame.setAttribute('aria-hidden', 'true');
+    let done = false, timer = 0;
+    const finish = () => {
+      if (done) return; done = true;
+      clearTimeout(timer);
+      window.removeEventListener('message', onMsg);
+      wrap.classList.remove('on'); wrap.innerHTML = '';
+      resolve();
+    };
+    const sendPlay = () => {
+      try { frame.contentWindow.postMessage({ type: 'gacha-play', fx: 'A', rar: RARITY[f.rarity].tag, fish: f.id }, '*'); }
+      catch (e) { setTimeout(finish, 1200); }
+    };
+    const onMsg = (e) => {
+      if (!frame.contentWindow || e.source !== frame.contentWindow || !e.data) return;
+      if (e.data.type === 'gacha-ready') sendPlay();
+      else if (e.data.type === 'gacha-done') finish();
+    };
+    window.addEventListener('message', onMsg);
+    // 兜底超时：R 2.6s / SR 2.8s / SSR 3.1s / UR 3.5s（动画时长 + 落定 0.5s）
+    const ms = { 1: 2600, 2: 2800, 3: 3100, 4: 3500 }[f.rarity] || 3200;
+    // 兜底超时放足：软件渲染/低端机帧率低时动画会变慢，正常由 gacha-done 结束；点击画面可随时跳过
+    timer = setTimeout(finish, ms + 9000);
+    wrap.onclick = () => {
+      try { frame.contentWindow.postMessage({ type: 'gacha-skip' }, '*'); } catch (e) {}
+      setTimeout(finish, 40);
+    };
+    wrap.classList.add('on');
+    wrap.appendChild(frame);
+    frame.src = `gacha-stage.html?embed=1&k=${++gachaSeq}`;
+  });
+}
+
 async function openPack() {
   if (opening) return;
   if (S.packs <= 0) { toast('卡包已用完'); return; }
@@ -95,13 +137,9 @@ async function openPack() {
   $('packBtn').classList.add('busy');
   const f = roll();
   queue = [f]; qi = 0;
-  // 把抽中的鱼喂给舞台：捞鱼阶段网兜里显示这条鱼
-  const px = PIX[f.id];
-  if (stage && px) { try { stage.setFish(px.rgba, px.w, px.h); } catch (e) {} }
-  try {
-    if (stage) { stage.start(); await stage.play(); }
-    else await new Promise((r) => setTimeout(r, 900));
-  } catch (e) { console.warn('[pack] 动画失败', e); }
+  // 方案 A「爆裂撕包」：全屏抽卡动画（按抽中鱼的稀有度决定动效强度），结束后切到卡面揭示
+  try { await playGachaAnim(f); }
+  catch (e) { console.warn('[pack] 动画失败', e); }
   $('packBtn').classList.remove('busy');
   showView('reveal'); renderCard();
   opening = false;
@@ -148,123 +186,17 @@ function fitPackCanvas(cv, W, H) {
 /* ═══════════ 卡片：亚克力观鱼盒 ═══════════ */
 /* 构建一张卡（可复用于抽卡结果与图鉴浮卡） */
 function buildCard(f) {
-  const R = RARITY[f.rarity], F = FACTIONS[f.faction];
+  // v15 卡面：docs/card-faces 导出的像素卡 PNG（300×412，按 2× 600×824 显示，像素块 2×2）
   const el = document.createElement('div');
-  el.className = 'card'; el.dataset.r = f.rarity;
-  // 注入稀有度主题变量（主题色 = 闪面色，CSS 与 WebGL2 共用同一套色）
-  const TH = THEME[f.rarity] || THEME[1];
-  el.style.setProperty('--shine', TH.shine);
-  el.style.setProperty('--shine2', TH.shine2 || TH.shine);
-  el.style.setProperty('--bezel', TH.bezel);
-  el.style.setProperty('--cbg', TH.cbg);
-  el.style.setProperty('--cbg-2', TH.cbg2);
-  el.style.setProperty('--cbg-3', TH.cbg3);
-  el.style.setProperty('--cink', TH.cink);
-  el.style.setProperty('--cink-2', TH.cink2);
-  el.style.setProperty('--cline', TH.cline);
-  el.style.setProperty('--tank-bg', TH.tank);
-  el.style.setProperty('--tank-water', TH.tankWater);
-  el.style.setProperty('--glow', TH.glow);
-  el.style.setProperty('--glow-a', String(TH.glowA));
-  const lenNum = f.size ? f.size.replace(/[^0-9.]/g, '') : '--';
-  const origin = (f.origin || '--').replace(/[。.]$/, '');
-  el.innerHTML = `
-    <div class="card-inner">
-      <canvas class="card-shine"></canvas>
-      <!-- 模块化装饰层：角标 / 内框线 / 顶部冠带（按稀有度递进） -->
-      <div class="orn tl"></div><div class="orn tr"></div>
-      <div class="orn bl"></div><div class="orn br"></div>
-      <div class="inner-rule"></div>
-      <div class="crown"><i class="gem"></i><span class="wing l"></span><span class="wing r"></span></div>
-      <!-- 亚克力观鱼盒 -->
-      <div class="tankbox" data-r="${f.rarity}">
-        <div class="tb-water"></div>
-        <div class="tb-glass"></div>
-        <div class="tb-lid"><i></i></div>
-        <div class="tb-deco"></div>
-        <canvas class="tb-fish"></canvas>
-        <div class="tb-bubbles"><i></i><i></i><i></i><i></i></div>
-        <div class="tb-scale"></div>
-        <div class="tb-fac" style="color:${F.color}">${F.name}</div>
-        <div class="tb-rar">${R.tag}</div>
-      </div>
-      <!-- 信息板（主题色随稀有度） -->
-      <div class="plate-info">
-        <div class="pi-orn"></div>
-        <div class="pi-name"><span class="pi-nail l"></span><h3>${f.zh}</h3><span class="len num">${lenNum}<i>cm</i></span><span class="pi-nail r"></span></div>
-        <div class="pi-latin">${f.latin}</div>
-        <div class="pi-sep"></div>
-        <div class="pi-facts">
-          <div class="pf"><em>水温</em><b class="num">${f.temp || '--'}</b></div>
-          <div class="pf"><em>寿命</em><b class="num">${f.life ? f.life + ' 年' : '--'}</b></div>
-          <div class="pf"><em>原产地</em><b class="origin">${origin}</b></div>
-        </div>
-        <div class="pi-foot">
-          <span class="tag" style="color:${F.color}"><i></i>${F.name}</span>
-          <span class="tag">${LAYER[f.layer]}</span>
-          <span class="tag r" data-r="${f.rarity}">${R.tag}</span>
-        </div>
-        <div class="pi-orn bottom"></div>
-      </div>
-    </div>`;
-  // 鱼像素图载入观鱼盒
-  const cv = el.querySelector('canvas.tb-fish');
-  const p = PIX[f.id];
-  if (p && cv) {
-    cv.width = p.w; cv.height = p.h;
-    const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
-    const out = c.createImageData(p.w, p.h); out.data.set(p.rgba);
-    c.putImageData(out, 0, 0);
-    // 鱼尺寸按盒宽整数倍放大。注意：此时 el 可能尚未插入文档，
-    // clientWidth 为 0 会退化到 1 倍，因此暴露 __fitFish 供插入后重新适配。
-    // FISH_SPEC v1：所有鱼统一 84×52 画布，卡面/图鉴固定 2× 显示 —— 像素点大小一致
-    const FISH_SCALE = 2;
-    const fitFish = () => {
-      cv.style.width = (p.w * FISH_SCALE) + 'px';
-      cv.style.height = (p.h * FISH_SCALE) + 'px';
-    };
-    el.__fitFish = fitFish;
-    fitFish();
-  }
-
-  // ── WebGL2 卡面闪光（单例，复用同一 context）+ 悬停 3D 倾斜 ──
-  // 静止只画一帧；仅在悬停/倾斜时进入连续渲染，避免空转与 context 泄漏。
-  const inner = el.querySelector('.card-inner');
-  if (inner) {
-    const shine = mountCardShine(inner, {
-      rarity: f.rarity, colorHex: TH.shine, color2Hex: TH.shine2 || TH.shine,
-      palette: SHINE_PALETTE,
-    });
-    shinCurrent = shine;
-
-    const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (canHover && shine) {
-      let raf = 0, tx = 0, ty = 0, cx = 0, cy = 0;
-      const apply = () => {
-        raf = 0;
-        cx += (tx - cx) * 0.25; cy += (ty - cy) * 0.25;
-        // 原则 6：禁止在代码里旋转/拉伸图片 —— 卡面不做任何几何变换，
-        // 指针只驱动「闪面」的颜色/色相，不驱动形变
-        shine.setTilt((cx / 10), (-cy / 10));
-        if (Math.abs(cx - tx) > 0.05 || Math.abs(cy - ty) > 0.05) raf = requestAnimationFrame(apply);
-      };
-      el.addEventListener('pointermove', (e) => {
-        shine.start();                       // 开始连续渲染
-        const r = el.getBoundingClientRect();
-        const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
-        const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
-        tx = Math.max(-10, Math.min(10, nx * 10));
-        ty = Math.max(-10, Math.min(10, ny * 10));
-        if (!raf) raf = requestAnimationFrame(apply);
-      });
-      el.addEventListener('pointerleave', () => {
-        tx = 0; ty = 0;
-        if (!raf) raf = requestAnimationFrame(apply);
-        // 回正后停止连续渲染（保留最后一帧）
-        setTimeout(() => shine.stop(), 420);
-      });
-    }
-  }
+  el.className = 'card card-v15'; el.dataset.r = f.rarity;
+  const img = document.createElement('img');
+  img.className = 'face';
+  img.src = `assets/cards/${f.id}.png`;
+  img.alt = f.zh;
+  img.width = 300; img.height = 412;
+  img.draggable = false;
+  img.onerror = () => { console.warn('[card] 卡面图缺失', img.src); };
+  el.appendChild(img);
   return el;
 }
 
@@ -290,8 +222,6 @@ function openFishCard(f) {
   modal.classList.add('on');
   modal.setAttribute('aria-hidden', 'false');
   // 布局生效后再适配鱼尺寸（否则 clientWidth 为 0）
-  if (card.__fitFish) requestAnimationFrame(card.__fitFish);
-  bindCardWobble(modal, card);
 }
 /* 浮卡悬停晃动：跟随指针做轻微 3D 转动，移出则回正（无自主旋转） */
 let wobbleCleanup = null;
@@ -370,20 +300,13 @@ function renderDex() {
     const el = document.createElement('div');
     el.className = 'dx' + (own ? '' : ' lock'); el.dataset.r = f.rarity;
     // 每格 = 淡水鱼观察盒：水色分层 + 玻璃反光 + 底部刻度 + 稀有度标签
+    // v15 缩略卡（docs/card-faces 导出的 68×92 像素卡，按 2× 136×184 显示；未获得时压成暗剪影）
     el.innerHTML = `
-      <div class="th">
-        <div class="th-water"></div>
-        <div class="th-glass"></div>
-        <div class="th-scale"></div>
-        <canvas></canvas>
-        ${own ? '' : '<div class="th-unknown" aria-hidden="true">?</div>'}
-        <span class="rr">${R.tag}</span>
-      </div>
+      <div class="th15"><img src="assets/thumbs/${f.id}.png" alt="${f.zh}" width="68" height="92" draggable="false"></div>
       <div class="nm">${own ? f.zh : '未获得'}</div>
       <div class="lt">${own ? f.latin : '--'}</div>`;
     el.onclick = () => (own ? openFishCard(f) : toast('尚未获得这条鱼'));
     box.appendChild(el);
-    if (own) paintFishCanvas(el.querySelector('canvas'), f);
   });
 }
 

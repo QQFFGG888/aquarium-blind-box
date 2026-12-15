@@ -30,7 +30,7 @@
       <div class="mark" aria-hidden="true"><i></i><b></b></div>
       <div class="brand-txt">
         <div class="title">水族箱盲盒</div>
-        <div class="sub">AQUARIUM · 10 种</div>
+        <div class="sub">AQUARIUM · 24 种</div>
       </div>
     </div>
     <div class="sp"></div>
@@ -42,7 +42,7 @@
       </div>
       <div class="stat" title="图鉴收集进度">
         <span class="ico ico-dex" aria-hidden="true"></span>
-        <span class="k">图鉴</span><b class="num v" id="dexN">0/10</b>
+        <span class="k">图鉴</span><b class="num v" id="dexN">0/24</b>
       </div>
       <div class="stat" title="等级">
         <span class="ico ico-lv" aria-hidden="true"></span>
@@ -68,7 +68,7 @@
         <span class="pb-txt">开 启 卡 包</span>
         <span class="pb-sub" id="packBtnSub">消耗 1 个卡包</span>
       </button>
-      <div id="hint">轻点下方按钮 · 抄网入缸捞鱼</div>
+      <div id="hint">轻点下方按钮 · 爆裂开包</div>
     </section>
 
     <!-- 开卡结果 -->
@@ -92,6 +92,8 @@
 </div>
 
 <!-- 图鉴浮卡：点选陈列鱼类后浮现，带悬浮自主微旋转 -->
+<!-- 爆裂开包动画（pixelcore 单文件，本地 gacha-stage.html；打开时动态创建 iframe，结束即移除） -->
+<div id="gachaFx" aria-hidden="true"></div>
 <div id="cardModal" aria-hidden="true" role="dialog" aria-label="鱼类卡片">
   <div class="cm-stage" id="cmStage"></div>
   <button class="cm-close" id="cmClose" aria-label="关闭">关闭</button>

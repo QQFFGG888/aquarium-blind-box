@@ -70,7 +70,8 @@
 | 用途 | 路径 | 规格 | 生成 |
 |---|---|---|---|
 | 卡面设计稿 | `docs/card-faces/fish/big_<id>.png`、`thumb_<id>.png` | 24 种；big 宽 76–196（高 ≤136 画窗），thumb 宽 20–46（高 ≤34 画窗）；高身/竖图按高控宽（神仙鱼 big 118×125 / thumb 30×32、黑白魟 76×123 / 20×32、七彩神仙 132×122 / 30×28） | `tools/pixelate_fish_cards.py`（从 `assets/ref/<id>.s.png` 实拍图转绘，`FISH` 表 24 条） |
-| 游戏主站 | `web/fish/<id>.png` + `sizes.json` | 统一 **84×52**，1 精灵像素 = 1 画布像素，FISH_SPEC v1（10 种） | `tools/unify_fish_spec.py` |
+| 游戏主站 | `web/fish/<id>.png` + `sizes.json` | 统一 **84×52**，1 精灵像素 = 1 画布像素，FISH_SPEC v1（**24 种**，2026-12-15 与卡面 24 种对齐） | `tools/unify_fish_spec.py` |
+| 主站卡面图 | `web/assets/cards/<id>.png`（300×412）、`web/assets/thumbs/<id>.png`（68×92） | 直接导出 v15 设计稿像素卡（24+24 张；卡面 2× 显示为 600×824 / 136×184） | `node tools/export_web_cards.mjs`（读 `docs/card-faces/index.html` 的 `__debug.select(i)` 后 2D canvas 裁切导出） |
 
 - 参考素材抓取：`python tools/fetch_peekfish_refs.py <slug> ...` → `assets/ref/<slug>.webp`（peekfish 原图 960×640 RGBA）+ `<slug>.s.png`（alpha 裁边后缩到宽 256）；同时打印标题与 成体体长 / 适宜水温 / 寿命 / 原生分布 供建卡。sitemap：`https://peekfish.com/wp-sitemap-fish-zh-hans-1.xml`（728 条 /fish/ URL）。
 - 转绘流程：LANCZOS 降采样 → alpha 二值化（保留 ≥96，半透明像素吸附近实心色）→ MEDIANCUT（大 32 色 / 缩略 20 色）→ 大图 UnsharpMask。
@@ -85,7 +86,21 @@
 - **画面组成**：背景深水四阶 + 舞台背光椭圆 + 缓动斜向光柱 + 上浮微粒；卡包 104×136（金框+海蓝竖褶面+圆盘鱼徽+金珠+底部金标）；卡面 300×412 与 v15 卡面同版式（`THEMES` 同一套降饱和配色 + 四角菱钉 + 画窗 + 4 色鱼图 + 名牌/信息盒/原产地/稀有度牌），鱼图由 `tools/build_gacha_data.py` 从 `docs/card-faces/fish/big_*.png` 重定量为 4 色 + 4 张 base64 位图遮罩（`fishdata.js`），用 `ui.bitmap` 逐色叠绘（单帧 ~数百 rect + 4 次 bitmap）。
 - **交互**：顶部 A/B 方案按钮、底部 R/SR/SSR/UR 稀有度按钮、重新开包按钮（每次换该稀有度下一张鱼）、点卡包开包；键盘 空格=重播、1–4 切稀有度、A/B 切方案；每档显示强度说明 `动效强度 Lv.n · …`。
 - **调试/验证接口**：`window.__gacha`（`play(fx,rar,next)` / `seek(t)` / `set(fx,rar)` / `idle()` / `state()` / `cards`）；`seek(t)` 置 `frozen` 且所有动效只由 `t/hold` 驱动 → 配合 `__px.pause(true)` + `__px.step(1)` 可确定性逐帧截图。`tools/shot_gacha.mjs` 自动做命中测试 + 2 方案 × 4 稀有度 × 8 关键帧 + 2 条 UR GIF 帧 → `tools/build_gacha_preview.py` 合成 `shots/gacha-{A,B}-sheet.png`、`gacha-{A,B}-UR.gif`、`gacha-hero-{A,B}.png`、`gacha-idle.png`。
-- **单文件交付**：`node C:/Users/jianpeiyan/.workbuddy/skills/pixelcore/scripts/build-single.mjs docs/gacha-anim/index.html --out docs/gacha-anim/dist/gacha-anim.html`（内联引擎 + fishdata + zpix base64，双击/file:// 可开）。
+- **单文件交付**：`node C:/Users/jianpeiyan/.workbuddy/skills/pixelcore/scripts/build-single.mjs docs/gacha-anim/index.html --out docs/gacha-anim/dist/gacha-anim.html`（内联引擎 + fishdata + zpix base64，双击/file:// 可开；**实际是 importmap + `data:text/javascript;base64` 模块**，在文本里 grep 标记前要先 base64 解码）。
+
+### 2.7 主站接入（`web/` · 2026-12-15：v15 卡面 + 24 种鱼 + 方案 A 爆裂开包）
+
+- **范围**：用户选定**方案 A 爆裂开包**并「将本地更新内容并入公开链接」→ 主站 `web/` 全面换装：卡面结果/图鉴浮卡用 v15 大卡 PNG（`assets/cards`）、图鉴 24 格用 v15 缩略卡（`assets/thumbs`，3 列网格）、`data.js` 鱼种 10 → **24 种**（与卡面 24 条一一对应：R8/SR8/SSR4/UR4；补全 14 种玩法字段与 `web/fish/*.png` 84×52 精灵）。
+- **爆裂开包内嵌协议**（父页 `web/index.html` + `ui.js` 的 `playGachaAnim(f)` ↔ 子页 `web/gacha-stage.html` = `docs/gacha-anim/dist/gacha-anim.html` 副本）：
+  - 子页 `?embed=1`：隐藏全部按钮/提示/键盘/画布点击，只保留动画本身；`pointerdown` 直接跳过。
+  - 父页动态创建 `<iframe class="gacha-frame" src="gacha-stage.html?embed=1&k=N">` 放进 `#gachaFx`；子页 `app.start()` 后 `postMessage({type:'gacha-ready'})` → 父页回 `{type:'gacha-play', fx:'A', rar, fish: id}`（`rar` 取 `RARITY[f.rarity].tag`，并按 `fish` 定位到 `CARDS` 中对应卡与稀有度）→ 落定停留 0.5s 或点击画面，子页回 `{type:'gacha-done'}` → 父页移除 iframe / 清空 `#gachaFx` / resolve → `showView('reveal'); renderCard()`。父页 `wrap.onclick` 发 `gacha-skip`；兜底超时 `ms + 9000`（R 2600 / SR 2800 / SSR 3100 / UR 3500，软件渲染慢，正常由 `gacha-done` 结束）。
+  - **必须用 `gacha-ready` 握手**：iframe `load` 事件早于子页模块执行，直接 postMessage 会丢。
+  - 收集入账仍在父页点「收好卡片」时结算（`S.owned/opened/packs`）；揭示页头栏 `dexN` 在点「收好卡片」前不变是正常行为；新鱼才返还 1 包。
+- **布局修正**：`#screen` 原来是 `display:grid; place-items:center`，在 360×640 视口下把 `#scaler` 压成 180×640 只露一角 → 改 `display:flex; align-items:center; justify-content:center` 且 `#scaler{flex:0 0 auto}`；`#v-dex{top:122px}` 避开顶栏(65)+导航(57)；未获得缩略卡用 `filter:grayscale(1) brightness(.42) contrast(1.05) opacity(.62) drop-shadow(...)` 变暗剪影。
+- **线上核验脚本**（`tools/audit-online.mjs` 文本/资源审计 + `tools/verify-online.mjs` Playwright 交互全流程，均以 `https://aquarium-blind-box.app.workbuddy.host/?sharecode=X6JFOVOWX3` 为目标、全通过 exit 0）：
+  - 直接 `fetch` 静态资源会 **403**，需先访问一次分享链接拿会话 Cookie；`gacha-stage.html` 的标记要 base64 解码后查。
+  - 视口 `360×640 @dsf2`、页面 `#scaler` 缩放 0.5 → 量尺寸要除以 `scaler.width/720` 换回 720×1280 设计像素（卡面 600×824、缩略 136×184、`#v-dex` top=122）；等 `img.complete && naturalWidth===300` 且 `cardIn` 0.4s 结束再量 rect；图鉴截图前等缩略图加载完（偶发首张图未到会显示纯色块）。
+  - 断言：24 鱼数据 + 24×(card/thumb/fish) 全 200；`AQUARIUM · 24 种`、`4/24`、`爆裂开包`；开包 → iframe `state()` `fx==='A' && phase==='play'`；点击跳过 → `v-reveal.on`、`card-v15`、`alt` 与动画 `card` 一致、`nat 300×412`、rect 600×824、`packs 2`、`#gachaFx` 清空；图鉴 24 格 / 3 列 / owned +0 或 +1 / `hudDex` 一致 / 卡包 3(新鱼)或 2(重复)；水族箱视图正常；0 console/pageerror/HTTP≥400。
 
 ---
 

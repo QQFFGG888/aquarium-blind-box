@@ -66,6 +66,90 @@
    "h": 52,
    "bodyW": 50,
    "bodyH": 32
+  },
+  "danio-rerio": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 43,
+   "bodyH": 15
+  },
+  "poecilia-reticulata": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 46,
+   "bodyH": 24
+  },
+  "astronotus-ocellatus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 63,
+   "bodyH": 36
+  },
+  "symphysodon-aequifasciatus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 52,
+   "bodyH": 48
+  },
+  "tanichthys-albonubes": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 43,
+   "bodyH": 17
+  },
+  "trigonostigma-heteromorpha": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 45,
+   "bodyH": 24
+  },
+  "hyphessobrycon-pulchripinnis": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 43,
+   "bodyH": 23
+  },
+  "xiphophorus-maculatus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 45,
+   "bodyH": 26
+  },
+  "trichopodus-leerii": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 51,
+   "bodyH": 30
+  },
+  "trichogaster-lalius": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 50,
+   "bodyH": 33
+  },
+  "mikrogeophagus-ramirezi": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 43,
+   "bodyH": 29
+  },
+  "chromobotia-macracanthus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 65,
+   "bodyH": 32
+  },
+  "pterophyllum-scalare": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 45,
+   "bodyH": 48
+  },
+  "phractocephalus-hemioliopterus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 72,
+   "bodyH": 29
   }
  }
 }

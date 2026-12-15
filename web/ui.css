@@ -99,11 +99,12 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
    多出来的地方是黑边（原则 1 / 2）。 */
 #screen {
   position: fixed; inset: 0;
-  display: grid; place-items: center;
+  display: flex; align-items: center; justify-content: center;
   background: #000;
   overflow: hidden;
 }
 #scaler {
+  flex: 0 0 auto;
   width: 720px; height: 1280px;
   position: relative;
   transform-origin: 50% 50%;
@@ -1154,3 +1155,46 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   transition: width .25s steps(8);
 }
 .ld-hint { font-size: 10px; letter-spacing: 1px; color: #87a18f; }
+
+/* ═══════════ v15 卡面（pixelcore / docs/card-faces 像素卡）+ 爆裂开包动画 ═══════════ */
+#cardSlot { width: 600px; }
+.card.card-v15 {
+  width: 600px; padding: 0; background: none; clip-path: none;
+  filter: drop-shadow(0 6px 0 rgba(4, 10, 22, .55));
+}
+.card.card-v15 .face {
+  display: block; width: 600px; height: 824px;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  user-select: none; -webkit-user-drag: none;
+}
+.card.card-v15[data-r="1"] { filter: drop-shadow(0 6px 0 rgba(4, 10, 22, .55)) drop-shadow(0 0 14px rgba(74, 143, 184, .35)); }
+.card.card-v15[data-r="2"] { filter: drop-shadow(0 6px 0 rgba(4, 10, 22, .55)) drop-shadow(0 0 14px rgba(143, 163, 181, .40)); }
+.card.card-v15[data-r="3"] { filter: drop-shadow(0 6px 0 rgba(4, 10, 22, .55)) drop-shadow(0 0 16px rgba(217, 164, 58, .48)); }
+.card.card-v15[data-r="4"] { filter: drop-shadow(0 6px 0 rgba(4, 10, 22, .55)) drop-shadow(0 0 18px rgba(224, 96, 122, .52)); }
+.cm-stage > .card.card-v15 { width: 600px; }
+.cm-stage > .card.card-v15 .face { width: 600px; height: 824px; }
+
+/* 爆裂开包动画覆盖层：720×1280 画布内的 pixelcore 单文件 iframe */
+#gachaFx {
+  position: absolute; inset: 0; z-index: 45; display: none;
+  background: #0f2649; overflow: hidden;
+}
+#gachaFx.on { display: block; }
+.gacha-frame { width: 720px; height: 1280px; border: 0; display: block; background: #0f2649; }
+
+/* 图鉴：v15 缩略卡 3 列网格（136×184 = 68×92 的 2× 像素块）；视图从顶栏+导航下方开始（65+57=122） */
+#v-dex { top: 122px; }
+#dex { grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 14px; }
+.dx {
+  padding: 10px 6px 12px; align-items: center; gap: 4px;
+  background-color: #143a5c; border: 2px solid #0c1c33;
+  background-image: none;
+}
+.dx .th15 { width: 136px; height: 184px; display: flex; align-items: center; justify-content: center; }
+.dx .th15 img {
+  display: block; width: 136px; height: 184px;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  filter: drop-shadow(2px 3px 0 rgba(4, 10, 22, .55));
+}
+.dx.lock .th15 img { filter: grayscale(1) brightness(.42) contrast(1.05) opacity(.62) drop-shadow(2px 3px 0 rgba(4, 10, 22, .4)); }
+.dx .nm, .dx .lt { max-width: 100%; text-align: center; }

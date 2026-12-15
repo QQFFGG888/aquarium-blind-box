@@ -38,6 +38,20 @@ BODY_CM = {
     'carinotetraodon-travancoricus': 3.5,
     'potamotrygon-leopoldi': 40.0,
     'carassius-auratus': 10.0,
+    'danio-rerio': 3.8,
+    'poecilia-reticulata': 6.0,
+    'astronotus-ocellatus': 35.0,
+    'symphysodon-aequifasciatus': 13.7,
+    'tanichthys-albonubes': 4.0,
+    'trigonostigma-heteromorpha': 5.0,
+    'hyphessobrycon-pulchripinnis': 4.0,
+    'xiphophorus-maculatus': 5.0,
+    'trichopodus-leerii': 12.0,
+    'trichogaster-lalius': 9.5,
+    'mikrogeophagus-ramirezi': 4.0,
+    'chromobotia-macracanthus': 40.0,
+    'pterophyllum-scalare': 10.5,
+    'phractocephalus-hemioliopterus': 60.0,
 }
 
 # 体长 → 画布内目标宽度（封顶 MAX_W）。3cm→40px，90cm→80px，比例压缩但保留层次。

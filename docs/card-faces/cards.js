@@ -878,6 +878,7 @@ async function boot() {
   window.__debug = {
     gh: SIZES.map((s) => [s, FONTS[s].GH]),
     total: CARDS.length, pages: PAGES, pageTags: PAGE_TAGS, pageGroups: PAGE_GROUPS,
+    cards: CARDS.map((c) => ({ rar: c.rar, name: c.name, fish: c.fish })),
     sel: () => sel, page: () => page,
     pager: pagerLayout(), thumbX: (p) => thumbXs(p),
     fit: layoutWarnings(), missing,

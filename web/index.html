@@ -61,6 +61,15 @@
     <!-- 抽卡 -->
     <section class="view on" id="v-pack">
       <div id="stage">
+        <!-- 卡池牌匾（金框深蓝底，与 v15 卡框/卡包同语言） -->
+        <div id="poolPlaque" class="pool-plaque">
+          <i class="pp-gem" aria-hidden="true"></i>
+          <span class="pp-txt">第 1 期卡池 · 淡水鱼</span>
+          <span class="pp-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <!-- 舞台四角金色 L 形角饰 + 菱形钉 -->
+        <i class="stc tl" aria-hidden="true"></i><i class="stc tr" aria-hidden="true"></i>
+        <i class="stc bl" aria-hidden="true"></i><i class="stc br" aria-hidden="true"></i>
         <canvas id="packCanvas"></canvas>
       </div>
       <!-- 卡包额度：每 2 分钟可领取 5 个 · 领取后刷新（2 分钟后可再次领取） -->
@@ -75,12 +84,21 @@
         </div>
         <button id="qBtn" class="q-btn" type="button"><span id="qBtnTxt">领取 ×5</span></button>
       </div>
-      <button id="packBtn" class="packbtn">
-        <span class="pb-ico"></span>
-        <span class="pb-txt">开 启 卡 包</span>
-        <span class="pb-sub" id="packBtnSub">消耗 1 个卡包</span>
+      <!-- 开启卡包：金浮雕框 + 海蓝竖褶面板像素按钮（顶部 5 颗金珠，呼应卡包；左为迷你卡包徽） -->
+      <button id="packBtn" class="packbtn" type="button">
+        <span class="pb-beads" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="pb-l pb-deep" aria-hidden="true"></span>
+        <span class="pb-l pb-mid" aria-hidden="true"></span>
+        <span class="pb-l pb-hi" aria-hidden="true"></span>
+        <span class="pb-field">
+          <span class="pb-row">
+            <span class="pb-ico" aria-hidden="true"></span>
+            <span class="pb-txt">开启卡包</span>
+          </span>
+          <span class="pb-sub" id="packBtnSub">消耗 1 个 · 剩余 3 个</span>
+        </span>
       </button>
-      <div id="hint">轻点下方按钮 · 爆裂开包</div>
+      <div id="hint">轻点按钮 · 捞网出卡</div>
     </section>
 
     <!-- 开卡结果 -->
@@ -104,7 +122,7 @@
 </div>
 
 <!-- 图鉴浮卡：点选陈列鱼类后浮现，带悬浮自主微旋转 -->
-<!-- 爆裂开包动画（pixelcore 单文件，本地 gacha-stage.html；打开时动态创建 iframe，结束即移除） -->
+<!-- 开包动画覆盖层：捞网 → 搅动 → 出卡的 Canvas2D 六镜像素动画（packanim.js；结束/点击跳过后清空） -->
 <div id="gachaFx" aria-hidden="true"></div>
 <div id="cardModal" aria-hidden="true" role="dialog" aria-label="鱼类卡片">
   <div class="cm-stage" id="cmStage"></div>

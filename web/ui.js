@@ -3,6 +3,7 @@
 import { FISH, FACTIONS, RARITY, TEMPER, LAYER } from './data.js';
 import { createPackStage } from './packstage.js';
 import { mountCardShine } from './cardshine.js';
+import { playPackSequence } from './packanim.js';
 
 /* ═══════════ 稀有度主题（主题色 = 闪面色，一处定义同时驱动 CSS 与 WebGL2 闪光） ═══════════ */
 const THEME = {
@@ -143,50 +144,24 @@ function roll() {
   for (const f of FISH) { r -= RARITY[f.rarity].w; if (r <= 0) return f; }
   return FISH[0];
 }
-/* 爆裂开包动画：动态 iframe 加载 pixelcore 单文件 gacha-stage.html（内嵌模式），
-   postMessage 传入抽中的鱼与稀有度，动画落定后回传 gacha-done；点击画面可跳过。 */
-let gachaSeq = 0;
-function playGachaAnim(f) {
-  return new Promise((resolve) => {
-    const wrap = $('gachaFx');
-    if (!wrap) { resolve(); return; }
-    wrap.innerHTML = '';
-    const frame = document.createElement('iframe');
-    frame.className = 'gacha-frame'; frame.title = '爆裂开包'; frame.setAttribute('aria-hidden', 'true');
-    let done = false, timer = 0, readyTimer = 0;
-    const finish = () => {
-      if (done) return; done = true;
-      clearTimeout(timer); clearTimeout(readyTimer);
-      window.removeEventListener('message', onMsg);
-      wrap.classList.remove('on'); wrap.innerHTML = '';
-      resolve();
-    };
-    const sendPlay = () => {
-      try { frame.contentWindow.postMessage({ type: 'gacha-play', fx: 'A', rar: RARITY[f.rarity].tag, fish: f.id }, '*'); }
-      catch (e) { setTimeout(finish, 1200); }
-    };
-    const onMsg = (e) => {
-      if (!frame.contentWindow || e.source !== frame.contentWindow || !e.data) return;
-      if (e.data.type === 'gacha-ready') { clearTimeout(readyTimer); sendPlay(); }
-      else if (e.data.type === 'gacha-done') finish();
-    };
-    frame.onerror = () => finish();
-    window.addEventListener('message', onMsg);
-    // 握手看门狗：内嵌动画页 4.27MB，旧浏览器不支持 importmap 或网络过慢时等不到 gacha-ready
-    // → 直接进入揭晓页（少一段动画，但绝不卡在开包流程）
-    readyTimer = setTimeout(finish, 6000);
-    // 兜底超时：R 2.6s / SR 2.8s / SSR 3.1s / UR 3.5s（动画时长 + 落定 0.5s）
-    const ms = { 1: 2600, 2: 2800, 3: 3100, 4: 3500 }[f.rarity] || 3200;
-    // 兜底超时放足：软件渲染/低端机帧率低时动画会变慢，正常由 gacha-done 结束；点击画面可随时跳过
-    timer = setTimeout(finish, ms + 9000);
-    wrap.onclick = () => {
-      try { frame.contentWindow.postMessage({ type: 'gacha-skip' }, '*'); } catch (e) {}
-      setTimeout(finish, 40);
-    };
-    wrap.classList.add('on');
-    wrap.appendChild(frame);
-    frame.src = `gacha-stage.html?embed=1&k=${++gachaSeq}`;
-  });
+/* 开包动画：捞网 → 搅动 → 出卡（6 镜关键帧 · 2.8s + 落定停留 · Canvas2D 像素动画）
+   抽中的鱼按稀有度驱动动效强度；动画落定后切到卡面揭示页；点击画面可跳过。 */
+async function playGachaAnim(f) {
+  const wrap = $('gachaFx');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  const badge = document.createElement('div');
+  badge.className = 'ga-badge'; badge.setAttribute('aria-hidden', 'true'); badge.textContent = '获得新鱼';
+  wrap.appendChild(badge);
+  wrap.classList.add('on');
+  try {
+    const seq = await playPackSequence(wrap, f);
+    await seq.promise;
+  } catch (e) {
+    console.warn('[pack] 动画失败', e);
+  } finally {
+    wrap.classList.remove('on'); wrap.innerHTML = '';
+  }
 }
 
 async function openPack() {
@@ -202,7 +177,7 @@ async function openPack() {
   $('packBtn').classList.add('busy');
   const f = roll();
   queue = [f]; qi = 0;
-  // 方案 A「爆裂撕包」：全屏抽卡动画（按抽中鱼的稀有度决定动效强度），结束后切到卡面揭示
+  // 捞网 → 搅动 → 出卡：全屏像素开包动画（按抽中鱼的稀有度决定动效强度），结束后切到卡面揭示
   try { await playGachaAnim(f); }
   catch (e) { console.warn('[pack] 动画失败', e); }
   $('packBtn').classList.remove('busy');
@@ -449,7 +424,7 @@ function refreshHud() {
   $('lvN').textContent = 1 + Math.floor(S.opened / 3);
   $('dexN').textContent = Object.keys(S.owned).length + '/' + FISH.length;
   const sub = $('packBtnSub');
-  if (sub) sub.textContent = S.packs > 0 ? ('剩余 ' + S.packs + ' 个卡包') : '卡包已用完 · 先领取额度';
+  if (sub) sub.textContent = S.packs > 0 ? ('消耗 1 个 · 剩余 ' + S.packs + ' 个') : '卡包已用完 · 先领取额度';
   const btn = $('packBtn');
   if (btn) btn.classList.toggle('disabled', S.packs <= 0);
   renderQuota(true);
@@ -499,5 +474,7 @@ export async function initUI(hooks = {}) {
   }
   refreshHud();
   addEventListener('resize', fitTankCanvas);
-  return { PIX, S, showView, renderTankBar, fitTankCanvas, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS } };
+  // seqDemo：验证/截图用，直接播放指定鱼的开包动画（不改存档状态）
+  const seqDemo = (id) => { const f = FISH.find((x) => x.id === id) || FISH[0]; return playGachaAnim(f); };
+  return { PIX, S, showView, renderTankBar, fitTankCanvas, seqDemo, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS } };
 }

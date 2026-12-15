@@ -127,6 +127,27 @@
   - 计时：`setInterval(() => { if (!document.hidden) renderQuota(true); }, 250)`；隐藏时跳过，回来自动按 `Date.now()` 对齐。调试：`window.__ui.quota = {state,claim,render,MAX,MS}`。
 - **核验**：`verify-online.mjs` §2（舞台就绪/画布已绘制 240×240/帧推进/额度初始 5 格可领）、§2.5（领取 3→8、清空、冷却 02:00、倒计时/进度推进、模拟到期自动回满 + toast + 卡包不变）、§3–5（揭晓/图鉴/水族箱：8→7，新鱼返 1 = 8）、§6（桌面 1366×768 含额度条可见可点）、§7（零卡包老存档：迁移满额 → 置灰+高亮引导 → 点开包 toast → 领取 0→5 → 开包揭晓 5→4）；`VERIFY_URL` 环境变量可把脚本指向本地 `http://127.0.0.1:8899/index.html` 预演。
 
+### 2.10 抽卡开包动画「捞网 → 搅动 → 出卡」六镜 + 抽卡页 UI 改版（2026-12-16 第二轮）
+
+- **需求**：参考《抽卡动画序列 · 捞网 → 搅动 → 出卡》示意图（6 帧关键帧 · 总时长 2.8s · 残像/涟漪/气泡/光核/星芒/数据条）制作抽卡像素动画；优化抽卡界面 UI；**重点重做「开启卡包」按钮**——用户明确指出「当前的按钮和示意图中的按钮都与整体 UI 设计完全不契合」→ 只借鉴示意图的**序列结构与信息架构**（牌匾、舞台框、底部操作区），按钮与界面全部改用本作 v15 卡面 / 卡包的视觉语言（金浮雕框 + 海蓝竖褶 + 菱形钉/金珠），不照搬示意图的细青绿线框 HUD 按钮、也不保留旧米黄扁平按钮。
+- **动画实现（`web/packanim.js`，Canvas2D，替代原 pixelcore iframe 方案 A）**：
+  - 画布 720×1280（= 360×640 美术像素 ×2，`R()` 统一把美术坐标 ×2 落盘，`imageSmoothingEnabled=false`）；底图：深海四阶色带 + 呼吸背光椭圆 + 3 条缓动光柱 + 22 粒上浮微粒 + 上下暗角。
+  - 复用素材：`assets/pack/pack_spin.png`（待机帧 0，搅动时按 40fps 循环 24 帧快速旋转，高潮减速回正）；`assets/cards/<id>.png`（v15 卡面 300×412 原生，按 scale 最近邻放大到 2× = 600×824）。
+  - 时间轴 `T = { idle:0, appear:0.4, dip:1.0, stir:1.6, peak:2.2, pop:2.56, end:2.82 }` + `HOLD 0.72` → `TOTAL 3.54s`（2.8s 落定 + 0.72s 停留）。
+  - **六镜**：① 起手待机（卡包浮动 + 按下脉冲环）→ ② 捞网出现（自右下斜入悬停 (268,222)，入画残像方点 2 枚）→ ③ 入水捞取（触水涟漪 1 圈 + 6 粒水花 + 气泡上浮；包体轻晃）→ ④ 搅动加快（绕包椭圆轨道 rx58/ry30 加速划动，弧线轨迹 26 点渐变 + 第二道内圈水纹 + 网框残像 + 涟漪/气泡）→ ⑤ 搅动高潮（卡包背后金色暖光 + 16 枚光核粒子旋聚 + 中心光核 + 一圈气泡爆发 + 4 圈涟漪 + 震屏 + 闪白）→ ⑥ 弹出卡片（0.26s 缩放 0.16→0.44→0.8→1.05→1.0；卡面矩形外沿放射光；星芒 6~14；UR 彩纸；扩散环；捞网退场；`获得新鱼` DOM 标签 `.ga-badge.on` 在 2.56s 出现；水面涟漪淡出）。
+  - 捞网：像素圆环（粗 4px，上亮下暗）+ 圈内 7px 网格 + 沿 rot 方向 6→4px 阶梯斜柄 + 端头金珠；残像为 `ghost:true` 青色轮廓。涟漪 = 参数化椭圆点阵（2~3px 点）；光核粒子 = `2.399` 黄金角螺旋 + `(1-q)^1.5` 向心。
+  - **稀有度强度 `META`（rarity 1..4）**：ghosts 1/2/2/3、ripples 3/3/4/4、sparks 6/8/10/14、rays 0/8/12/16（UR 彩虹色）、burst 6/9/12/16、flash .10/.16/.26/.36、shake 1/2/3/4、confetti 0/0/0/14。
+  - 调试/验证接口 `window.__packAnim = { meta, state(), seek(t), resume(), skip() }`：`seek(t)` 冻结时间轴渲染确定帧（截图/相位断言用）；点击覆盖层或 `skip()` 立即结束；`ui.js` 的 `playGachaAnim` 负责创建 `.ga-badge`、调 `playPackSequence(wrap, f)`、`finally` 清空 `#gachaFx`。`initUI` 返回新增 `seqDemo(id)`（验证/截图用直接播指定鱼动画，不改存档）。
+  - **退役**：`web/gacha-stage.html`（4.27MB pixelcore 单文件 iframe）不再加载，`docs/gacha-anim/` 作为历史演示保留；部署工具不会删除旧文件 → 用 <1KB 废弃占位页覆盖旧路径（见 ERRORS W22）。
+- **抽卡页 UI 改版（`index.html` / `ui.css`）**：
+  - **卡池牌匾** `#poolPlaque`（绝对定位于 `#stage` 内 top 136px，432×46）：深蓝底 + 竖向微纹 + 金框（外深金 2px + 亮金 #e0a51a 2px + 内暗金 + 顶部高光）+ 左菱形钉 `.pp-gem` + `第 1 期卡池 · 淡水鱼`（15px 奶白像素字）+ 右 6 根数据条 `.pp-bars`（金/青高低柱）。
+  - **舞台四角** `.stc.tl/.tr/.bl/.br`：34×34 金色 L 形角线（3px #d99e12）+ 菱形钉（#f3bd22 金珠样式）——呼应 v15 卡框四角；位置 top 226 / bottom 170；`#packCanvas margin-top:56px` 让卡包居中落在角饰框内；`#v-pack` 间距 27→21。
+  - **开启卡包按钮 `.packbtn`（480×138，重点）**：`pb-beads`（5 颗金珠菱形钉跨在顶边，取自卡包顶部 5 颗金珠）→ `pb-l.pb-deep`（#452a08 外深金框）/ `pb-mid`（#b07600 + 内 #d99e12）/ `pb-hi`（#f3bd22，顶部 #fbdc4a 高光条 + 底部 #d99e12 暗边）三层阶梯切角（12px 阶梯 clip-path）→ `pb-field`（inset 10px，海蓝竖褶 `repeating-linear-gradient(90deg,#1a6f8b 0 10px,#135a79 10px 20px)` + 内 2px 金线环 + 顶暗槽/底微光）→ `pb-row`：迷你卡包徽 `.pb-ico`（28×36 金框 + 内海蓝 + 中心金菱 + 顶珠）+ 26px 奶白金 `#fef3a0` 像素字「开启卡包」（深棕描边 + 投影）→ `pb-sub` 11px 浅青「消耗 1 个 · 剩余 N 个」/ 零卡包时「卡包已用完 · 先领取额度」。交互：`:active` 下沉 4px、`.disabled` 去饱和变灰（仍可点提示）、`.pulse` 弹跳；`filter: drop-shadow(0 7px 0 …)` 做投影。
+  - **额度条金框化** `.quota`（480 宽，#e0a51a 2px 边 + 外深金环 + 内暗金环，去掉旧切角 clip-path）；`q-btn` 改小号金浮雕牌（顶 #fbdc4a 高光 / 底 #d99e12 暗边 / 外深金环），冷却态为蓝灰凹槽（#17354f + #2b587a 边）。
+  - 文案：`#hint`「轻点按钮 · 捞网出卡」；`refreshHud` 的 `packBtnSub` 改「消耗 1 个 · 剩余 N 个」。
+- **预览工具**：`node tools/shot_packanim.mjs`（自起临时静态服；截界面三态 `ui-pack-{ready,cooling,zero}.png`、`seqDemo('pterophyllum-scalare')`（SSR 神仙鱼）逐帧 `__packAnim.seek` 抓 `packseq-k0..5.png`（0.18/0.72/1.32/1.88/2.40/2.92s）、`packseq-pop.png`（含「获得新鱼」整页）、48 帧 GIF 帧 → `tools/build_packseq_preview.py` 合成 `packseq-sheet.png`（916×1074 3×2）与 `packseq.gif`（240×427 48 帧 70ms）；stdout `[]`）。
+- **核验**：`verify-online.mjs` 重写（本地预演 23s / 线上 37s）：§1 资源（packstage/packanim/pack_spin/data zh 表）、§2 首屏（牌匾文字/钉/6 数据条、4 角饰、按钮结构 3 层金框 + 5 珠 + 28×36 徽 + 26px 字号 + 480×138 + 命中 + 文案、额度初始、舞台帧推进）、§2.5 额度（不变）、§3 **六镜动画**（`__packAnim.state()` 阶段/总时长 3.54、`seek` 相位表 idle/appear/dip/stir/peak/pop/hold、画布 720×1280 且绘制像素 >10 万、`seek(2.92)` 时 `.ga-badge.on` 文案「获得新鱼」、`skip()` → 揭晓页、揭示卡面与动画鱼/稀有度/中文名一致）、§4-5 图鉴/水族箱、§6 桌面 1366×768（含牌匾/额度/按钮可见 + 动画 seek→揭晓）、§7 零卡包老存档（引导→领取→动画→揭晓 5→4）；`audit-online.mjs` 同步（packanim.js 标记、占位页 <1KB、删 gacha 协议检查）。
+
 ---
 
 ## 3. 卡面迭代史（被否方向与定稿依据）

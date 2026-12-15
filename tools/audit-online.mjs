@@ -1,4 +1,4 @@
-// 线上内容审计（v15 卡面 + 方案 A 爆裂开包 + 精灵堆叠旋转卡包 + 卡包额度刷新）：只读文本标记，不跑渲染。
+// 线上内容审计（v15 卡面 + 精灵堆叠旋转卡包 + 卡包额度刷新 + 捞网搅动出卡动画 + 抽卡页 UI 改版）：只读文本标记，不跑渲染。
 // 用法：node tools/audit-online.mjs   （全部通过 exit 0）
 const BASE = 'https://aquarium-blind-box.app.workbuddy.host/';
 const URL = BASE + '?sharecode=X6JFOVOWX3';
@@ -20,12 +20,10 @@ const index = await get('index.html');
 const data = await get('data.js');
 const ui = await get('ui.js');
 const css = await get('ui.css');
-const gacha = await get('gacha-stage.html');
 const stage = await get('packstage.js');
+const anim = await get('packanim.js');
 const spin = await get('assets/pack/pack_spin.png');
-// 单文件用 importmap + data:text/javascript;base64 内联模块，需解码后再查标记
-const gachaSrc = [...gacha.text.matchAll(/data:text\/javascript;base64,([A-Za-z0-9+/=]+)/g)]
-  .map((m) => Buffer.from(m[1], 'base64').toString('utf8')).join('\n');
+const oldGacha = await get('gacha-stage.html');
 
 const ids = [...data.text.matchAll(/"id":\s*"([^"]+)"/g)].map((m) => m[1]);
 const NEW14 = ['danio-rerio', 'poecilia-reticulata', 'tanichthys-albonubes', 'trigonostigma-heteromorpha', 'hyphessobrycon-pulchripinnis', 'xiphophorus-maculatus', 'trichopodus-leerii', 'trichogaster-lalius', 'mikrogeophagus-ramirezi', 'chromobotia-macracanthus', 'astronotus-ocellatus', 'pterophyllum-scalare', 'symphysodon-aequifasciatus', 'phractocephalus-hemioliopterus'];
@@ -35,10 +33,13 @@ const R = {
     status: index.status,
     sub24: index.text.includes('AQUARIUM · 24 种'),
     dex24: index.text.includes('0/24'),
-    hint: index.text.includes('爆裂开包'),
+    hint: index.text.includes('轻点按钮 · 捞网出卡'),
     gachaFx: index.text.includes('id="gachaFx"'),
-    stage: index.text.includes('gacha-stage.html'),
     quota: index.text.includes('id="quota"') && index.text.includes('id="qBtn"') && index.text.includes('id="qPips"') && index.text.includes('卡包额度'),
+    plaque: index.text.includes('id="poolPlaque"') && index.text.includes('第 1 期卡池 · 淡水鱼') && index.text.includes('pp-bars'),
+    corners: (index.text.match(/class="stc /g) || []).length === 4,
+    btn: index.text.includes('pb-beads') && index.text.includes('pb-field') && index.text.includes('pb-txt') && index.text.includes('开启卡包') && index.text.includes('id="packBtnSub"'),
+    noIframe: !index.text.includes('gacha-stage.html'),
   },
   data: {
     status: data.status, count: ids.length, unique: new Set(ids).size,
@@ -47,28 +48,21 @@ const R = {
   },
   ui: {
     status: ui.status,
-    play: ui.text.includes('function playGachaAnim'),
-    embed: ui.text.includes('gacha-stage.html?embed=1'),
-    playMsg: ui.text.includes("type: 'gacha-play'") && ui.text.includes("fx: 'A'"),
-    doneMsg: ui.text.includes("'gacha-done'"),
+    anim: ui.text.includes("from './packanim.js'") && ui.text.includes('playPackSequence') && ui.text.includes('ga-badge') && ui.text.includes('获得新鱼') && ui.text.includes('seqDemo'),
     cardV15: ui.text.includes('card-v15') && ui.text.includes('assets/cards/'),
     dexThumb: ui.text.includes('assets/thumbs/'),
     quota: ['QUOTA_MAX = 5', '2 * 60 * 1000', 'function claimQuota', 'function renderQuota', 'function quotaState', 'renderQuota(true)', '每 2 分钟可领取'].every((k) => ui.text.includes(k)),
+    btnSub: ui.text.includes('消耗 1 个 · 剩余'),
     noOldAtlas: !ui.text.includes('TANK_ATLAS'),
+    noIframe: !ui.text.includes('gacha-stage.html'),
   },
   css: {
     status: css.status,
-    gachaFx: css.text.includes('#gachaFx') && css.text.includes('.gacha-frame'),
+    gachaFx: css.text.includes('#gachaFx') && css.text.includes('.gacha-canvas') && css.text.includes('.ga-badge'),
     cardV15: css.text.includes('.card.card-v15') && css.text.includes('.dx .th15'),
-    screenFlex: css.text.includes('place-items:center') === false || css.text.includes('#screen{'),
     quota: css.text.includes('.quota') && css.text.includes('.q-pips') && css.text.includes('.q-btn') && css.text.includes('.q-prog'),
-  },
-  gacha: {
-    status: gacha.status, len: gacha.text.length, srcLen: gachaSrc.length,
-    protocol: ['gacha-ready', 'gacha-play', 'gacha-done', 'gacha-skip'].every((k) => gachaSrc.includes(k)),
-    embed: gachaSrc.includes("get('embed')"),
-    fx: gachaSrc.includes('drawEffectA'),
-    fish24: [...gachaSrc.matchAll(/fish:\s*'([^']+)'/g)].length >= 0 && NEW14.every((k) => gachaSrc.includes(`'${k}'`)),
+    plaque: css.text.includes('.pool-plaque') && css.text.includes('.pp-txt') && css.text.includes('.stc'),
+    btn: css.text.includes('.pb-beads') && css.text.includes('.pb-field') && css.text.includes('.pb-txt') && css.text.includes('clip-path') && !css.text.includes('.gacha-frame'),
   },
   stage: {
     status: stage.status,
@@ -78,17 +72,28 @@ const R = {
     noOldAtlas: !stage.text.includes('atlas.png'),
     debug: stage.text.includes('window.__packStage'),
   },
+  anim: {
+    status: anim.status, len: anim.text.length,
+    atlas: anim.text.includes('assets/pack/pack_spin.png'),
+    card: anim.text.includes('assets/cards/'),
+    six: ['idle', 'appear', 'dip', 'stir', 'peak', 'pop', 'hold'].every((k) => anim.text.includes(`'${k}'`)),
+    pop: anim.text.includes('pop: 2.56') && anim.text.includes('const TOTAL = T.end + HOLD'),
+    rarity: ['SSR', 'UR'].every((k) => anim.text.includes(k)),
+    net: anim.text.includes('drawNet') && anim.text.includes('drawRipple') && anim.text.includes('drawCore') && anim.text.includes('drawRays'),
+    debug: anim.text.includes('window.__packAnim') && anim.text.includes('seek('),
+    noIframe: !anim.text.includes('postMessage'),
+  },
   spin: { status: spin.status, bytes: spin.text.length },
 };
-need(index.status === 200 && R.index.sub24 && R.index.dex24 && R.index.hint && R.index.gachaFx, 'index.html 标记不完整', R.index);
+
+need(index.status === 200 && R.index.sub24 && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.plaque && R.index.corners && R.index.btn && R.index.noIframe, 'index.html 标记不完整', R.index);
 need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
-need(css.status === 200 && R.css.gachaFx && R.css.cardV15 && R.css.quota, 'ui.css 标记不完整', R.css);
-need(gacha.status === 200 && gacha.text.length > 4000000 && R.gacha.protocol && R.gacha.embed && R.gacha.fx && R.gacha.fish24, 'gacha-stage.html 不符', R.gacha);
+need(css.status === 200 && R.css.gachaFx && R.css.cardV15 && R.css.quota && R.css.plaque && R.css.btn, 'ui.css 标记不完整', R.css);
 need(stage.status === 200 && R.stage.spinAtlas && R.stage.frames24 && R.stage.canvas2d && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 不符', R.stage);
-need(R.index.quota, 'index.html 缺少额度条 DOM', R.index);
-need(ui.status === 200 && R.ui.quota && R.ui.noOldAtlas, 'ui.js 额度逻辑标记不完整', R.ui);
+need(anim.status === 200 && R.anim.atlas && R.anim.card && R.anim.six && R.anim.pop && R.anim.rarity && R.anim.net && R.anim.debug && R.anim.noIframe, 'packanim.js 不符', R.anim);
 need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 图集不可取', R.spin);
+need(!oldGacha.ok || oldGacha.text.length < 1000, '旧的 gacha-stage.html 应已替换为废弃占位页（部署不删旧文件）', { status: oldGacha.status, len: oldGacha.text.length });
 
 const ok = FAILS.length === 0;
 console.log(JSON.stringify({ url: URL, ok, fails: FAILS, report: R }, null, 2));

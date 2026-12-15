@@ -1,6 +1,6 @@
 # 未决问题与知识缺口 KNOWLEDGE_GAPS
 
-> 更新：2026-12-16 00:50　用法：排期/接手前看 §1–2；提出新方案前先查 §3，避免重复调研或重走被否路线。
+> 更新：2026-12-16 01:50　用法：排期/接手前看 §1–2；提出新方案前先查 §3，避免重复调研或重走被否路线。
 > 置信度分级：L1 需查项目细节 ｜ L2 需查外部来源 ｜ L3 完全不知道，需研究。
 
 ---
@@ -13,7 +13,7 @@
 | 无自动化回归测试 | 朝向类 bug 回归过两次；**卡面侧已有断言**（`shot_cards.mjs`：total=24、缺字 `missing=[]`、文字越界 `fit=[]`、约 20 步键盘/点击交互）；**线上已有** `audit-online.mjs` + `verify-online.mjs`（v15 卡面 / 方案 A / **旋转卡包舞台帧推进 / 卡包额度领取-冷却-到期刷新 / 零卡包老存档恢复** / 24 图鉴 / 水族箱 / 桌面 1366×768 适配）；本地 `web/` 浮卡弹层/详情仍靠截图目检 | 可把浮卡弹层与 `#sheet` 点击纳入本地断言；平台**真实 2 分钟等待**未自动跑（验证用把 `S.qAt` 拨到过去模拟到期），发版前可做一次 2 分钟真实等待手测。 |
 | 14/16px 中文缺位 | Zpix 仅 12px 网格有效；14/16px 覆盖率分数发糊 → 现全部改 12px / 24px | 若确实需要中间字号：换用带 16px 点阵的字库（需评估一致性/体积）或整屏采用 12/24 两档（当前已如此）。 |
 | 三套 UI 资产路径合流中 | `web/` 已接入 v15 卡面大卡/缩略卡与方案 A 动画（卡面/图鉴/揭示用 v15 PNG；抽卡舞台待机、水族箱、底栏仍是 pixelcore WebGL 与 84×52 精灵；顶栏/导航/按钮仍是 `web/` 原型 CSS）。`ui-tank/` 为 720×1280 抽卡细像素历史产物；`docs/card-faces/` 为 360×640 卡面设计真源 | M4 把三屏 UI 外壳（顶栏/导航/按钮/水族箱框）统一到 v15 卡面语言（360×640 像素方格网格）；`web/` 现有 `packstage.js`/`cardshine.js` 的旧卡面路径可在替换后清理 |
-| 发布部署流程 | **发布**：内置工具 `workbuddy_sites_deploy` 覆盖同一应用（链接不变）；**发布后核验已脚本化**：`node tools/audit-online.mjs` + `node tools/verify-online.mjs`（2026-12-15 线上与本地同步，均通过）；无版本号/构建戳，回滚只能重发旧目录 | 可加 `?v=` 构建戳或 `version.json` 并在 `verify-online` 里断言；保留上一版 `web/` 快照以便回滚（git 历史可 checkout 旧 commit 重新发布） |
+| 发布部署流程 | **发布**：内置工具 `workbuddy_sites_deploy` 覆盖同一应用（链接不变）；**只覆盖同名文件、不删除服务器旧文件**（删资源要放 <1KB 占位页覆盖，ERRORS W22）；**发布后核验已脚本化**：`audit-online.mjs` + `verify-online.mjs`（2026-12-16 01:40 线上与本地同步，均通过）；无版本号/构建戳，回滚只能重发旧目录 | 可加 `?v=` 构建戳或 `version.json` 并在 `verify-online` 里断言；保留上一版 `web/` 快照以便回滚（git 历史可 checkout 旧 commit 重新发布） |
 | 内容量 | 主站 **24 种** = 卡面 24 种（`web/data.js`、`web/fish/`、`web/assets/cards|thumbs`、`assets/ref/`、`docs/card-faces/fish/`）；源数据 755 条；MVP 规划 60–100 种 | 抓取/转绘管线已有（`fetch_peekfish_refs.py` / `unify_fish_spec.py` / `pixelate_fish_cards.py` / `build_gacha_data.py` / `export_web_cards.mjs`），但逐种抠图/转绘/验收是人工成本瓶颈；加鱼清单见 `LEARNINGS.md` §5 末尾 |
 | 背景偏色 | 源图 G=127 > B=99，渲染后饱和度约 -25%；用户此前要求暂缓 | 需要时再做通道校正；当前不改。 |
 | 工具脚本历史包袱 | `tools/` 39 个脚本（含新增 `fetch_peekfish_refs.py`、`build_cards_preview.py`、`build_gacha_data.py`、`shot_gacha.mjs`、`build_gacha_preview.py`），多个背景量化/重绘脚本来自被否路线，无弃用标注 | 建 `tools/README` 或在文件头标 `[历史/勿用]`，防止误用旧管线覆盖现行资源。 |
@@ -27,7 +27,7 @@
 |---|---|---|
 | M4 是否直接以卡面 v15 为唯一样式重写抽卡/图鉴/水族箱三屏，并替换 `ui-tank` 抽卡屏？ | L1 | 内部画布已定 360×640 像素方格网格（2026-12-15）；仍需用户确认进入 M4 的范围与是否保留 `ui-tank` 为历史产物。 |
 | 下一批鱼种优先级 / 目标数量（60–100 中先做哪些）？ | L1 | 涉及 `assets/ref` 抓取与转绘排期；现主站/卡面/动画均为 24 种。 |
-| 三屏 UI 外壳（顶栏/导航/按钮/水族箱）是否也全面换成 v15 卡面语言与 360×640 网格？ | L1 | 现仅卡面/图鉴/揭示/抽卡动画是 v15 像素资产；外壳与待机舞台、水族箱仍是 `web/` 原型样式。 |
+| 图鉴 / 水族箱两页的外壳（标题/操作区/底栏）是否继续统一到 v15 金框海蓝语言与 360×640 网格？ | L1 | 抽卡页已于 12-16 完成改版（牌匾/角饰/新开启按钮/金框额度条）；图鉴与水族箱页外壳仍是旧样式（卡面/缩略卡/立绘已 v15）。 |
 
 ---
 
@@ -49,6 +49,7 @@
 | PixelCore 定位 | 已 vendored 到 `web/engine` 与官方 v0.2.0 一致；本地技能装在 `C:/Users/jianpeiyan/.workbuddy/skills/pixelcore`；调研阶段曾判「不进主链路」，后续作为 UI 验证管线（`ui-tank/`）使用并完成交接。 | 12-12 日志第十二轮、`docs/调研报告…` §4.1、`docs/pipeline-audit.md` |
 | 主站接入与发布（2026-12-15 定） | 主站 `web/` = v15 卡面 PNG（`assets/cards` 300×412、`assets/thumbs` 68×92，`export_web_cards.mjs` 导出）+ 24 种鱼（`data.js` 24 条、`fish/` 84×52 24 张）+ **方案 A 爆裂开包**内嵌（`web/gacha-stage.html?embed=1` iframe，`gacha-ready → gacha-play(fx:'A', rar, fish) → gacha-done`，点击画面跳过）；公开链接不变：`https://aquarium-blind-box.app.workbuddy.host/?sharecode=X6JFOVOWX3`（appId `wbapp_qqDcHXzuQFKgt4rSzOXSWZ`，发布目录 `web/`），发布后必须跑 `audit-online.mjs` + `verify-online.mjs`（均 exit 0）。 | 用户 2026-12-15「采用第一种爆裂开包方案。将本地更新内容并入公开链接」；`LEARNINGS.md` §2.7、`ERRORS.md` W11–W14 |
 | 待机舞台与卡包额度（2026-12-16 定） | 抽卡页待机 = **精灵堆叠 3D 旋转卡包**：15 层切片精灵（背封面/金箔边芯+立体金珠/正封面）× 24 视角（15° 步进、俯仰 13°）→ `web/assets/pack/pack_spin.png`（6×4 帧 240×240，由 `tools/gen_pack_spin.py` 生成），`web/packstage.js` 改用 Canvas2D 8fps 播放（旧 WebGL 玻璃缸/抄网图集与 `TANK_ATLAS` 已删）。**卡包额度**：`QUOTA_MAX=5`、`QUOTA_MS=2min`，领取后进入 2:00 冷却、到期自动回满；零卡包时置灰开包按钮 + 高亮「领取 ×5」+ toast 引导；移除旧自动补 1 包兜底（保留新鱼 +1）。 | 用户 2026-12-16 要求；`LEARNINGS.md` §2.8/§2.9、`ERRORS.md` W17–W19/P10 |
+| 开包动画与抽卡页 UI（2026-12-16 第二轮定） | 开包动画 = **Canvas2D 六镜「捞网 → 搅动 → 出卡」`web/packanim.js`**（720×1280=360×640×2；六镜 0/0.4/1.0/1.6/2.2/2.56s + 落定 0.72s = 3.54s；复用 pack_spin 图集与 v15 卡面 PNG；稀有度 META 驱动强度；点击跳过；`__packAnim.seek` 确定性抓帧）。抽卡页 UI = 金框海蓝（v15 卡框/卡包语言）：牌匾「第 1 期卡池 · 淡水鱼」、四角金 L 角饰 + 菱形钉、**新开启按钮（5 金珠 + 3 层金浮雕框 + 海蓝竖褶面板 + 迷你卡包徽 + 26px 奶白字）**、金框额度条 + 小号金浮雕「领取 ×5」。只借鉴示意图的序列结构与信息架构，不采用其细青绿线框 HUD 按钮/旧米黄按钮；旧 pixelcore iframe（gacha-stage.html）退役为占位页。 | 用户 2026-12-16 消息（参考 anim_sequence_hd.png，「当前按钮与示意图按钮都不契合整体 UI」）；`LEARNINGS.md` §2.10、`ERRORS.md` W20–W23/P12 |
 | 鱼图规格 | `web/fish` 用 FISH_SPEC v1（84×52，**24 种**）；`docs/card-faces/fish` 用卡面转绘规格（24 种：big 宽 76–196 高 ≤136 / thumb 宽 20–46 高 ≤34）；`web/assets/cards|thumbs` 是 v15 像素卡成品 PNG。用途不同，不可互替。动画演示用 `docs/gacha-anim/fishdata.js` 的 4 色遮罩版（来源同为卡面鱼图，不直接读 PNG）。 | `web/fish/sizes.json`、`tools/pixelate_fish_cards.py`、`tools/build_gacha_data.py`、`tools/export_web_cards.mjs` |
 | 技术栈选择 | 调研推荐 Vite+TS，但实际落地选择**零构建静态站**（双击可开、file:// 可跑）；`verify_pack.mjs` 直接 file:// 验证。 | `web/` 现状、12-09/12-12 日志 |
 

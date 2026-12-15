@@ -9,7 +9,7 @@
 |---|---|---|
 | `web/` | 可运行主站原型（抽卡 / 揭示 / 图鉴 / 水族箱 4 视图 `v-pack` `v-reveal` `v-dex` `v-tank`） | 可运行；10 种鱼；WebGL2 pixelcore + Canvas2D 降级 |
 | `ui-tank/` | pixelcore 管线的抽卡单屏（720×1280 内部 / 360×640 unit，46 色板） | 已交接（round 3，88%）；存在未闭合项与字体后未重交接 |
-| `docs/card-faces/` | **卡面设计 v13**（v9 厚框基线 + 去藤蔓/波浪线 + 四角几何纹样；14 种鱼 R4/SR4/SSR3/UR3 分 4 页；内部画布 360×640 像素方格网格，含 `cards.js`、`index.html`、`zpix_b64.js`、`fish/` 28 张） | 当前活跃设计真源；预览 `cards-1x/2x/big1/big4/thumbs/pager/all/textproof` 全部重出并自检通过 |
+| `docs/card-faces/` | **卡面设计 v14**（v9 厚框基线 + 四角回退 v9 菱钉/藤蔓卷须 + 直线分隔无波浪线/水纹；14 种鱼 R4/SR4/SSR3/UR3 分 4 页；内部画布 360×640 像素方格网格，含 `cards.js`、`index.html`、`zpix_b64.js`、`fish/` 28 张） | 当前活跃设计真源；预览 `cards-1x/2x/big1/big4/thumbs/pager/all/textproof` 全部重出并自检通过 |
 | `docs/ui-mockups/`、`docs/ui-prompts-v5*.md`、`docs/UI设计-稀有度主题与动效规范.html` | 早期 UI 概念稿 / 规范 / 提示词 | 历史存档，非实现真源 |
 | `docs/pipeline-audit.md`、`docs/调研报告-技术路线与工作管线.md` | 管线审计、技术路线调研（含抓取管线、PixelCore 评估） | 只读参考 |
 | `data/` | 源数据：`fish.json`（755 条）、`fish_clean.json`、`fish_fields.json`、`og.json`、`ref_b64.json`、`cache/*.html` | 静态数据 |
@@ -26,7 +26,7 @@
 
 | 模块 | 现状 | 验证 / 备注 |
 |---|---|---|
-| **卡面设计 v13**（活跃） | **内部画布 360×640 像素方格网格（一格=1 美术像素）**；**14 张卡**：R 红绿灯/斑马鱼/孔雀鱼/熊猫鼠；SR 暹罗斗鱼/宝莲灯/巧克力娃娃/金鱼；SSR 红魔鬼/地图鱼/斑马异型；UR 亚洲龙鱼/七彩神仙/黑白魟；大卡 300×412 + 缩略卡分 4 页（每页 ≤4 张，3 张页居中）+ 分页条（◀▶ + R/SR/SSR/UR 页签；←→ 逐张自动翻页、1–4 跳页、点击可选）；字体 Zpix 12px 8× 超采样；鱼名 24px 描边+投影；**外框=v9 厚浮雕层叠外框**（rimPaint 9px 高光边 + UR 内 6px 彩虹 + 3px 内暗线 + 斜光底板 + 1px 亮饰线）；**四角=HUD 几何纹样**（方形节点芯片 + 45° 阶梯方点 + 菱形环饰 + 双灯方点，主题色）；分隔线=1px 细直线 + 菱形组；**无藤蔓卷须、无波浪线、画窗无水纹**；SSR 画窗金色；R/SR/SSR 牌填充提亮（`BADGE_FILL`）；UR 镭射；5 字名 `short`（巧克力娃娃→巧克力） | `node tools/shot_cards.mjs` → `[]`（自动断言 14 张/无缺字/无越界 + 12 步交互，合成全部预览）；预览：`cards-2x.png`、`cards-{sr,ssr,ur}-2x.png`、`cards-1x.png`、`cards-big1.png`、`cards-big4.png`、`cards-thumbs.png`（1360×672）、`cards-pager.png`（1368×680，四页分页对照）、`cards-all.png`（1612×1300，14 卡总览）、`cards-textproof.png`（1000×1372） |
+| **卡面设计 v14**（活跃） | **内部画布 360×640 像素方格网格（一格=1 美术像素）**；**14 张卡**：R 红绿灯/斑马鱼/孔雀鱼/熊猫鼠；SR 暹罗斗鱼/宝莲灯/巧克力娃娃/金鱼；SSR 红魔鬼/地图鱼/斑马异型；UR 亚洲龙鱼/七彩神仙/黑白魟；大卡 300×412 + 缩略卡分 4 页（每页 ≤4 张，3 张页居中）+ 分页条（◀▶ + R/SR/SSR/UR 页签；←→ 逐张自动翻页、1–4 跳页、点击可选）；字体 Zpix 12px 8× 超采样；鱼名 24px 描边+投影；**外框=v9 厚浮雕层叠外框**（rimPaint 9px 高光边 + UR 内 6px 彩虹 + 3px 内暗线 + 斜光底板 + 1px 亮饰线）；**四角=v9 纹样**（分层 2px 方格菱形主钉 r5 + 副钉 r2 + 像素藤蔓卷须 `vineStem/vineCurl`；v13 HUD 几何角饰被否）；分隔线=1px 细直线 + 菱形组；**无波浪线、画窗无水纹**；SSR 画窗金色；R/SR/SSR 牌填充提亮（`BADGE_FILL`）；UR 镭射；5 字名 `short`（巧克力娃娃→巧克力） | `node tools/shot_cards.mjs` → `[]`（自动断言 14 张/无缺字/无越界 + 12 步交互，合成全部预览）；预览：`cards-2x.png`、`cards-{sr,ssr,ur}-2x.png`、`cards-1x.png`、`cards-big1.png`、`cards-big4.png`、`cards-thumbs.png`（1360×672）、`cards-pager.png`（1368×680，四页分页对照）、`cards-all.png`（1612×1300，14 卡总览）、`cards-textproof.png`（1000×1372） |
 | **主站 web/** | 4 视图可切换；卡包/抄网/揭晓/卡面摇摆/图鉴观察盒/水族箱；卡包补给防死锁；单例 shine；离开水族箱释放 context；软渲染走 Canvas2D；修复后 swiftshader 实测 ≈60fps | `node verify.mjs`（本地 8899 端口静态服 + Chrome）；`node verify_pack.mjs`（file:// + 截图 `shots/pack-*.png`）；`node tools/verify-economy.mjs` 等 |
 | **pixelcore 抽卡屏 ui-tank/** | 世界层 bake（水体圆顶法线+三条光柱；金框/卷草/徽章/卡包/概率面板）→ UI 层 `drawUi` 四态；字体已改 8× 超采样 Zpix（`cjkfont.js`）。3 轮 round 后 `HANDOVER: OK at 88 % (min 40/45)`（round 3）。之后字体修复 + round 4（新计时 min 1/45，lone-px 0.0%，flat 65% 未闭合），**未重拍状态总表、未重新 `--handover`** | `ui-tank/DECISIONS.md`、`ui-tank/shots/LOG.md`、`shots/rounds/r03/sheet.png`、`fix1_textproof.png` |
 | **数据/资产** | 源数据 755 条；主站接入 10 种鱼；卡面 14 种（主站 10 + 新抓 4）；参考素材 14 种；两套鱼图规格（见 `LEARNINGS.md` §2.5） | `web/data.js`（10 条完整玩法字段）、`web/fish/sizes.json`、`assets/ref/`、`docs/card-faces/fish/` |
@@ -56,8 +56,8 @@
 1. **M0 调研**（12-09）：技术路线与数据/图片管线 → `docs/调研报告-技术路线与工作管线.md`。
 2. **M1 主站原型**（12-09 ~ 12-13）：`web/` 4 视图、pixelcore 接入、性能治理、FISH_SPEC v1、工作区清理 → 可运行。
 3. **M2 管线验证**（12-15）：`ui-tank/` 抽卡单屏按 pixelcore 规格→round→交接（88%）；未闭合 `flat 65%`；字体修复待重交接。
-4. **M3 卡面定稿**（12-15）：`docs/card-faces/` 最终定为 **v13**（在 v9 厚浮雕层叠外框 + 2px 方格菱形 + 宝石/圆徽 + 翼耳名牌 + 字体 8× 超采样/名称投影/SSR 金背景/牌提亮基础上，按用户要求删去四角藤蔓卷须与全部内部波浪线/画窗水纹，四角改 HUD 几何纹样；鱼种扩到 **14 种** R4/SR4/SSR3/UR3 并分 4 页 + 分页条；v10–v12 HUD 线框边框已作废并回退过）；预览合成已脚本化并带自动自检（`shot_cards.mjs` 断言 total/fit/missing/交互 + `build_cards_preview.py` 6 张合成图）。
-5. **M4 三屏扩展（下一步）**：**内部画布已定：360×640 像素方格网格（360 列 × 640 行，一格 = 1 美术像素；非物理分辨率，显示按整数倍放大）**。以 v13 卡面语言统一实现 抽卡 / 图鉴 / 水族箱（取代 `ui-tank` 细像素方案，并与 `web/` 原型合流）。
+4. **M3 卡面定稿**（12-15）：`docs/card-faces/` 最终定为 **v14**（v9 厚浮雕层叠外框 + 2px 方格菱形 + 宝石/圆徽 + 翼耳名牌 + 字体 8× 超采样/名称投影/SSR 金背景/牌提亮；四角回退到 v9 的菱钉 + 藤蔓卷须纹样；内部波浪线/画窗水纹已删且分隔线为 1px 直线 + 菱形组；鱼种 **14 种** R4/SR4/SSR3/UR3 分 4 页 + 分页条；v10–v12 HUD 线框边框与 v13 HUD 几何角饰均被否）；预览合成已脚本化并带自动自检（`shot_cards.mjs` 断言 total/fit/missing/交互 + `build_cards_preview.py` 6 张合成图）。
+5. **M4 三屏扩展（下一步）**：**内部画布已定：360×640 像素方格网格（360 列 × 640 行，一格 = 1 美术像素；非物理分辨率，显示按整数倍放大）**。以 v14 卡面语言统一实现 抽卡 / 图鉴 / 水族箱（取代 `ui-tank` 细像素方案，并与 `web/` 原型合流）。
 6. **M5 内容扩容与发布**：卡面 14 种 / 主站 10 种 → MVP 60–100 种（源数据 755 条）；发布前核对线上版本。
 
 ## 6. Git 基线记录
@@ -67,3 +67,4 @@
 - `c3b3293` docs: add self-evolution pitfall audit knowledge base（`.learnings/` 五份文档 + 当日日志）。
 - 后续提交：`a702369` chore(tools): automate card preview composition + record 360x640 canvas grid decision（= v9 卡面快照）；`aa1fc40` v10 → `a4dc522` v11 → `54ae525` v12 → `77abc15` revert(card-faces): roll back border and visuals to v9 (a702369)。
 - v13 提交：`d1f6e66` feat(card-faces): v13 remove vines/wave lines, HUD geometric corners, expand cards to 14 fish with paged thumbnails（`docs/card-faces/` v13 + 14 种 `fish/` + 4 种新参考素材 + `tools/fetch_peekfish_refs.py` + `shot_cards.mjs`/`build_cards_preview.py` 自检与预览扩展 + 预览图 + `.learnings/` 同步）。
+- v14 提交：`revert(card-faces): v14 restore v9 corner ornament (diamond studs + vine curls)`（四角回退 v9 纹样，保留 v13 直线分隔/无水纹/14 鱼分页；大卡左上/右上 64×64 与 `a702369` diff=0）。

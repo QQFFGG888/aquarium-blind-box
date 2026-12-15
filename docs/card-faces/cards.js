@@ -1,10 +1,11 @@
-/* 水族箱盲盒 · 卡牌卡面设计 v13
+/* 水族箱盲盒 · 卡牌卡面设计 v14
  * 固定画布 360×640，1 画布像素 = 1 美术像素；内部画布 360×640 像素方格网格。
- * - 在 v9（已认可的厚浮雕层叠外框 + 2px 方格菱形 + SSR 金画窗 + 鲜亮牌填充 + 字体 8× 超采样 + 名称投影）基础上：
- *   去除四角藤蔓卷须与全部内部波浪线（分隔线改 1px 细直线 + 菱形组；画窗底部水纹删除）
- *   四角改为参考 HUD 角饰的像素化几何纹样：方形节点芯片 + 45° 阶梯方点 + 菱形环饰 + 双灯方点，配色随稀有度主题
- * - 鱼种扩充：14 种（R 4 / SR 4 / SSR 3 / UR 3），按稀有度分 4 页：R/SR 各 4 张、SSR/UR 各 3 张居中排布；
- *   底部为分页条（左右箭头 + R/SR/SSR/UR 页签，数字键 1-4 直达，←→ 逐张切换并自动翻页）
+ * - 四角纹样回退到 v9：分层 2px 方格菱形角钉（r5 主钉 + 两颗 r2 副钉）+ 沿两条边的像素藤蔓卷须
+ *   （v13 的 HUD 几何角饰——方形芯片/阶梯方点/菱形环饰/双灯方点——被否，已移除）
+ * - 保留 v13 其余结论：分隔线为 1px 细直线 + 菱形组（无正弦波纹）、画窗底部无水纹；鱼种 14 种
+ *   （R 4 / SR 4 / SSR 3 / UR 3），按稀有度分 4 页（SSR/UR 各 3 张居中），底部分页条（◀▶ + 页签，
+ *   数字键 1-4 直达，←→ 逐张切换并自动翻页）
+ * - 在 v9（已认可的厚浮雕层叠外框 + 2px 方格菱形 + SSR 金画窗 + 鲜亮牌填充 + 字体 8× 超采样 + 名称投影）基础上
  * - 缩略卡名牌宽度有限（约 4 个汉字）：5 字鱼名在缩略卡用 card.short（如 巧克力娃娃 → 巧克力） */
 (() => {
 'use strict';
@@ -319,7 +320,7 @@ function drawText(str, x, y, color, o = {}) {
   return w;
 }
 
-// ============================ 装饰件（菱形 / 角部几何纹样） ============================
+// ============================ 装饰件（菱形 / 藤蔓卷须角饰） ============================
 function hexRgb(h) { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
 function mixHex(a, b, t) {
   const A = hexRgb(a), B = hexRgb(b);
@@ -344,44 +345,43 @@ function dstud(cx, cy, r, th) {
   if (r >= 4) cdia(cx, cy, r - 3, 2, th.plateStud);
   R(cx - 1, cy - 1, 2, 2, '#ffffff');
 }
-/** 角局部坐标矩形（含端点）：(ox,oy) 为角，(dx,dy)=±1 为向卡内方向，u/v 为离角距离 */
-function cBox(ox, oy, dx, dy, u0, v0, u1, v1, c) {
-  const ax = ox + dx * u0, bx = ox + dx * u1, ay = oy + dy * v0, by = oy + dy * v1;
-  R(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax) + 1, Math.abs(by - ay) + 1, c);
-}
-/** 四角几何纹样（参考 HUD 角饰的像素化转译，配色随稀有度主题）：
- *  方形节点芯片 + 45° 阶梯方点 + 菱形环饰 + 双灯方点；沿顶/底与左/右两条边镜像排布 */
-function cardCorner(ox, oy, dx, dy, th) {
-  const boxAt = (map, u0, v0, u1, v1, c) => {
-    const a = map(u0, v0), b = map(u1, v1);
-    R(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]) + 1, Math.abs(b[1] - a[1]) + 1, c);
-  };
-  const mapT = (u, v) => [ox + dx * u, oy + dy * v];     // 沿顶/底边
-  const mapL = (u, v) => [ox + dx * v, oy + dy * u];     // 沿左/右边
-  for (const map of [mapT, mapL]) {
-    // 45° 阶梯方点（芯片 → 菱形环饰）
-    for (const [u0, v0] of [[22, 6], [27, 3]]) {
-      boxAt(map, u0, v0, u0 + 3, v0 + 3, th.out);
-      boxAt(map, u0 + 1, v0 + 1, u0 + 2, v0 + 2, th.plateStud);
-    }
-    // 菱形环饰（1px 阶梯菱形，11×11，位于边框带中央）
-    const dc = map(38, 7);
-    diam(dc[0], dc[1], 5, th.out);
-    diam(dc[0], dc[1], 4, th.plateStud);
-    diam(dc[0], dc[1], 2, th.mark);
-    diam(dc[0], dc[1], 1, th.rimLight);
-    // 双灯方点（5×5 描边 + 3×3 亮芯）
-    for (const u0 of [48, 56]) {
-      boxAt(map, u0, 4, u0 + 4, 8, th.out);
-      boxAt(map, u0 + 1, 5, u0 + 3, 7, th.plateStud);
-      boxAt(map, u0 + 1, 5, u0 + 1, 5, th.mark);
+/** 藤蔓卷须：在映射坐标 (cu,cv) 处画 r0→r1 螺旋（1px 浅色藤身 + 1px 深色描边），a0 为起始角 */
+function vineCurl(map, cu, cv, r0, r1, turns, th, dir, a0, t = 1) {
+  for (const [w, c] of [[t + 1, th.out], [t, th.plateStud]]) {
+    const steps = Math.max(24, Math.round(turns * 36));
+    T.fillStyle = c;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps, ang = a0 + dir * u * turns * Math.PI * 2, rad = r0 + (r1 - r0) * u;
+      const p = map(cu + Math.cos(ang) * rad, cv + Math.sin(ang) * rad);
+      T.fillRect(Math.round(p[0] - w / 2), Math.round(p[1] - w / 2), w, w);
     }
   }
-  // 方形节点芯片 12×12（深描边 + 亮面 + 主题色内芯 + 白高光）
-  cBox(ox, oy, dx, dy, 9, 9, 20, 20, th.out);
-  cBox(ox, oy, dx, dy, 10, 10, 19, 19, th.plateStud);
-  cBox(ox, oy, dx, dy, 12, 12, 17, 17, th.mark);
-  cBox(ox, oy, dx, dy, 12, 12, 13, 13, '#ffffff');
+}
+/** 藤蔓茎：局部坐标折线，1px 浅色藤身 + 1px 深色描边 */
+function vineStem(map, pts, th, t = 1) {
+  for (const [w, c] of [[t + 1, th.out], [t, th.plateStud]]) {
+    T.fillStyle = c;
+    for (let i = 0; i + 3 < pts.length; i += 2) {
+      const xa = pts[i], ya = pts[i + 1], xb = pts[i + 2], yb = pts[i + 3];
+      const n = Math.max(1, Math.round(Math.max(Math.abs(xb - xa), Math.abs(yb - ya))));
+      for (let k = 0; k <= n; k++) {
+        const p = map(xa + (xb - xa) * k / n, ya + (yb - ya) * k / n);
+        T.fillRect(Math.round(p[0] - w / 2), Math.round(p[1] - w / 2), w, w);
+      }
+    }
+  }
+}
+/** 四角（v9 纹样）：分层 2px 方格菱形角钉 r5 + 沿两条边伸出的像素藤蔓卷须 + 两颗边框副菱形 r2 */
+function cardCorner(ox, oy, dx, dy, th) {
+  const mapT = (u, v) => [ox + dx * u, oy + dy * v];     // 沿顶/底边，v 指向卡片内侧
+  const mapL = (u, v) => [ox + dx * v, oy + dy * u];     // 沿左/右边
+  for (const map of [mapT, mapL]) {
+    vineStem(map, [24, 8, 31, 8, 38, 10], th);
+    vineCurl(map, 44.5, 10, 6.4, 2.6, 0.95, th, 1, Math.PI);
+  }
+  dstud(ox + dx * 16, oy + dy * 16, 5, th);
+  dstud(ox + dx * 60, oy + dy * 8, 2, th);
+  dstud(ox + dx * 8, oy + dy * 60, 2, th);
 }
 /** 分隔饰线：1px 细直线 + 端点小菱形 + 左右伴随菱形 + 中央分层菱形（无波纹；r 为中央菱形半径） */
 function ornLine(yc, th, r) {
@@ -511,7 +511,7 @@ function drawBig(card, img, sil) {
     }
   }
   rring(14, 14, BW - 28, BH - 28, 7, 1, th.mark);       // 亮饰线
-  // 四角：方形节点芯片 + 阶梯方点 + 菱形环饰 + 双灯方点
+  // 四角：分层菱形角钉 + 藤蔓卷须 + 副菱形（v9 纹样，像素方格阶梯）
   cardCorner(0, 0, 1, 1, th); cardCorner(BW, 0, -1, 1, th);
   cardCorner(0, BH, 1, -1, th); cardCorner(BW, BH, -1, -1, th);
   // 四边中点分层菱形钉

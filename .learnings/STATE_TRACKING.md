@@ -67,4 +67,4 @@
 - `c3b3293` docs: add self-evolution pitfall audit knowledge base（`.learnings/` 五份文档 + 当日日志）。
 - 后续提交：`a702369` chore(tools): automate card preview composition + record 360x640 canvas grid decision（= v9 卡面快照）；`aa1fc40` v10 → `a4dc522` v11 → `54ae525` v12 → `77abc15` revert(card-faces): roll back border and visuals to v9 (a702369)。
 - v13 提交：`d1f6e66` feat(card-faces): v13 remove vines/wave lines, HUD geometric corners, expand cards to 14 fish with paged thumbnails（`docs/card-faces/` v13 + 14 种 `fish/` + 4 种新参考素材 + `tools/fetch_peekfish_refs.py` + `shot_cards.mjs`/`build_cards_preview.py` 自检与预览扩展 + 预览图 + `.learnings/` 同步）。
-- v14 提交：`revert(card-faces): v14 restore v9 corner ornament (diamond studs + vine curls)`（四角回退 v9 纹样，保留 v13 直线分隔/无水纹/14 鱼分页；大卡左上/右上 64×64 与 `a702369` diff=0）。
+- v14 提交：`975c08f` revert(card-faces): v14 restore v9 corner ornament (diamond studs + vine curls); drop v13 HUD corners（四角回退 v9 纹样，保留 v13 直线分隔/无水纹/14 鱼分页；大卡左上/右上 64×64 与 `a702369` diff=0）。

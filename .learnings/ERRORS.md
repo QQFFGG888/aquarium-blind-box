@@ -51,7 +51,7 @@
 | C7 | 手绘像素鱼糊成块 | 删除手绘鱼，改**实拍转绘**：`assets/ref/<id>.s.png` → LANCZOS 降采样 → alpha 二值化（保留 ≥96，半透明像素吸附近实色）→ MEDIANCUT（大 32 色 / 缩略 20 色）→ 大图 UnsharpMask。`tools/pixelate_fish_cards.py`；输出 `docs/card-faces/fish/big_*`（宽 128/134/152/196）与 `thumb_*`（宽 34/38/42/46）。**不要与 `web/fish/*.png`（84×52 FISH_SPEC v1）混用**。 |
 | C8 | 标签体系跑偏（阵营签、底部稀有度、单独拉丁/体长标签） | v4 定稿：信息项只留 水温 / 寿命 / 水层 / 原产地；拉丁名原文直接写在鱼名正下方（斜体，无标签盒）；体长右对齐在名称右侧 + 双箭头符号；去掉阵营与底部稀有度；稀有度只在右上；缩略卡只显示 鱼图 / 稀有度 / 名称。 |
 | C9 | 某些分隔线颜色不对/串色 | 旧 `dotLine` 用 `th.dot`（THEMES 无此键）→ `fillStyle = undefined` 被忽略而沿用上一次颜色，不报错。**像素函数颜色参数必须是真实色值**；现行分隔线用 `th.mark` 等显式颜色。 |
-| C10 | 预览合成图没更新 / 与卡面不同步 | `cards-big4.png`、`cards-thumbs.png`、`cards-textproof.png` 是 PIL 后处理（不在 `shot_cards.mjs` 内）；每次改版必须重合成。2× 截图（720×1280）中卡片区域换算：`屏幕 = (60 + 2x, 36 + 2y)`（x,y 为卡面 360×640 坐标）。脚本 stdout 必须是 `[]`。 |
+| C10 | 预览合成图没更新 / 与卡面不同步 | 派生产物 `cards-big1 / big4 / thumbs / textproof` 由 `tools/build_cards_preview.py` 生成，`shot_cards.mjs` 截图成功后会自动调用它（失败写入错误数组）；若只手动替换了部分截图，需单独重跑 `python tools/build_cards_preview.py`。2× 截图中卡片区换算 `(60+2x, 36+2y)`。`shot_cards.mjs` stdout 必须是 `[]`。 |
 | C11 | 文件内混用多套尺寸口径 | 卡面预览固定 360×640：大卡 300×412 @(30,18)；缩略卡 68×92 @y=460、x=`[26,106,186,266]`；画窗 (20,20) 260×168（标本区 244×136 + 标尺 16）；面板 (20,192) 260×204。改版先对坐标表。 |
 
 ---

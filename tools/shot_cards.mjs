@@ -1,4 +1,5 @@
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
 import path from 'path';
 import { pathToFileURL } from 'url';
 const require = createRequire(import.meta.url);
@@ -35,5 +36,12 @@ await page1.waitForFunction('window.__ready === true', null, { timeout: 15000 })
 await page1.waitForTimeout(200);
 await page1.screenshot({ path: 'shots/cards-1x.png' });
 await page1.close();
-console.log(JSON.stringify(errs));
 await browser.close();
+// 预览合成（tools/build_cards_preview.py）：cards-big1 / cards-big4 / cards-thumbs / cards-textproof
+if (errs.length === 0) {
+  const py = process.env.PYTHON || 'python';
+  const comp = spawnSync(py, [path.resolve('tools/build_cards_preview.py')], { encoding: 'utf8' });
+  if (comp.status !== 0) errs.push('compose: ' + String(comp.stderr || comp.stdout || ('exit ' + comp.status)).trim().slice(0, 300));
+  else if (comp.stdout) process.stderr.write(comp.stdout);
+}
+console.log(JSON.stringify(errs));

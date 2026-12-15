@@ -21,7 +21,8 @@
 
 ### 2.1 画布与像素网格
 
-- 逻辑画布 **360×640**（竖屏 9:16）；**1 画布像素 = 1 美术像素**；`imageSmoothingEnabled=false`；页面只做整数倍最近邻放大（`fit()` 取 `min(floor(innerW/360), floor(innerH/640))`）。
+- **内部画布 = 360×640 像素方格网格**（360 列 × 640 行，一格 = 1 美术像素；2026-12-15 确认）。这是项目排列像素方格的网格尺寸，不是物理分辨率：720×1280 只是 2× 输出尺寸，`ui-tank` 的 720×1280 + unit 2 等价于同一 360×640 网格。
+- **1 画布像素 = 1 美术像素**；`imageSmoothingEnabled=false`；页面只做整数倍最近邻放大（`fit()` 取 `min(floor(innerW/360), floor(innerH/640))`）。
 - 所有坐标、线宽、圆角都用整数像素图元拼：`rrect / ringPx / rimPaint / poly / ellipse / cdia / waveLine`；圆角用阶梯拟合，曲线用 1px 波形或卷须曲线。
 - 可选图标/文字全部落在同一像素网格上：菱形台阶 = 2px 方格；插值/缩放只允许整数倍。
 
@@ -106,11 +107,11 @@
 - **鱼剪影**：canvas `drawImage` → `source-in` 填稀有度深色 → `destination-in` 填 `rgba(0,0,0,alpha)`；先垫 `(fx+dx, fy+dy)` 再画鱼。
 - **波浪线**：`for x=x0..x1: P(x, y + round(amp*sin((x-x0)*2π/per)), c)`。
 - **藤蔓卷须**：`vineCurl(map,cu,cv,r0,r1,turns,th,dir,a0)`：先画 `t+1` 深色 `out` 再画 `t` 浅色 `plateStud`，点经 `map(u,v)` 镜像到四角。
-- **预览流水线**：`node tools/shot_cards.mjs`（返回 `[]`）→ PIL 裁切/合成：单卡裁 `(44,20,676,876)`；2× 卡片区换算 `(60+2x, 36+2y)`；文字 proof 用于逐字核对 → `present_files` 交付。
+- **预览流水线**：`node tools/shot_cards.mjs`（stdout `[]`）→ 自动调用 `tools/build_cards_preview.py` 合成 `cards-big1 / cards-big4 / cards-thumbs / cards-textproof`（裁切/坐标换算封装在脚本内：单卡裁 `(44,20,676,876)`，画布坐标→2× 截图 `(60+2x, 36+2y)`）；也可单独 `python tools/build_cards_preview.py` 重合成 → `present_files` 交付。
 
 ### 改卡面 / 加鱼的清单
 
 1. 改 `docs/card-faces/cards.js`（数据 `CARDS`、主题 `THEMES`、`BADGE_FILL`、`collectChars`）。
 2. 若是新鱼：补 `assets/ref/<id>.s.png` → 在 `tools/pixelate_fish_cards.py` 的 `FISH` 字典登记宽度 → 生成 `docs/card-faces/fish/big_* / thumb_*` → 加入 `CARDS` 与页面缩略卡（当前页固定 4 张布局，需同步 `THUMB_X` 与点击区域）。
-3. `node tools/shot_cards.mjs` → 期望 `[]`；合成 `cards-big4 / cards-thumbs / cards-textproof`；看 1× 与 2× 截图 + 文字 proof。
+3. `node tools/shot_cards.mjs` → 期望 `[]`（自动重出截图并合成 `cards-big1 / cards-big4 / cards-thumbs / cards-textproof`）；看 1× 与 2× 截图 + 文字 proof。
 4. 改完更新 `STATE_TRACKING.md` 与当日 `.workbuddy/memory/` 日志。

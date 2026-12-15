@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """卡面用鱼图：从 assets/ref/*.s.png（淡水鱼网站实拍抠图）重新转绘像素画，输出两档：
-  docs/card-faces/fish/big_<id>.png   大卡画窗用（内容宽 128–196 px）
-  docs/card-faces/fish/thumb_<id>.png 缩略卡用（内容宽 38–56 px）
+  docs/card-faces/fish/big_<id>.png   大卡画窗用（宽 76–196 px，高 ≤136 px 画窗）
+  docs/card-faces/fish/thumb_<id>.png 缩略卡用（宽 20–46 px，高 ≤34 px 画窗）
 步骤：按 alpha 裁实体 → LANCZOS 降采样到目标像素 → alpha 二值保留鳍形 + 半透明边吸附邻近实色
      → 有限调色板量化（无抖动）→ 大图轻度锐化。"""
 import os
@@ -10,10 +10,21 @@ from PIL import Image, ImageFilter
 SRC = 'assets/ref'
 OUT = 'docs/card-faces/fish'
 FISH = {
-    'paracheirodon-innesi': {'big': 128, 'thumb': 34},
-    'betta-splendens': {'big': 134, 'thumb': 38},
-    'amphilophus-citrinellus': {'big': 152, 'thumb': 42},
-    'scleropages-formosus': {'big': 196, 'thumb': 46},
+    # 按卡面顺序（R 4 / SR 4 / SSR 3 / UR 3）；big 控制在画窗 244×136 内，thumb 控制在 46×34 内
+    'paracheirodon-innesi': {'big': 128, 'thumb': 34},        # R   红绿灯
+    'danio-rerio': {'big': 156, 'thumb': 36},                # R   斑马鱼
+    'poecilia-reticulata': {'big': 140, 'thumb': 36},        # R   孔雀鱼
+    'hoplisoma-panda': {'big': 130, 'thumb': 34},            # R   熊猫鼠
+    'betta-splendens': {'big': 134, 'thumb': 38},            # SR  暹罗斗鱼
+    'paracheirodon-axelrodi': {'big': 132, 'thumb': 34},     # SR  宝莲灯
+    'carinotetraodon-travancoricus': {'big': 140, 'thumb': 36},  # SR 巧克力娃娃
+    'carassius-auratus': {'big': 144, 'thumb': 36},          # SR  金鱼
+    'amphilophus-citrinellus': {'big': 152, 'thumb': 42},    # SSR 红魔鬼
+    'astronotus-ocellatus': {'big': 168, 'thumb': 42},       # SSR 地图鱼
+    'hypancistrus-zebra': {'big': 140, 'thumb': 36},         # SSR 斑马异型
+    'scleropages-formosus': {'big': 196, 'thumb': 46},       # UR  亚洲龙鱼
+    'potamotrygon-leopoldi': {'big': 76, 'thumb': 20},       # UR  黑白魟（竖图：盘体近圆，尾细长）
+    'symphysodon-aequifasciatus': {'big': 132, 'thumb': 30}, # UR  七彩神仙（近方形，控高 ≤136）
 }
 
 

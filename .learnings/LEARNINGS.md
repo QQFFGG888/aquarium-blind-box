@@ -17,13 +17,13 @@
 
 ---
 
-## 2. 视觉与设计铁律（卡面 v9 当前有效 · 2026-12-15 回退至 a702369）
+## 2. 视觉与设计铁律（卡面 v13 当前有效 · 2026-12-15：v9 基线 + 去藤蔓/波浪线 + 四角几何纹样）
 
 ### 2.1 画布与像素网格
 
 - **内部画布 = 360×640 像素方格网格**（360 列 × 640 行，一格 = 1 美术像素；2026-12-15 确认）。这是项目排列像素方格的网格尺寸，不是物理分辨率：720×1280 只是 2× 输出尺寸，`ui-tank` 的 720×1280 + unit 2 等价于同一 360×640 网格。
 - **1 画布像素 = 1 美术像素**；`imageSmoothingEnabled=false`；页面只做整数倍最近邻放大（`fit()` 取 `min(floor(innerW/360), floor(innerH/640))`）。
-- 所有坐标、线宽、圆角都用整数像素图元拼：`rrect / ringPx / rimPaint / poly / ellipse / cdia / waveLine`；圆角用阶梯拟合，曲线用 1px 波形或卷须曲线。
+- 所有坐标、线宽、圆角都用整数像素图元拼：`rrect / ringPx / rimPaint / poly / ellipse / cdia / cBox / diam`；圆角用阶梯拟合，斜线与菱形用 1px/2px 阶梯（不再使用正弦波浪线与螺旋卷须）。
 - 可选图标/文字全部落在同一像素网格上：菱形台阶 = 2px 方格；插值/缩放只允许整数倍。
 
 ### 2.2 配色体系（按稀有度分色，降饱和 25–35%，「彩而不艳」）
@@ -44,35 +44,37 @@
 - **名称标签（名牌）**：翼耳 + 高亮线 + 四角小方格菱形 + 左侧稀有度色条；鱼种名 **24px（12px ×2）白字 + 深色描边 + 右下投影**（`shadowOff [2,3]`）；鱼名正下方为**拉丁全名斜体**（无标签盒）；名称右侧**右对齐体长** + 双箭头长度符号（无标签盒）；字体只有 12px 与整数倍。
 - **鱼类信息标签**：切角盒（右上 7px 切角 + 斜边饰线），上排三盒 **水温 / 寿命 / 水层**（label 12px `textDim`，value 12px `text`）；下排整宽盒 **原产地**（最多两行）。**不再出现**阵营签、底部稀有度签、单独拉丁名/体长标签盒。
 - **稀有度标签**：只在右上角，骑在画窗右上框角；缎带牌（大卡 h28 / 缩略 h18）+ 左右 **2px 方格菱形钉（白芯）**；白字 + 稀有度色描边 + 稀有色系暗影；UR 镭射填充。
-- **缩略卡 68×92**（@y=460，x=`[26,106,186,266]`）：只显示 鱼图 / 稀有度牌 / 鱼种名；选中态加亮环 + 三角标，其余压 22% 暗幕；点选 / ←→ / 1–4 切换。
-- 样式顺序：外框 → 底板 → 角饰与边钉 → 画窗（天空→光柱→尘→星芒→水纹→宝石/圆徽光针→鱼剪影→鱼→标尺→稀有度牌）→ 面板（名牌→上分隔线→信息盒→下分隔线）。
+- **缩略卡 68×92**（@y=460）：只显示 鱼图 / 稀有度牌 / 鱼种名；选中态加亮环 + 三角标，其余压 22% 暗幕。按稀有度分 4 页（`PAGES`：R4 / SR4 / SSR3 / UR3）：4 张页 x=`[26,106,186,266]`、3 张页居中 x=`[66,146,226]`（`thumbXs(pg)` 按张数自动居中）。下方分页条 `PAGER_Y=560`：左右箭头（20×20，禁用变暗）+ R/SR/SSR/UR 页签（当前页用 `RARITY` 色填充 + 白字描边高亮）；提示语 y=592。交互：点缩略卡 / 点箭头 / 点页签 / ←→ 逐张切换（自动翻页）/ 数字键 1–4 跳页。5 字鱼名在缩略卡用 `card.short`（巧克力娃娃 → 巧克力）；缩略名牌上限 4 汉字（51px）。
+- 样式顺序：外框 → 底板 → 角饰与边钉 → 画窗（天空→光柱→尘→星芒→宝石/圆徽光针→鱼剪影→鱼→标尺→稀有度牌）→ 面板（名牌→上分隔线→信息盒→下分隔线）。
 
-### 2.4 装饰母题：只有三类（v9 定稿；v10–v12 边框改造已整体回退）
+### 2.4 装饰母题（v13：菱形 + 四角几何纹样 + 直线分隔；v8 / v10–v12 被否）
 
-> 2026-12-15 最终结论：用户明确要求回退到截图对应版本（= commit `a702369` 的 v9 边框）。v10（1px HUD 细线）、v11（粗像素 HUD）、v12（单圈粗描边）三轮边框改造**全部作废**，`docs/card-faces/cards.js` 与 `index.html` 已还原至 `a702369`；此前“去除波纹线”的要求随之作废（v9 含波纹线）。
+> 2026-12-15 时间线：① v10（1px HUD 细线）、v11（粗像素 HUD）、v12（单圈粗描边）三轮边框改造被否，整体回退到 v9（`a702369`）；② 随后用户要求 **v13**：在 v9 厚框基础上**删去四角藤蔓卷须与全部内部波浪线（分隔线波纹 + 画窗底部两条水纹）**，四角改为参考 HUD 角饰（青绿+金卡框的方形节点芯片 / 45° 阶梯方点 / 菱形环饰 / 小方灯）的像素几何纹样，**只借鉴纹样、不借鉴其配色**，颜色随稀有度主题。**藤蔓与波浪线不要再加回。**
 
 | 母题 | 实现 | 位置 |
 |---|---|---|
-| **菱形** | `cdia(cx,cy,R,cell=2)` 2px 方格菱形；`dstud` 分层 out→plateStud→mark→plateStud→白芯 | 四角主钉 r5、副钉 r2、四边中点 r4、分隔线中央 r3（上）/r2（下）+ 伴随/端点钉、名牌四角小菱形、稀有度牌左右钉、画窗左上宝石徽章 `drawGem` |
-| **藤蔓** | `vineStem` 折线 + `vineCurl` 螺旋（1px `plateStud` 藤身 + 1px `out` 描边，`a0=π` 接茎），经 `mapT/mapL` 镜像到四角 | 每个角沿两条边各一条：茎 `[24,8→31,8→38,10]` + 卷须圆心 (44.5,10) r 6.4→2.6、0.95 圈 |
-| **波浪纹** | `waveLine(x0,x1,y,amp=1,per=8,c)` 1px 正弦 | 两条分隔线（上 y=265 大菱形组；下 y=386 小菱形组）+ 画窗底部两条淡水纹（cy0+124 / +129，dust 混 sky[2] 0.35/0.5） |
+| **菱形** | `cdia(cx,cy,R,cell=2)` 2px 方格菱形；`dstud` 分层 out→plateStud→mark→plateStud→白芯；`diam(cx,cy,r,c)` 1px 阶梯菱形（角饰内） | 四边中点主钉 r4、分隔线中央 r3（上）/r2（下）+ 伴随/端点钉、名牌四角小菱形、稀有度牌左右钉、画窗左上宝石徽章 `drawGem`、角饰菱形环饰 |
+| **四角几何纹样** | `cardCorner(ox,oy,dx,dy,th)` + `cBox`；`mapT(u,v)=[ox+dx*u, oy+dy*v]`（沿顶/底边）与 `mapL(u,v)=[ox+dx*v, oy+dy*u]`（沿左/右边）镜像 | 方形节点芯片 12×12（u/v 9..20：`out` 边 → `plateStud` 面 → `mark` 芯 → 2×2 白高光）；45° 阶梯方点 (22,6)/(27,3) 4×4（`out` + `plateStud` 芯）；菱形环饰 `diam` r5/r4/r2/r1 @(38,7)（out/plateStud/mark/rimLight）；双灯方点 u0=48/56 5×5（`out` + `plateStud` 3×3 + 左上 `mark` 灯芯） |
+| **分隔饰线** | `ornLine(yc,th,r)`：1px 细直线 `mixHex(th.mark,th.panel,0.3)`（x 43..124 / 176..257）+ 菱形组 | y=265（r3，伴随钉 fx=16）/ y=386（r2，伴随钉 fx=15）；端点钉 (37,yc)/(263,yc)，中央钉 150 |
 
-- **外框**：`rrect(out)` → `rimPaint` 9px 高光边（UR 内 6px 起彩虹）→ `rring` 3px 内暗线 → `rrect(body)` 斜向受光 + 斜纹 → `rring` 1px 亮饰线 → 四角菱形钉/藤蔓/副钉 → 四边中点菱形钉 r4。
-- **画窗**：`rrect` 轮廓 + `rimPaint` 4px 浮雕边 + 内暗线；4 阶天空 + 斜射光柱 + 浮尘 + 4 处星芒 + 底部两条水纹 + 左上宝石徽章 + 左下圆徽 `drawCoin`（外圈 8 枚放射光针）+ 标尺条 40 刻度 + 右上稀有度牌（骑窗角）。
-- **面板**：`out` 2px 外框 + `panel` 底 + 顶部/底部 1px 高光暗线 + 翼耳名牌 + 两条弧/波点线式分隔（`ornLine` 波纹 + 菱形组）+ 四角小菱形名牌。
-- **页面**：`PAGE` 四阶背景 + 底部两角金卷草 `cornerFlourish` + 16 颗四尖星。
+- **外框**：`rrect(out)` → `rimPaint` 9px 高光边（UR 内 6px 起彩虹）→ `rring` 3px 内暗线 → `rrect(body)` 斜向受光 + 斜纹 → `rring` 1px 亮饰线 → 四角 `cardCorner` → 四边中点 `dstud` r4（150,9 / 150,403 / 9,206 / 291,206）。
+- **画窗**：`rrect` 轮廓 + `rimPaint` 4px 浮雕边 + 内暗线；4 阶天空 + 斜射光柱 + 浮尘 + 4 处星芒（**无水纹**）+ 左上宝石徽章 + 左下圆徽 `drawCoin`（外圈 8 枚放射光针）+ 标尺条 40 刻度 + 右上稀有度牌（骑窗角）。
+- **面板**：`out` 2px 外框 + `panel` 底 + 顶部/底部 1px 高光暗线 + 翼耳名牌 + 两条 1px 直线分隔（`ornLine` 直线 + 菱形组）+ 四角小菱形名牌。
+- **页面**：`PAGE` 四阶背景 + 底部两角金卷草 `cornerFlourish` + 16 颗四尖星 + 缩略卡分页条（左右箭头 + R/SR/SSR/UR 页签）。
 - **不要再用**（v8 被否）：叶片、圆珠铆钉边框、扇贝、燕尾缎带、卷纹环耳、气泡、页面气泡环。
 - **不要再用**（v10–v12 被否）：HUD 细线/粗像素线框边框（角卡扣、电路走线、刻度灯条、单圈粗描边等一切替换原外框的方案）；用户评价「太丑，缺少像素画质感」「越改越差」。边框改造应先确认再动手，不要用扁平 HUD 风格替换厚重像素卡框。
+- **不要再加回**（v13 明确删除）：四角藤蔓卷须 `vineStem/vineCurl`、`waveLine` 正弦波纹、画窗底部两条水纹。
 
 ### 2.5 鱼图资产（两套，不可混用）
 
 | 用途 | 路径 | 规格 | 生成 |
 |---|---|---|---|
-| 卡面设计稿 | `docs/card-faces/fish/big_<id>.png`、`thumb_<id>.png` | 宽 128/134/152/196（4 种），缩略宽 34/38/42/46 | `tools/pixelate_fish_cards.py`（从 `assets/ref/<id>.s.png` 实拍图转绘） |
+| 卡面设计稿 | `docs/card-faces/fish/big_<id>.png`、`thumb_<id>.png` | 14 种；big 宽 76–196（高 ≤136 画窗），thumb 宽 20–46（高 ≤34 画窗）；竖图/近方形鱼按高控宽（黑白魟 big 76×123、thumb 20×32；七彩神仙 big 132×122、thumb 30×28） | `tools/pixelate_fish_cards.py`（从 `assets/ref/<id>.s.png` 实拍图转绘，`FISH` 表 14 条） |
 | 游戏主站 | `web/fish/<id>.png` + `sizes.json` | 统一 **84×52**，1 精灵像素 = 1 画布像素，FISH_SPEC v1（10 种） | `tools/unify_fish_spec.py` |
 
+- 参考素材抓取：`python tools/fetch_peekfish_refs.py <slug> ...` → `assets/ref/<slug>.webp`（peekfish 原图 960×640 RGBA）+ `<slug>.s.png`（alpha 裁边后缩到宽 256）；同时打印标题与 成体体长 / 适宜水温 / 寿命 / 原生分布 供建卡。sitemap：`https://peekfish.com/wp-sitemap-fish-zh-hans-1.xml`（728 条 /fish/ URL）。
 - 转绘流程：LANCZOS 降采样 → alpha 二值化（保留 ≥96，半透明像素吸附近实心色）→ MEDIANCUT（大 32 色 / 缩略 20 色）→ 大图 UnsharpMask。
-- 卡面数据 `CARDS`（4 条）内联自 `web/data.js`，改鱼名/数值需同步两处，并确认 `collectChars()` 覆盖新字符。
+- 卡面 `CARDS`（14 条）＝ 主站 10 种全部上卡 + 新抓 4 种（斑马鱼 danio-rerio / 孔雀鱼 poecilia-reticulata / 地图鱼 astronotus-ocellatus / 七彩神仙 symphysodon-aequifasciatus）；稀有度与主站 `rarity` 1–4 一致：**R** 红绿灯・斑马鱼・孔雀鱼・熊猫鼠；**SR** 暹罗斗鱼・宝莲灯・巧克力娃娃・金鱼；**SSR** 红魔鬼・地图鱼・斑马异型；**UR** 亚洲龙鱼・七彩神仙・黑白魟。字段内联自 `web/data.js` 与 peekfish 字段，改鱼名/数值需同步；`collectChars()` 自动收集全部字符，`layoutWarnings()` 自动检查文字越界。
 
 ---
 
@@ -87,10 +89,11 @@
 | v6 | 优化稀有度牌与菱形位置；鱼图下垫黑色剪影右下偏移 | 稀有度牌改缎带牌；剪影机制建立 |
 | v7 | 稀有度色填充、UR 镭射填充；菱形改 2px 方格；剪影改稀有度色系半透明 | 视觉语言基本定稿 |
 | v8 | 去菱形化，新增叶片/铆钉/扇贝/缎带尾/环耳/气泡；字体修复（8× 超采样）+ 名称投影 | **装饰被否「元素又太乱」**；字体/投影保留 |
-| **v9** | 回退 v7，只保留 菱形+藤蔓+波浪纹 并润色；SSR 金背景；R/SR/SSR 牌填充提亮 | **当前定稿（回退目标）**：`docs/card-faces/` 还原至 commit `a702369`（2026-12-15） |
+| **v9** | 回退 v7，只保留 菱形+藤蔓+波浪纹 并润色；SSR 金背景；R/SR/SSR 牌填充提亮 | 回退基线（2026-12-15 回退目标，`a702369`）；v13 在其上精修 |
 | v10 | 参考 HUD 设计图把边框改为 1px 细线 HUD（双层窄边/角卡扣/电路走线/刻度与灯/内嵌细线）；并去除全部波纹线 | 被否「太丑，新增纹理缺少像素画质感」→ v11 → 最终回退 v9 |
 | v11 | 边框整体粗像素化（2–3px 倒角线、7×7 节点、5×5 焊盘、3px 刻度 + 4×4 灯） | 短暂通过，仍被否「越改越差」→ 回退 v9 |
 | v12 | 外框合并为单圈 4px 粗描边 | 被否「回退到该版本的边框」→ 整体回退 v9（a702369） |
+| **v13** | 在 v9 上删去四角藤蔓卷须与内部波浪线（分隔线波纹 + 画窗水纹）；四角改为 HUD 角饰的像素几何纹样并与主题配色协调；新增 10 种鱼（共 14 种），缩略卡按稀有度分 4 页 + 分页条 | **当前定稿**：干净化的 v9 厚框（2026-12-15） |
 
 ---
 
@@ -113,14 +116,16 @@
 - **drawText 选项**：`{size, scale, align, outline, shadow, shadowOff, italic, bold}`；所有像素偏移 × scale；`bold` 再向右 +s 叠一层，描边取 7 邻域。
 - **2px 方格菱形**：`bx=cx-1, by=cy-1; for dj=-R..R: hw=R-|dj|; fillRect(bx-hw*2, by+dj*2, (2hw+1)*2, 2)`；分层由外到内 1 格递进（`cdia` + `dstud`）。
 - **分层圆角框（v9 外框）**：`rrect(out)` → `rimPaint` 9px 高光边（UR 内 6px 起彩虹 `ringPx`）→ `rring` 3px 内暗线 → `rrect(body)` + 斜向受光/斜纹 → `rring` 1px 亮饰线 → 角饰/边钉。
-- **波浪线**：`for x=x0..x1: P(x, y + round(amp*sin((x-x0)*2π/per)), c)`（例：`waveLine(43,124,yc,1,8,th.mark)`）。
-- **藤蔓卷须**：`vineCurl(map,cu,cv,r0,r1,turns,th,dir,a0)`：先画 `t+1` 深色 `out` 再画 `t` 浅色 `plateStud`，点经 `map(u,v)` 镜像到四角；`vineStem` 画茎，`cardCorner` 组合角钉+卷须+副菱形。
+- **四角几何纹样（v13）**：`cBox(ox,oy,dx,dy,u0,v0,u1,v1,c)` 画角局部矩形；`cardCorner` 以 `mapT(u,v)=[ox+dx*u, oy+dy*v]` / `mapL(u,v)=[ox+dx*v, oy+dy*u]` 把同一套纹样镜像到四角（`ox,oy` 为角点、`dx,dy` 为向卡内方向 ±1）；角饰内用 1px `diam` 做 11×11 菱形环饰，芯片/方点用 `cBox` 实心矩形（外描边→亮面→内芯→白高光）。
+- **直线分隔线**：`ornLine(yc,th,r)` = `R(43,yc,82,1,mixHex(th.mark,th.panel,0.3))` + `R(176,yc,82,1,…)` + `dstud` 端点(37/263)/伴随(150±fx)/中央(150) 菱形；不需要波纹。
+- **分页条**：`thumbXs(pg)` 居中坐标（`total=n*TW+(n-1)*12; x0=floor((W-total)/2)`，步距 `TW+12`）；`pagerLayout()` 返回 `{prev,next,tabs}`，同一份矩形既用于绘制也用于点击命中（`hit(r,x,y,pad)`）；页签宽 = `textW(tag,12)+14`，当前页用 `RARITY` 色填充高亮。
+- **版面自检**：`layoutWarnings()` 用与绘制相同的算术检查文字越界（鱼名结束 ≤ 体长箭头左缘−4、拉丁名 ≤246、信息数值 ≤62、原产地行 ≤234、缩略名 ≤51）；缺字检测 `collectChars().filter(ch => ch !== ' ' && !FONTS[12].glyphs.get(ch).bits.some(v => v))`；两者写入 `window.__debug`，`shot_cards.mjs` 断言为空。
 - **鱼剪影**：canvas `drawImage` → `source-in` 填稀有度深色 → `destination-in` 填 `rgba(0,0,0,alpha)`；先垫 `(fx+dx, fy+dy)` 再画鱼。
-- **预览流水线**：`node tools/shot_cards.mjs`（stdout `[]`）→ 自动调用 `tools/build_cards_preview.py` 合成 `cards-big1 / cards-big4 / cards-thumbs / cards-textproof`（裁切/坐标换算封装在脚本内：单卡裁 `(44,20,676,876)`，画布坐标→2× 截图 `(60+2x, 36+2y)`）；也可单独 `python tools/build_cards_preview.py` 重合成 → `present_files` 交付。
+- **预览流水线**：`node tools/shot_cards.mjs`（stdout `[]`）：断言 `total / fit / missing` + 12 步键盘/点击交互 → 截 `cards-2x / cards-{sr,ssr,ur}-2x / cards-1x` 并用 `__debug.select(i)` 逐张截 `shots/_card00..13.png` → 自动调用 `tools/build_cards_preview.py` 合成 `cards-big1 / cards-big4 / cards-thumbs / cards-pager / cards-all / cards-textproof`。坐标换算：大卡局部坐标用 `canvas_crop`（`+30,+18` 偏移，单卡裁 `(44,20,676,876)` 即画布 `(22,10)-(338,438)`），整页绝对坐标用 `page_crop`（`THUMB_BOX=(10,444,340,168)`）。
 
 ### 改卡面 / 加鱼的清单
 
-1. 改 `docs/card-faces/cards.js`（数据 `CARDS`、主题 `THEMES`、`BADGE_FILL`、`collectChars`）。
-2. 若是新鱼：补 `assets/ref/<id>.s.png` → 在 `tools/pixelate_fish_cards.py` 的 `FISH` 字典登记宽度 → 生成 `docs/card-faces/fish/big_* / thumb_*` → 加入 `CARDS` 与页面缩略卡（当前页固定 4 张布局，需同步 `THUMB_X` 与点击区域）。
-3. `node tools/shot_cards.mjs` → 期望 `[]`（自动重出截图并合成 `cards-big1 / cards-big4 / cards-thumbs / cards-textproof`）；看 1× 与 2× 截图 + 文字 proof。
+1. 改 `docs/card-faces/cards.js`（数据 `CARDS`、`PAGES` 分页、主题 `THEMES`、`BADGE_FILL`、`collectChars`）。
+2. 若是新鱼：`python tools/fetch_peekfish_refs.py <slug>` 抓 `assets/ref/<slug>.{webp,s.png}` → 在 `tools/pixelate_fish_cards.py` 的 `FISH` 字典登记 big/thumb 宽度（big 高 ≤136，thumb 高 ≤34）→ `python tools/pixelate_fish_cards.py` → 在 `CARDS` 追加条目（`rar/name/latin/temp/life/size/layer/origin/fish/fishDy`；5 字名加 `short`）→ 该页超过 4 张时改 `PAGES`（每页 ≤4，不足 4 张自动居中）。
+3. `node tools/shot_cards.mjs` → 期望 `[]`（自动校验缺字/越界/交互 + 重出全部预览）；看 `cards-all.png`、`cards-pager.png`、全分辨率单卡与 `cards-textproof.png`。
 4. 改完更新 `STATE_TRACKING.md` 与当日 `.workbuddy/memory/` 日志。

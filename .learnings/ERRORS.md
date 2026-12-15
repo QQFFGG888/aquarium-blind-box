@@ -34,7 +34,7 @@
 | F6 | `file://` 打开预览页字体加载失败 | 用内联 `zpix_b64.js`（`window.ZPIX_B64` → `FontFace` data URL），避免 fetch 被拦；`docs/card-faces/` 即此方案（1.29MB）。 |
 | F7 | 24px 鱼名描边只有 1px、投影偏小 | `drawText` 的 outline 偏移必须乘 scale（±s），`shadowOff` 也是美术像素 × s；鱼名 `shadowOff [2,3]`。 |
 | F8 | `R is not a function` | `drawGem(cx, cy, R, g, out)` 的形参 `R` 遮蔽全局矩形函数 `R` → 改名 `rad`。**规则**：全局短函数名 `P` / `R` / `rring` 等不得作形参或局部变量。 |
-| F9 | 新文案出现缺字/占位错位 | 所有字符串必须在 `collectChars()` 收集（含标签、名称、拉丁名、原产地、提示语、ASCII 32–126）；改文案后重跑 `shot_cards.mjs` 确认无缺字。 |
+| F9 | 新文案出现缺字/占位错位 | 所有字符串必须在 `collectChars()` 收集（含标签、名称、拉丁名、原产地、提示语、ASCII 32–126）；boot 时检测非空格字符是否有墨迹写入 `__debug.missing`，`shot_cards.mjs` 断言为空（v13 起自动）；文字越界由 `layoutWarnings()` → `__debug.fit` 断言。缩略卡名牌上限 4 个汉字（51px），5 字鱼名必须给 `card.short`（巧克力娃娃 → 巧克力）。 |
 
 ---
 
@@ -43,17 +43,18 @@
 | # | 症状 / 关键词 | 根因 → 修复 / 防御 |
 |---|---|---|
 | C1 | 卡面「太高饱和太卡通」→ 改成低饱和板岩「又灰又暗」→ 再被否 | 两个极端都被拒。定稿：**按稀有度分色（THEMES 四套）只降饱和约 25–35%**——「彩而不艳」。见 `LEARNINGS.md` §2。 |
-| C2 | v8 「元素又太乱」；v10–v12 「太丑，缺少像素画质感 / 越改越差」 | v8 堆叠叶片/铆钉/扇贝/燕尾/卷纹耳/气泡 → v9 回退 v7；v10 把 HUD 参考图的 1px 细线缩到 300×412 → 单薄线框；v11 加粗、v12 合单圈仍被否「越改越差」→ **2026-12-15 整体回退到 v9（a702369）**。**规则**：用户认可的是 v9 的厚浮雕层叠外框 + 2px 方格菱形 + 藤蔓卷须 + 波浪线，不要再用扁平 HUD 线框/单圈描边替换；边框改造须先确认再动手。 |
+| C2 | v8 「元素又太乱」；v10–v12 「太丑，缺少像素画质感 / 越改越差」 | v8 堆叠叶片/铆钉/扇贝/燕尾/卷纹耳/气泡 → v9 回退 v7；v10 把 HUD 参考图的 1px 细线缩到 300×412 → 单薄线框；v11 加粗、v12 合单圈仍被否「越改越差」→ **2026-12-15 整体回退到 v9（a702369）**。**规则**：用户认可的是 v9 的厚浮雕层叠外框 + 2px 方格菱形（v13 进一步删去藤蔓与波浪线、四角改几何纹样，见 C13），不要再用扁平 HUD 线框/单圈描边替换；边框改造须先确认再动手。 |
 | C3 | 菱形边缘线像素与画面方格不一致 | 旧 `diam` 1px 斜边 ≠ 2px 美术方格。统一 `cdia(cx,cy,R,cell=2)` 方格菱形；`dstud` 分层：out → plateStud → mark → plateStud → 白芯。 |
 | C4 | 鱼剪影太黑太硬 | 改 `SIL = { R:'#0d2b55', SR:'#2e3352', SSR:'#46320a', UR:'#40153a' }`，alpha 0.62；`makeSil`：`source-in` 上色 + `destination-in` 压 alpha；先画剪影再画鱼，偏移大卡 (+3,+3) / 缩略 (+2,+2)。 |
 | C5 | 稀有度牌配色/描边/位置反复 | 描边色**始终用 `RARITY`（= data.js 稀有度色）**；只在右上角；UR 填充镭射彩虹（斜向 6 色带 + 白高光斜带）；R/SR/SSR 用 `BADGE_FILL` 鲜亮版（R `#3f98e0` / SR `#8fb2e6` / SSR `#f4b62c`）；左右 2px 方格菱形钉（白芯）。 |
 | C6 | SSR 画窗背景发绿、与金色稀有度不统一 | SSR 的 `sky / rays / dust` 全部改金色系：`#f5dd96 → #e9c264 → #d5a53c → #be8d2a`，rays `#fff3c6 … #e8c66e`。 |
-| C7 | 手绘像素鱼糊成块 | 删除手绘鱼，改**实拍转绘**：`assets/ref/<id>.s.png` → LANCZOS 降采样 → alpha 二值化（保留 ≥96，半透明像素吸附近实色）→ MEDIANCUT（大 32 色 / 缩略 20 色）→ 大图 UnsharpMask。`tools/pixelate_fish_cards.py`；输出 `docs/card-faces/fish/big_*`（宽 128/134/152/196）与 `thumb_*`（宽 34/38/42/46）。**不要与 `web/fish/*.png`（84×52 FISH_SPEC v1）混用**。 |
+| C7 | 手绘像素鱼糊成块 | 删除手绘鱼，改**实拍转绘**：`assets/ref/<id>.s.png` → LANCZOS 降采样 → alpha 二值化（保留 ≥96，半透明像素吸附近实色）→ MEDIANCUT（大 32 色 / 缩略 20 色）→ 大图 UnsharpMask。`tools/pixelate_fish_cards.py`（`FISH` 表 14 种）；输出 `docs/card-faces/fish/big_*`（宽 76–196，高 ≤136 画窗）与 `thumb_*`（宽 20–46，高 ≤34 画窗）。**不要与 `web/fish/*.png`（84×52 FISH_SPEC v1）混用**。 |
 | C8 | 标签体系跑偏（阵营签、底部稀有度、单独拉丁/体长标签） | v4 定稿：信息项只留 水温 / 寿命 / 水层 / 原产地；拉丁名原文直接写在鱼名正下方（斜体，无标签盒）；体长右对齐在名称右侧 + 双箭头符号；去掉阵营与底部稀有度；稀有度只在右上；缩略卡只显示 鱼图 / 稀有度 / 名称。 |
 | C9 | 某些分隔线颜色不对/串色 | 旧 `dotLine` 用 `th.dot`（THEMES 无此键）→ `fillStyle = undefined` 被忽略而沿用上一次颜色，不报错。**像素函数颜色参数必须是真实色值**；现行分隔线用 `th.mark` 等显式颜色。 |
-| C10 | 预览合成图没更新 / 与卡面不同步 | 派生产物 `cards-big1 / big4 / thumbs / textproof` 由 `tools/build_cards_preview.py` 生成，`shot_cards.mjs` 截图成功后会自动调用它（失败写入错误数组）；若只手动替换了部分截图，需单独重跑 `python tools/build_cards_preview.py`。2× 截图中卡片区换算 `(60+2x, 36+2y)`。`shot_cards.mjs` stdout 必须是 `[]`。 |
-| C11 | 文件内混用多套尺寸口径 | 卡面预览固定 360×640：大卡 300×412 @(30,18)；缩略卡 68×92 @y=460、x=`[26,106,186,266]`；画窗 (20,20) 260×168（标本区 244×136 + 标尺 16）；面板 (20,192) 260×204。改版先对坐标表。 |
-| C12 | 卡面边框 v10–v12 HUD 改造回退记录 | v10 细线 HUD、v11 粗像素 HUD、v12 单圈粗描边三版边框均被否；用户以截图指定回退版本，经比对与 `a702369:shots/cards-1x.png` 逐像素一致 → `git checkout a702369 -- docs/card-faces/cards.js docs/card-faces/index.html` 并重出预览。**现行（v9）边框要点**：`rimPaint` 9px 高光边 + UR 6px 彩虹 + `rring` 3px 内暗线 + 斜光底板 + 1px 亮饰线；四角 `dstud` 菱形钉 r5 + `vineStem/vineCurl` 卷须 + 副钉 r2；边中点 `dstud` r4；分隔线 `waveLine` + 菱形组（y=265 / 386）；画窗底部两条水纹；**波纹线与藤蔓是 v9 的一部分，勿再删除**；v10–v12 的 `hud*` 字段与函数已不存在。 |
+| C10 | 预览合成图没更新 / 与卡面不同步 | 派生产物 `cards-big1 / big4 / thumbs / pager / all / textproof` 由 `tools/build_cards_preview.py` 生成，`shot_cards.mjs` 截图成功后会自动调用它（失败写入错误数组）；若只手动替换了部分截图，需单独重跑 `python tools/build_cards_preview.py`。2× 截图中大卡区换算 `(60+2x, 36+2y)`；**`canvas_crop` 是大卡局部坐标（自动 +30,+18），整页区域（缩略卡/分页条/提示）必须用 `page_crop`**——曾误用 `canvas_crop` 裁分页条导致整体偏移 30/18px、条带顶部与左侧被裁。`shot_cards.mjs` stdout 必须是 `[]`。 |
+| C11 | 文件内混用多套尺寸口径 | 卡面预览固定 360×640：大卡 300×412 @(30,18)；缩略卡 68×92 @y=460（按当前页张数居中：4 张 `[26,106,186,266]`、3 张 `[66,146,226]`）；分页条 y=560..580；提示 y=592；画窗 (20,20) 260×168（标本区 244×136 + 标尺 16）；面板 (20,192) 260×204。改版先对坐标表。 |
+| C12 | 卡面边框 v10–v12 HUD 改造回退记录 | v10 细线 HUD、v11 粗像素 HUD、v12 单圈粗描边三版边框均被否；用户以截图指定回退版本，经比对与 `a702369:shots/cards-1x.png` 逐像素一致 → `git checkout a702369 -- docs/card-faces/cards.js docs/card-faces/index.html` 并重出预览。**v9 边框要点**：`rimPaint` 9px 高光边 + UR 6px 彩虹 + `rring` 3px 内暗线 + 斜光底板 + 1px 亮饰线；四角菱形钉 + 藤蔓卷须 + 副钉 r2；边中点 `dstud` r4；分隔线 `waveLine` + 菱形组（y=265 / 386）；画窗底部两条水纹（**藤蔓与波浪线随后在 v13 被用户要求删除，见 C13**）；v10–v12 的 `hud*` 字段与函数已不存在。 |
+| C13 | v13：去藤蔓/波浪线 + 四角几何纹样 + 14 种鱼分页 | 用户要求「删去四角藤蔓卷须和内部的波浪线条；四角改为参考 HUD 图角饰的纹样并与当前配色协调」。实现：删除 `waveLine / vineCurl / vineStem` 及画窗两条水纹；`ornLine` 改 1px 直线 + 菱形组；新增 `cBox / cardCorner`（方形节点芯片 12×12 + 45° 阶梯方点 (22,6)/(27,3) + 菱形环饰 `diam` r5..r1 @(38,7) + 双灯方点 u0=48/56）+ **沿用 v9 外框/底板/画窗/面板全部结构**。**藤蔓与波浪线不要再加回**。 |
 
 ---
 

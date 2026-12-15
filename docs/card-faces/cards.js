@@ -1,14 +1,15 @@
-/* 水族箱盲盒 · 卡牌卡面设计 v9
- * 固定画布 360×640，1 画布像素 = 1 美术像素。
- * - 装饰体系回退 v7 并润色：只用 菱形（分层方格菱形钉/宝石徽章）+ 藤蔓（角饰卷须）+ 波浪纹（分隔线/画窗底部水纹）
- * - 配色：按稀有度分色（R 蓝 / SR 银紫 / SSR 金 / UR 玫粉+彩虹）；SSR 画窗背景改为金色系；R/SR/SSR 稀有度牌填充更鲜亮
- * - 文字：Zpix 12px 点阵字（96px 8× 超采样后按覆盖率二值化，仅用 12px 原生网格及整数倍放大）
- * - 名称：鱼种名 24px 描边 + 右下投影；拉丁名斜体；体长右对齐 + 双箭头符号
- * - 鱼图：assets/ref 实拍抠图转绘像素画（big 128–196px / thumb 34–46px），由 tools/pixelate_fish_cards.py 生成 */
+/* 水族箱盲盒 · 卡牌卡面设计 v13
+ * 固定画布 360×640，1 画布像素 = 1 美术像素；内部画布 360×640 像素方格网格。
+ * - 在 v9（已认可的厚浮雕层叠外框 + 2px 方格菱形 + SSR 金画窗 + 鲜亮牌填充 + 字体 8× 超采样 + 名称投影）基础上：
+ *   去除四角藤蔓卷须与全部内部波浪线（分隔线改 1px 细直线 + 菱形组；画窗底部水纹删除）
+ *   四角改为参考 HUD 角饰的像素化几何纹样：方形节点芯片 + 45° 阶梯方点 + 菱形环饰 + 双灯方点，配色随稀有度主题
+ * - 鱼种扩充：14 种（R 4 / SR 4 / SSR 3 / UR 3），按稀有度分 4 页：R/SR 各 4 张、SSR/UR 各 3 张居中排布；
+ *   底部为分页条（左右箭头 + R/SR/SSR/UR 页签，数字键 1-4 直达，←→ 逐张切换并自动翻页）
+ * - 缩略卡名牌宽度有限（约 4 个汉字）：5 字鱼名在缩略卡用 card.short（如 巧克力娃娃 → 巧克力） */
 (() => {
 'use strict';
 const W = 360, H = 640, BW = 300, BH = 412, TW = 68, TH = 92;
-const BIG_X = 30, BIG_Y = 18, THUMB_Y = 460, THUMB_X = [26, 106, 186, 266];
+const BIG_X = 30, BIG_Y = 18, THUMB_Y = 460;
 const cv = document.getElementById('view');
 const main = cv.getContext('2d');
 main.imageSmoothingEnabled = false;
@@ -96,17 +97,44 @@ function curl(cx, cy, r0, r1, turns, t, c, dir = 1) {
 
 // ============================ 数据（web/data.js） ============================
 const CARDS = [
+  // ---- 第 1 页 · R（4 张）----
   { rar: 'R', name: '红绿灯', latin: 'Paracheirodon innesi', temp: '21-25℃', life: '2-3年', size: '3 cm', layer: '中层',
     origin: ['南美洲亚马逊河上游水系：', '索利蒙伊斯河的支流溪流。'], fish: 'paracheirodon-innesi', fishDy: 0 },
+  { rar: 'R', name: '斑马鱼', latin: 'Danio rerio', temp: '18-24℃', life: '最多5年', size: '3.8 cm', layer: '中层',
+    origin: ['南亚：巴基斯坦、印度、孟加拉国、', '尼泊尔及缅甸，不丹也有记录。'], fish: 'danio-rerio', fishDy: 0 },
+  { rar: 'R', name: '孔雀鱼', latin: 'Poecilia reticulata', temp: '22-28℃', life: '2-3年', size: '6 cm', layer: '上层',
+    origin: ['南美洲及加勒比地区：委内瑞拉、', '巴巴多斯、特立尼达岛、巴西北部…'], fish: 'poecilia-reticulata', fishDy: 0 },
+  { rar: 'R', name: '熊猫鼠', latin: 'Hoplisoma panda', temp: '22-25℃', life: '5-10年', size: '5 cm', layer: '底层',
+    origin: ['南美洲：亚马逊河上游流域。'], fish: 'hoplisoma-panda', fishDy: 0 },
+  // ---- 第 2 页 · SR（4 张）----
   { rar: 'SR', name: '暹罗斗鱼', latin: 'Betta splendens', temp: '24-26℃', life: '3-5年', size: '6.5 cm', layer: '上层',
     origin: ['东南亚：湄公河流域。'], fish: 'betta-splendens', fishDy: 0 },
+  { rar: 'SR', name: '宝莲灯', latin: 'Paracheirodon axelrodi', temp: '23-29℃', life: '4-5年', size: '3.5 cm', layer: '中层',
+    origin: ['南美洲：奥里诺科河上游和', '内格罗河流域。'], fish: 'paracheirodon-axelrodi', fishDy: 0 },
+  { rar: 'SR', name: '巧克力娃娃', short: '巧克力', latin: 'Carinotetraodon travancoricus', temp: '23-28℃', life: '约5年', size: '3.5 cm', layer: '中层',
+    origin: ['印度。'], fish: 'carinotetraodon-travancoricus', fishDy: 0 },
+  { rar: 'SR', name: '金鱼', latin: 'Carassius auratus', temp: '20-22℃', life: '10-30年', size: '10 cm', layer: '中层',
+    origin: ['东亚：中国和日本，其他地区多为', '人工引入种群。'], fish: 'carassius-auratus', fishDy: 0 },
+  // ---- 第 3 页 · SSR（3 张）----
   { rar: 'SSR', name: '红魔鬼', latin: 'Amphilophus citrinellus', temp: '21-26℃', life: '10-12年', size: '35 cm', layer: '中层',
     origin: ['尼加拉瓜和哥斯达黎加：圣胡安河流域，', '包括尼加拉瓜湖、马那瓜湖…'], fish: 'amphilophus-citrinellus', fishDy: 0 },
+  { rar: 'SSR', name: '地图鱼', latin: 'Astronotus ocellatus', temp: '20-28℃', life: '10-13年', size: '35 cm', layer: '中层',
+    origin: ['南美洲：亚马逊河西部及', '奥里诺科河流域。'], fish: 'astronotus-ocellatus', fishDy: 0 },
+  { rar: 'SSR', name: '斑马异型', latin: 'Hypancistrus zebra', temp: '26-30℃', life: '10-15年', size: '7 cm', layer: '底层',
+    origin: ['巴西：欣古河流域。'], fish: 'hypancistrus-zebra', fishDy: 0 },
+  // ---- 第 4 页 · UR（3 张）----
   { rar: 'UR', name: '亚洲龙鱼', latin: 'Scleropages formosus', temp: '24-30℃', life: '10-20年', size: '90 cm', layer: '上层',
     origin: ['东南亚：缅甸南部至马来半岛和', '印度尼西亚，以及泰国东部至豆蔻山脉。'], fish: 'scleropages-formosus', fishDy: 0 },
+  { rar: 'UR', name: '七彩神仙', latin: 'Symphysodon aequifasciatus', temp: '26-30℃', life: '10-15年', size: '13.7 cm', layer: '中层',
+    origin: ['南美洲：亚马逊河东部、下游，及', '内格罗河与索利蒙伊斯河以东支流。'], fish: 'symphysodon-aequifasciatus', fishDy: 0 },
+  { rar: 'UR', name: '黑白魟', latin: 'Potamotrygon leopoldi', temp: '20-29℃', life: '20年以上', size: '盘径 40 cm', layer: '底层',
+    origin: ['巴西：欣古河流域，', '包括欣古河和弗雷斯科河。'], fish: 'potamotrygon-leopoldi', fishDy: 0 },
 ];
+// 缩略卡分页：按稀有度 4 页（每页最多 4 张；不足 4 张的页居中排布）
+const PAGES = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10], [11, 12, 13]];
+const PAGE_TAGS = ['R', 'SR', 'SSR', 'UR'];
+const HINT = '点选缩略卡切换，左右键翻页';
 const LABELS = ['水温', '寿命', '水层', '原产地'];
-const HINT = '点选下方缩略卡切换';
 // 稀有度色：与 data.js 的 RARITY 一致（= 稀有度标签的字描边色）
 const RARITY = { R: '#4a8fb8', SR: '#8fa3b5', SSR: '#d9a43a', UR: '#e0607a' };
 // 稀有度牌填充色（R/SR/SSR 更鲜亮突出；UR 用镭射彩虹）
@@ -291,7 +319,7 @@ function drawText(str, x, y, color, o = {}) {
   return w;
 }
 
-// ============================ 装饰件（菱形 / 藤蔓 / 波浪纹） ============================
+// ============================ 装饰件（菱形 / 角部几何纹样） ============================
 function hexRgb(h) { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
 function mixHex(a, b, t) {
   const A = hexRgb(a), B = hexRgb(b);
@@ -316,53 +344,51 @@ function dstud(cx, cy, r, th) {
   if (r >= 4) cdia(cx, cy, r - 3, 2, th.plateStud);
   R(cx - 1, cy - 1, 2, 2, '#ffffff');
 }
-/** 1px 正弦水波纹 */
-function waveLine(x0, x1, y, amp, per, c) {
-  for (let x = x0; x <= x1; x++) P(x, y + Math.round(amp * Math.sin((x - x0) * Math.PI * 2 / per)), c);
+/** 角局部坐标矩形（含端点）：(ox,oy) 为角，(dx,dy)=±1 为向卡内方向，u/v 为离角距离 */
+function cBox(ox, oy, dx, dy, u0, v0, u1, v1, c) {
+  const ax = ox + dx * u0, bx = ox + dx * u1, ay = oy + dy * v0, by = oy + dy * v1;
+  R(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax) + 1, Math.abs(by - ay) + 1, c);
 }
-/** 藤蔓卷须：在映射坐标 (cu,cv) 处画 r0→r1 螺旋（1px 浅色藤身 + 1px 深色描边），a0 为起始角 */
-function vineCurl(map, cu, cv, r0, r1, turns, th, dir, a0, t = 1) {
-  for (const [w, c] of [[t + 1, th.out], [t, th.plateStud]]) {
-    const steps = Math.max(24, Math.round(turns * 36));
-    T.fillStyle = c;
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps, ang = a0 + dir * u * turns * Math.PI * 2, rad = r0 + (r1 - r0) * u;
-      const p = map(cu + Math.cos(ang) * rad, cv + Math.sin(ang) * rad);
-      T.fillRect(Math.round(p[0] - w / 2), Math.round(p[1] - w / 2), w, w);
-    }
-  }
-}
-/** 藤蔓茎：局部坐标折线，1px 浅色藤身 + 1px 深色描边 */
-function vineStem(map, pts, th, t = 1) {
-  for (const [w, c] of [[t + 1, th.out], [t, th.plateStud]]) {
-    T.fillStyle = c;
-    for (let i = 0; i + 3 < pts.length; i += 2) {
-      const xa = pts[i], ya = pts[i + 1], xb = pts[i + 2], yb = pts[i + 3];
-      const n = Math.max(1, Math.round(Math.max(Math.abs(xb - xa), Math.abs(yb - ya))));
-      for (let k = 0; k <= n; k++) {
-        const p = map(xa + (xb - xa) * k / n, ya + (yb - ya) * k / n);
-        T.fillRect(Math.round(p[0] - w / 2), Math.round(p[1] - w / 2), w, w);
-      }
-    }
-  }
-}
-/** 四角：分层菱形角钉 + 沿两条边伸出的藤蔓卷须 + 两颗边框副菱形 */
+/** 四角几何纹样（参考 HUD 角饰的像素化转译，配色随稀有度主题）：
+ *  方形节点芯片 + 45° 阶梯方点 + 菱形环饰 + 双灯方点；沿顶/底与左/右两条边镜像排布 */
 function cardCorner(ox, oy, dx, dy, th) {
-  const mapT = (u, v) => [ox + dx * u, oy + dy * v];     // 沿顶/底边，v 指向卡片内侧
+  const boxAt = (map, u0, v0, u1, v1, c) => {
+    const a = map(u0, v0), b = map(u1, v1);
+    R(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]) + 1, Math.abs(b[1] - a[1]) + 1, c);
+  };
+  const mapT = (u, v) => [ox + dx * u, oy + dy * v];     // 沿顶/底边
   const mapL = (u, v) => [ox + dx * v, oy + dy * u];     // 沿左/右边
   for (const map of [mapT, mapL]) {
-    vineStem(map, [24, 8, 31, 8, 38, 10], th);
-    vineCurl(map, 44.5, 10, 6.4, 2.6, 0.95, th, 1, Math.PI);
+    // 45° 阶梯方点（芯片 → 菱形环饰）
+    for (const [u0, v0] of [[22, 6], [27, 3]]) {
+      boxAt(map, u0, v0, u0 + 3, v0 + 3, th.out);
+      boxAt(map, u0 + 1, v0 + 1, u0 + 2, v0 + 2, th.plateStud);
+    }
+    // 菱形环饰（1px 阶梯菱形，11×11，位于边框带中央）
+    const dc = map(38, 7);
+    diam(dc[0], dc[1], 5, th.out);
+    diam(dc[0], dc[1], 4, th.plateStud);
+    diam(dc[0], dc[1], 2, th.mark);
+    diam(dc[0], dc[1], 1, th.rimLight);
+    // 双灯方点（5×5 描边 + 3×3 亮芯）
+    for (const u0 of [48, 56]) {
+      boxAt(map, u0, 4, u0 + 4, 8, th.out);
+      boxAt(map, u0 + 1, 5, u0 + 3, 7, th.plateStud);
+      boxAt(map, u0 + 1, 5, u0 + 1, 5, th.mark);
+    }
   }
-  dstud(ox + dx * 16, oy + dy * 16, 5, th);
-  dstud(ox + dx * 60, oy + dy * 8, 2, th);
-  dstud(ox + dx * 8, oy + dy * 60, 2, th);
+  // 方形节点芯片 12×12（深描边 + 亮面 + 主题色内芯 + 白高光）
+  cBox(ox, oy, dx, dy, 9, 9, 20, 20, th.out);
+  cBox(ox, oy, dx, dy, 10, 10, 19, 19, th.plateStud);
+  cBox(ox, oy, dx, dy, 12, 12, 17, 17, th.mark);
+  cBox(ox, oy, dx, dy, 12, 12, 13, 13, '#ffffff');
 }
-/** 分隔饰线：双段水波纹 + 端点小菱形 + 左右伴随菱形 + 中央分层菱形（r 为中央菱形半径） */
+/** 分隔饰线：1px 细直线 + 端点小菱形 + 左右伴随菱形 + 中央分层菱形（无波纹；r 为中央菱形半径） */
 function ornLine(yc, th, r) {
-  waveLine(43, 124, yc, 1, 8, th.mark);
-  waveLine(176, 257, yc, 1, 8, th.mark);
   const side = r >= 3 ? 2 : 1, fx = r >= 3 ? 16 : 15;
+  const lc = mixHex(th.mark, th.panel, 0.3);
+  R(43, yc, 82, 1, lc);
+  R(176, yc, 82, 1, lc);
   dstud(37, yc, side, th);
   dstud(263, yc, side, th);
   dstud(150 - fx, yc, side, th);
@@ -485,7 +511,7 @@ function drawBig(card, img, sil) {
     }
   }
   rring(14, 14, BW - 28, BH - 28, 7, 1, th.mark);       // 亮饰线
-  // 四角：菱形角钉 + 藤蔓卷须 + 副菱形
+  // 四角：方形节点芯片 + 阶梯方点 + 菱形环饰 + 双灯方点
   cardCorner(0, 0, 1, 1, th); cardCorner(BW, 0, -1, 1, th);
   cardCorner(0, BH, 1, -1, th); cardCorner(BW, BH, -1, -1, th);
   // 四边中点分层菱形钉
@@ -513,9 +539,6 @@ function drawBig(card, img, sil) {
   star4(cx0 + 230, cy0 + 62, 3, th.plateStud, null);
   star4(cx0 + 202, cy0 + 118, 4, th.plateStud, '#ffffff');
   star4(cx0 + 22, cy0 + 96, 3, th.plateStud, null);
-  // 底部水波纹（画在鱼下层）
-  waveLine(cx0 + 8, cx0 + cw2 - 9, cy0 + 124, 1, 8, mixHex(th.dust, th.sky[2], 0.35));
-  waveLine(cx0 + 8, cx0 + cw2 - 9, cy0 + 129, 1, 8, mixHex(th.dust, th.sky[2], 0.5));
   // 左上方格菱形宝石徽章 + 左下圆形星徽（外圈 8 枚放射光针）
   drawGem(cx0 + 13, cy0 + 13, 10, gem, th.out);
   const ccx = cx0 + 19, ccy = cy0 + PICT_H - 20;
@@ -572,7 +595,7 @@ function drawBig(card, img, sil) {
   arrowPx(ax + 1, ay + 1, th.textOut);
   arrowPx(ax, ay, th.mark);
 
-  // 水波纹 + 分层菱形分隔饰线
+  // 细直线 + 分层菱形分隔饰线
   ornLine(265, th, 3);
 
   // ② 鱼类信息标签：水温 / 寿命 / 水层（一行三盒）+ 原产地（整宽盒，最多两行）
@@ -604,7 +627,7 @@ function drawBig(card, img, sil) {
   drawText(card.origin[0], 36, 346, th.text, { size: 12 });
   if (card.origin[1]) drawText(card.origin[1], 36, 360, th.text, { size: 12 });
 
-  // 底部水波纹 + 小菱形分隔饰线
+  // 底部细直线 + 小菱形分隔饰线
   ornLine(386, th, 2);
 }
 
@@ -646,7 +669,7 @@ function drawThumb(card, img, sil) {
   R(10, 57, TW - 20, 1, th.plateHi);
   R(10, 80, TW - 20, 1, th.plateLo);
   diam(11, 61, 1, th.plateStud); diam(TW - 12, 61, 1, th.plateStud);
-  drawText(card.name, TW >> 1, 62, '#ffffff', { size: 12, align: 'center', shadow: th.textOut });
+  drawText(card.short || card.name, TW >> 1, 62, '#ffffff', { size: 12, align: 'center', shadow: th.textOut });
 }
 
 // ============================ 背景与页面 ============================
@@ -666,7 +689,52 @@ function cornerFlourish(ox, oy, sx, sy) {
 }
 
 const BIG_CACHE = [], THUMB_CACHE = [];
-let sel = 0;
+let sel = 0, page = 0;
+const pageOf = (i) => PAGES.findIndex((p) => p.includes(i));
+
+/** 当前页缩略卡横坐标：4 张时 = [26,106,186,266]（与 v9 一致）；3 张时居中 = [66,146,226] */
+function thumbXs(pg) {
+  const ids = PAGES[pg], n = ids.length;
+  const total = n * TW + (n - 1) * 12;
+  const x0 = Math.floor((W - total) / 2);
+  return ids.map((_, k) => x0 + k * (TW + 12));
+}
+/** 分页条布局（画布坐标）：[◀] R SR SSR UR [▶]，居中于缩略卡下方 */
+const PAGER_Y = 560, PAGER_H = 20;
+function pagerLayout() {
+  const gap = 4, widths = PAGE_TAGS.map((t) => textW(t, 12) + 14);
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (widths.length - 1);
+  let x = Math.floor((W - total) / 2);
+  const tabs = widths.map((w) => { const r = { x, y: PAGER_Y, w, h: PAGER_H }; x += w + gap; return r; });
+  const bo = 20, bg = 8;
+  return {
+    tabs,
+    prev: { x: tabs[0].x - bg - bo, y: PAGER_Y, w: bo, h: PAGER_H },
+    next: { x: tabs[tabs.length - 1].x + tabs[tabs.length - 1].w + bg, y: PAGER_Y, w: bo, h: PAGER_H },
+  };
+}
+function drawPagerArrow(r, dir, on) {
+  rrect(r.x, r.y, r.w, r.h, 5, '#0c1c33');
+  rrect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 4, on ? '#245282' : '#173356');
+  R(r.x + 3, r.y + 1, r.w - 6, 1, on ? '#3f74a8' : '#22436c');
+  const cx = r.x + (r.w >> 1), cy = r.y + (r.h >> 1), c = on ? '#e4f0fa' : '#5d7fa6';
+  for (let i = 0; i < 5; i++) R(dir > 0 ? cx - 3 + i : cx + 3 - i, cy - 4 + i, 1, 9 - 2 * i, c);
+}
+function drawPagerTab(r, tag, active) {
+  const col = RARITY[tag], ty = r.y + ((r.h - 12) >> 1) - 1;
+  if (active) {
+    rrect(r.x - 1, r.y - 1, r.w + 2, r.h + 2, 6, '#0c1c33');
+    rrect(r.x, r.y, r.w, r.h, 5, col);
+    rrect(r.x + 1, r.y + 1, r.w - 2, 5, 4, mixHex(col, '#ffffff', 0.42));
+    rrect(r.x + 1, r.y + r.h - 5, r.w - 2, 4, 4, mixHex(col, '#000000', 0.22));
+    drawText(tag, r.x + (r.w >> 1), ty, '#ffffff', { size: 12, align: 'center', outline: '#0e1a2b', shadow: mixHex(col, '#000000', 0.55) });
+  } else {
+    rrect(r.x, r.y, r.w, r.h, 5, '#0c1c33');
+    rrect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 4, '#1c416e');
+    R(r.x + 3, r.y + 1, r.w - 6, 1, '#2f5f92');
+    drawText(tag, r.x + (r.w >> 1), ty, '#9cc0dd', { size: 12, align: 'center', shadow: '#0c1c33' });
+  }
+}
 
 function drawSheet() {
   for (let i = 0; i < 4; i++) R(0, i * 160, W, 160, PAGE[i]);
@@ -678,18 +746,24 @@ function drawSheet() {
   // 大卡
   rrect(BIG_X + 4, BIG_Y + 6, BW, BH, 16, 'rgba(4,10,22,0.5)');
   main.drawImage(BIG_CACHE[sel], BIG_X, BIG_Y);
-  // 缩略卡
-  for (let i = 0; i < 4; i++) {
-    const x = THUMB_X[i];
+  // 缩略卡（当前页：按稀有度分页，3 张页居中）
+  const ids = PAGES[page], xs = thumbXs(page);
+  for (let k = 0; k < ids.length; k++) {
+    const idx = ids[k], x = xs[k];
     rrect(x + 2, THUMB_Y + 3, TW, TH, 8, 'rgba(4,10,22,0.45)');
-    main.drawImage(THUMB_CACHE[i], x, THUMB_Y);
-    if (i !== sel) rrect(x, THUMB_Y, TW, TH, 8, 'rgba(8,16,32,0.22)');
-    if (i === sel) {
-      rring(x - 3, THUMB_Y - 3, TW + 6, TH + 6, 10, 2, THEMES[CARDS[i].rar].mark);
-      poly([[x + TW / 2 - 6, THUMB_Y - 10], [x + TW / 2 + 6, THUMB_Y - 10], [x + TW / 2, THUMB_Y - 4]], THEMES[CARDS[i].rar].mark);
+    main.drawImage(THUMB_CACHE[idx], x, THUMB_Y);
+    if (idx !== sel) rrect(x, THUMB_Y, TW, TH, 8, 'rgba(8,16,32,0.22)');
+    if (idx === sel) {
+      rring(x - 3, THUMB_Y - 3, TW + 6, TH + 6, 10, 2, THEMES[CARDS[idx].rar].mark);
+      poly([[x + TW / 2 - 6, THUMB_Y - 10], [x + TW / 2 + 6, THUMB_Y - 10], [x + TW / 2, THUMB_Y - 4]], THEMES[CARDS[idx].rar].mark);
     }
   }
-  drawText(HINT, 180, 578, '#cfe2f0', { size: 12, align: 'center', outline: '#0c1c33' });
+  // 分页条：左右箭头 + R/SR/SSR/UR 页签
+  const pg = pagerLayout();
+  drawPagerArrow(pg.prev, -1, page > 0);
+  drawPagerArrow(pg.next, 1, page < PAGES.length - 1);
+  pg.tabs.forEach((r, k) => drawPagerTab(r, PAGE_TAGS[k], k === page));
+  drawText(HINT, 180, 592, '#cfe2f0', { size: 12, align: 'center', outline: '#0c1c33' });
 }
 
 const FISH_IMG = {}, THUMB_IMG = {}, FISH_SIL = {}, THUMB_SIL = {};
@@ -722,24 +796,56 @@ function fit() {
   cv.style.width = (W * k) + 'px';
   cv.style.height = (H * k) + 'px';
 }
-function pick(i) {
-  i = (i + CARDS.length) % CARDS.length;
-  if (i === sel) return;
-  sel = i;
+function select(i) {
+  if (i < 0 || i >= CARDS.length) return;
+  const pg = pageOf(i);
+  if (i === sel && pg === page) return;
+  sel = i; page = pg;
   drawSheet();
 }
+function setPage(p) {
+  p = Math.max(0, Math.min(PAGES.length - 1, p));
+  if (p === page) return;
+  page = p;
+  if (!PAGES[p].includes(sel)) sel = PAGES[p][0];
+  drawSheet();
+}
+function pick(i) { select(((i % CARDS.length) + CARDS.length) % CARDS.length); }
+function hit(r, x, y, pad = 2) { return x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad; }
 function bindInput() {
   cv.addEventListener('click', (e) => {
     const r = cv.getBoundingClientRect();
     const x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height);
+    const pg = pagerLayout();
+    if (hit(pg.prev, x, y)) { setPage(page - 1); return; }
+    if (hit(pg.next, x, y)) { setPage(page + 1); return; }
+    for (let k = 0; k < pg.tabs.length; k++) if (hit(pg.tabs[k], x, y)) { setPage(k); return; }
     if (y >= THUMB_Y - 12 && y <= THUMB_Y + TH + 6) {
-      for (let i = 0; i < 4; i++) if (x >= THUMB_X[i] - 4 && x <= THUMB_X[i] + TW + 4) pick(i);
+      const ids = PAGES[page], xs = thumbXs(page);
+      for (let k = 0; k < ids.length; k++) if (x >= xs[k] - 4 && x <= xs[k] + TW + 4) { select(ids[k]); return; }
     }
   });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') pick(sel + (e.key === 'ArrowRight' ? 1 : -1));
-    else if (e.key >= '1' && e.key <= '4') pick(+e.key - 1);
+    if (e.key === 'ArrowRight') pick(sel + 1);
+    else if (e.key === 'ArrowLeft') pick(sel - 1);
+    else if (e.key >= '1' && e.key <= '4') setPage(+e.key - 1);
   });
+}
+/** 版面自检：文字宽度是否越界（鱼名/拉丁名/信息盒数值/原产地行/缩略名） */
+function layoutWarnings() {
+  const out = [];
+  for (const c of CARDS) {
+    const nm = textW(c.name, 12, 2), sw = textW(c.size, 12);
+    const arrowX = 252 - sw - 17;
+    if (56 + nm > arrowX - 4) out.push(`${c.name}: 鱼名右缘 ${56 + nm} > ${arrowX - 4}`);
+    if (57 + textW(c.latin, 12) > 246) out.push(`${c.name}: 拉丁名宽 ${57 + textW(c.latin, 12)}`);
+    for (const [k, v] of [['水温', c.temp], ['寿命', c.life], ['体长', c.size], ['水层', c.layer]])
+      if (textW(v, 12) > 62) out.push(`${c.name}: ${k}宽 ${textW(v, 12)}`);
+    c.origin.forEach((l, i) => { if (textW(l, 12) > 234) out.push(`${c.name}: 原产地第${i + 1}行宽 ${textW(l, 12)}`); });
+    const tn = c.short || c.name;
+    if (textW(tn, 12) > 51) out.push(`${c.name}: 缩略名宽 ${textW(tn, 12)}`);  // 4 个汉字 = 51（名牌上限）
+  }
+  return out;
 }
 async function boot() {
   await initFont();
@@ -762,7 +868,15 @@ async function boot() {
   drawSheet();
   bindInput();
   fit();
-  window.__debug = { gh: SIZES.map((s) => [s, FONTS[s].GH]) };
+  const missing = collectChars().filter((ch) => ch !== ' ' && !FONTS[12].glyphs.get(ch).bits.some((v) => v));
+  window.__debug = {
+    gh: SIZES.map((s) => [s, FONTS[s].GH]),
+    total: CARDS.length, pages: PAGES, pageTags: PAGE_TAGS,
+    sel: () => sel, page: () => page,
+    pager: pagerLayout(), thumbX: (p) => thumbXs(p),
+    fit: layoutWarnings(), missing,
+    select, setPage, pick,
+  };
   window.__ready = true;
 }
 window.addEventListener('resize', fit);

@@ -1,0 +1,182 @@
+/* 水族箱盲盒 · UI 深化方案 A/B（720×1280）
+   9 宫格像素框（frames/*.png）提供圆角与倒角体积；其余装饰用像素 SVG / 纹样带 */
+@font-face { font-family: 'Zpix'; src: url('../../../web/assets/fonts/zpix.woff2') format('woff2'); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 720px; height: 1280px; overflow: hidden; }
+img, svg { image-rendering: pixelated; }
+body {
+  position: relative; font-family: 'Zpix', monospace; font-size: 12px; line-height: 16px;
+  -webkit-font-smoothing: none; font-smooth: never; color: var(--ink);
+  background: var(--deep); overflow: hidden;
+}
+
+/* ───── 主题 A：鎏金浅海 ───── */
+body.themeA {
+  --deep: #102436; --bg: #16324a; --bg2: #1d4260;
+  --ink: #f2f8fd; --dim: #a9cfe8; --sub: #7fb1cf;
+  --gold: #e8c05a; --gold-hi: #ffe9a8; --gold-lo: #9a7326;
+  --accent: #f08a4c; --accent-lo: #a34a1f;
+  --panel: url(frames/A_panel.png); --panel2: url(frames/A_panel2.png);
+  --card: url(frames/A_card.png); --btn: url(frames/A_btn.png);
+  --trim-col: #e8c05a;
+}
+/* ───── 主题 B：珊瑚暖潮 ───── */
+body.themeB {
+  --deep: #0b1d1e; --bg: #123033; --bg2: #1a4043;
+  --ink: #f6f0dc; --dim: #a9d3c8; --sub: #6fada2;
+  --gold: #f08a5a; --gold-hi: #ffd9b0; --gold-lo: #b5503a;
+  --accent: #e8c05a; --accent-lo: #8a6b22;
+  --panel: url(frames/B_panel.png); --panel2: url(frames/B_panel2.png);
+  --card: url(frames/B_card.png); --btn: url(frames/B_btn.png);
+  --trim-col: #7fc4b4;
+}
+
+/* ───── 9 宫格框 ───── */
+.pnl  { border: 16px solid transparent; border-image: var(--panel) 16 fill / 16px / 0 stretch; }
+.pnl2 { border: 16px solid transparent; border-image: var(--panel2) 16 fill / 16px / 0 stretch; }
+.crd  { border: 16px solid transparent; border-image: var(--card) 16 fill / 16px / 0 stretch; }
+.btn  { border: 16px solid transparent; border-image: var(--btn) 16 fill / 16px / 0 stretch;
+        font-family: inherit; color: #3a2a0c; font-size: 22px; letter-spacing: 5px; text-align: center;
+        text-shadow: 1px 1px 0 #fff8d8; cursor: pointer; }
+body.themeB .btn { color: #3a1a14; }
+
+/* ───── 顶栏 ───── */
+#top {
+  position: absolute; left: 0; top: 0; width: 720px; height: 104px; z-index: 20;
+  display: flex; align-items: center; gap: 14px; padding: 0 18px;
+  background: var(--deep);
+  box-shadow: inset 0 -2px 0 var(--gold-lo), inset 0 -4px 0 var(--gold);
+}
+#top::after {
+  content: ''; position: absolute; left: 0; bottom: -10px; width: 720px; height: 10px;
+  background-color: var(--deep); background-repeat: repeat-x; background-size: 10px 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' shape-rendering='crispEdges'%3E%3Cpath d='M4 1h2v2h2v2H6v2H4V5H2V3h2z' fill='%23e8c05a'/%3E%3C/svg%3E");
+}
+.brand h1 { font-size: 27px; line-height: 30px; letter-spacing: 4px; color: var(--gold-hi);
+  text-shadow: 2px 2px 0 #05101a, 3px 3px 0 var(--gold-lo); }
+.brand p { font-size: 11px; letter-spacing: 3px; color: var(--sub); margin-top: 3px; }
+
+.stats { margin-left: auto; display: flex; gap: 10px; }
+.chip { height: 56px; padding: 10px 16px; display: flex; align-items: center; gap: 8px; }
+.chip .ico { width: 24px; height: 24px; }
+.chip b { font-size: 20px; line-height: 20px; color: var(--gold-hi); }
+.chip span { font-size: 11px; color: var(--dim); }
+.chip .col { display: flex; flex-direction: column; line-height: 18px; }
+
+/* ───── 标签栏 ───── */
+#tabs {
+  position: absolute; left: 0; top: 114px; width: 720px; height: 62px; z-index: 19;
+  display: flex; align-items: flex-end; padding: 0 14px; gap: 6px;
+  background: var(--deep);
+}
+#tabs a {
+  position: relative; flex: 1; height: 52px; display: flex; align-items: center; justify-content: center;
+  font-size: 17px; letter-spacing: 5px; text-decoration: none; color: var(--sub);
+  background: var(--bg); clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
+  border-bottom: 3px solid var(--gold-lo);
+}
+#tabs a.on {
+  height: 58px; color: var(--gold-hi);
+  background: linear-gradient(var(--bg2), var(--bg2));
+  border-bottom-color: var(--gold-hi);
+  box-shadow: inset 0 -6px 0 var(--gold);
+}
+#tabs a.on::before {
+  content: ''; position: absolute; left: 50%; top: 6px; margin-left: -5px; width: 10px; height: 10px;
+  background: var(--gold-hi); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+/* ───── 通用 ───── */
+.page { position: absolute; left: 0; top: 176px; width: 720px; height: 1104px; z-index: 1; }
+
+/* 纹样带 */
+.band { height: 12px;
+  background-color: var(--deep); background-repeat: repeat-x; background-size: 12px 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath d='M5 1h2v2h2v2h2v2h-2v2H7v2H5v-2H3v-2H1V5h2V3h2z' fill='%23e8c05a'/%3E%3Cpath d='M5 3h2v2h2v2H7v2H5V7H3V5h2z' fill='%23102436'/%3E%3C/svg%3E"); }
+
+.title-ribbon {
+  position: relative; display: inline-flex; align-items: center; gap: 10px;
+  padding: 10px 34px 10px 26px; font-size: 20px; letter-spacing: 5px; color: #2a1d06;
+  background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%);
+}
+.title-ribbon::before {
+  content: ''; width: 10px; height: 10px; background: #fff6d0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.div-line { display: flex; align-items: center; gap: 8px; color: var(--gold); }
+.div-line i { height: 2px; background: var(--gold-lo); flex: 1; }
+.div-line b { width: 8px; height: 8px; background: var(--gold); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+
+/* ═══════ 抽卡页 ═══════ */
+#v-pack .stage { position: absolute; left: 0; top: 0; width: 720px; height: 1104px; display: flex;
+  flex-direction: column; align-items: center; padding: 22px 26px 26px; }
+#v-pack .banner { width: 100%; display: flex; align-items: center; justify-content: center; gap: 14px; }
+#v-pack .pack { position: relative; margin-top: 18px; width: 460px; height: 500px; display: flex;
+  align-items: center; justify-content: center; }
+#v-pack .pack img { width: 420px; image-rendering: pixelated; filter: drop-shadow(6px 8px 0 rgba(0,0,0,.45)); }
+#v-pack .halo { position: absolute; inset: 8px; background-repeat: repeat; opacity: .5; }
+
+#v-pack .odds { width: 100%; padding: 18px 22px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.odd { text-align: center; }
+.odd .tag { display: inline-block; font-size: 15px; letter-spacing: 1px; padding: 3px 10px;
+  color: #10202c; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.odd .k { margin-top: 6px; font-size: 19px; color: var(--ink); }
+.odd .v { font-size: 11px; color: var(--dim); margin-top: 2px; }
+
+#v-pack .cta-wrap { width: 100%; margin-top: 16px; }
+#v-pack .btn { width: 100%; height: 92px; display: flex; align-items: center; justify-content: center; }
+#v-pack .pity { margin-top: 12px; width: 100%; height: 84px; padding: 14px 20px; display: flex; align-items: center; gap: 14px; }
+
+/* ═══════ 图鉴页 ═══════ */
+#v-dex .stage { position: absolute; left: 0; top: 0; width: 720px; height: 1104px; padding: 20px 22px; }
+#v-dex .filters { display: flex; gap: 10px; }
+.filter { height: 48px; padding: 12px 18px; font-size: 14px; letter-spacing: 2px; color: var(--dim); }
+.filter.on { color: var(--gold-hi); }
+#v-dex .grid { margin-top: 18px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.dcard { position: relative; height: 220px; padding: 20px 10px 12px; display: flex; flex-direction: column;
+  align-items: center; justify-content: space-between; }
+.dexbar { margin-top: 16px; padding: 18px 22px; }
+.dexbar h3 { font-size: 15px; letter-spacing: 3px; color: var(--gold-hi); }
+.dexbar .bar { margin-top: 8px; display: flex; gap: 3px; height: 12px; }
+.dexbar .bar i { flex: 1; background: #2e5c7c; }
+.dexbar .bar i.on { background: var(--gold); box-shadow: inset 0 2px 0 var(--gold-hi); }
+.dexbar p { margin-top: 8px; color: var(--dim); font-size: 12px; }
+.dcard .rar { position: absolute; left: 14px; top: 14px; }
+.dcard .rar svg { display: block; }
+.dcard img { width: 112px; height: 72px; object-fit: contain; }
+.dcard .nm { font-size: 14px; letter-spacing: 1px; color: var(--ink); }
+.dcard .rar { position: absolute; left: 14px; top: 14px; }
+.dcard .lv { position: absolute; right: 14px; top: 14px; font-size: 11px; color: var(--dim); }
+.dcard.lock img { filter: brightness(0) opacity(.55); }
+.dcard.lock .nm { color: var(--sub); }
+.dcard .lock-ico { position: absolute; left: 50%; top: 46%; width: 32px; height: 32px; margin-left: -16px; }
+
+/* ═══════ 水族箱页 ═══════ */
+#v-tank { position: absolute; left: 0; top: 0; width: 720px; height: 1280px; z-index: 1; }
+#v-tank #tankbg { position: absolute; inset: 0; width: 720px; height: 1280px; }
+#v-tank .overlay-top { position: absolute; left: 0; top: 176px; width: 720px; height: 90px; }
+#v-tank .float { position: absolute; z-index: 6; }
+#v-tank .prog { left: 18px; bottom: 214px; width: 252px; height: 120px; padding: 22px 22px 16px; }
+.prog h3 { font-size: 15px; letter-spacing: 3px; color: var(--gold-hi); }
+.prog .bar { margin-top: 10px; display: flex; gap: 3px; height: 12px; }
+.prog .bar i { flex: 1; background: #2e5c7c; }
+.prog .bar i.on { background: var(--gold); box-shadow: inset 0 2px 0 var(--gold-hi); }
+.prog p { margin-top: 10px; color: var(--dim); font-size: 12px; }
+
+#v-tank .go { right: 18px; bottom: 214px; width: 262px; height: 92px; display: flex;
+  align-items: center; justify-content: center; }
+
+#v-tank .dock { position: absolute; left: 0; bottom: 0; width: 720px; height: 204px; z-index: 5;
+  padding: 18px 18px; display: flex; align-items: center; gap: 14px;
+  background: var(--deep); box-shadow: inset 0 2px 0 var(--gold-lo); }
+#v-tank .dock::before { content: ''; position: absolute; left: 0; top: -12px; width: 720px; height: 12px;
+  background-repeat: repeat-x; background-size: 12px 12px; background-color: var(--deep);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Cpath d='M5 1h2v2h2v2h2v2h-2v2H7v2H5v-2H3v-2H1V5h2V3h2z' fill='%23e8c05a'/%3E%3C/svg%3E"); }
+.slot { position: relative; width: 112px; height: 152px; padding: 16px 6px 10px; display: flex;
+  flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.slot img { width: 84px; height: 52px; }
+.slot em { font-style: normal; font-size: 12px; color: var(--ink); }
+.slot .rar { position: absolute; left: 14px; top: 14px; }
+.dock .hint { margin-left: auto; align-self: flex-end; color: var(--sub); font-size: 12px; padding-bottom: 4px; }

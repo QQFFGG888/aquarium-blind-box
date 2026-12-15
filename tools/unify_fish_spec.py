@@ -1,0 +1,119 @@
+# -*- coding: utf-8 -*-
+"""统一鱼类像素规格 v1（FISH_SPEC）
+
+规格（所有鱼种强制一致，后续新鱼必须遵守）：
+  - 画布：CANVAS_W × CANVAS_H = 84 × 52（含透明留白，图形居中）
+  - 像素密度：1 精灵像素 = 1 画布像素（同一像素网格，禁止再按种缩放画布）
+  - 鱼体在画布内按真实体长比例缩放，最长边 ≤ 80、高 ≤ 48（四周留 2px 安全边）
+  - 卡面/图鉴展示固定 2×（168×104），水族箱固定 1×（84×52）
+  体长差异只体现在画布内的实际占用像素，像素点大小在任意界面完全一致。
+
+来源图：assets/ref/*.s.png
+输出：web/fish/*.png + web/fish/sizes.json
+"""
+import os
+import json
+from PIL import Image, ImageFilter
+
+SRC = 'assets/ref'
+OUT = 'web/fish'
+os.makedirs(OUT, exist_ok=True)
+
+CANVAS_W, CANVAS_H = 84, 52
+PAD = 2
+MAX_W, MAX_H = CANVAS_W - PAD * 2, CANVAS_H - PAD * 2   # 80 × 48
+
+NCOLORS = 24
+ALPHA_CUT = 96
+
+# 真实体长（cm）：决定画布内占多大，仅影响占用像素，不影响像素点大小
+BODY_CM = {
+    'paracheirodon-innesi': 3.0,
+    'paracheirodon-axelrodi': 3.5,
+    'hoplisoma-panda': 5.0,
+    'hypancistrus-zebra': 7.0,
+    'betta-splendens': 6.5,
+    'amphilophus-citrinellus': 35.0,
+    'scleropages-formosus': 90.0,
+    'carinotetraodon-travancoricus': 3.5,
+    'potamotrygon-leopoldi': 40.0,
+    'carassius-auratus': 10.0,
+}
+
+# 体长 → 画布内目标宽度（封顶 MAX_W）。3cm→40px，90cm→80px，比例压缩但保留层次。
+def target_width(cm):
+    lo, hi = 3.0, 90.0
+    t = min(1.0, max(0.0, (cm - lo) / (hi - lo)))
+    return int(round(40 + (MAX_W - 40) * (t ** 0.55)))
+
+
+def process(name):
+    im = Image.open(f'{SRC}/{name}.s.png').convert('RGBA')
+    a = im.getchannel('A')
+    solid = a.point(lambda v: 255 if v >= 110 else 0)
+    bbox = solid.getbbox()
+    if bbox:
+        im = im.crop(bbox)
+
+    w0, h0 = im.size
+    tw = min(MAX_W, target_width(BODY_CM[name]))
+    th = max(6, round(tw * h0 / w0))
+    if th > MAX_H:
+        th = MAX_H
+        tw = max(6, round(th * w0 / h0))
+
+    small = im.resize((tw, th), Image.LANCZOS)
+
+    # 边缘去羽化：alpha 二值化，半透明像素吸附最近实心像素颜色
+    src_a = small.getchannel('A')
+    core = src_a.point(lambda v: 255 if v >= 200 else 0)
+    rgb = small.convert('RGB')
+    keep = src_a.point(lambda v: 255 if v >= ALPHA_CUT else 0)
+
+    body = Image.new('RGBA', (tw, th))
+    op, cp, rp, kp = body.load(), core.load(), rgb.load(), keep.load()
+    for y in range(th):
+        for x in range(tw):
+            if not kp[x, y]:
+                op[x, y] = (0, 0, 0, 0)
+                continue
+            r, g, b = rp[x, y]
+            if not cp[x, y]:
+                best, bd = None, 1e9
+                for dy in range(-3, 4):
+                    for dx in range(-3, 4):
+                        nx, ny = x + dx, y + dy
+                        if 0 <= nx < tw and 0 <= ny < th and cp[nx, ny]:
+                            d = dx * dx + dy * dy
+                            if d < bd:
+                                bd, best = d, rp[nx, ny]
+                if best:
+                    r, g, b = best
+            op[x, y] = (r, g, b, 255)
+
+    # 有限调色板量化（只量化前景）
+    alpha = body.getchannel('A')
+    q = body.convert('RGB').quantize(colors=NCOLORS, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB')
+    q = q.filter(ImageFilter.UnsharpMask(radius=0.6, percent=80, threshold=3))
+    q.putalpha(alpha)
+
+    # 统一贴到固定画布中心（不缩放，保持像素网格）
+    canvas = Image.new('RGBA', (CANVAS_W, CANVAS_H), (0, 0, 0, 0))
+    canvas.alpha_composite(q, ((CANVAS_W - tw) // 2, (CANVAS_H - th) // 2))
+    canvas.save(f'{OUT}/{name}.png')
+    return tw, th
+
+
+if __name__ == '__main__':
+    sizes = {}
+    for name in BODY_CM:
+        tw, th = process(name)
+        sizes[name] = {'w': CANVAS_W, 'h': CANVAS_H, 'bodyW': tw, 'bodyH': th}
+        print(f'{name:32s} body {tw}×{th} -> canvas {CANVAS_W}×{CANVAS_H}')
+    with open(f'{OUT}/sizes.json', 'w', encoding='utf-8') as fp:
+        json.dump({
+            'spec': {'canvasW': CANVAS_W, 'canvasH': CANVAS_H,
+                     'cardScale': 2, 'tankScale': 1, 'px': '1 sprite px = 1 canvas px'},
+            'sizes': sizes,
+        }, fp, ensure_ascii=False, indent=1)
+    print('saved sizes.json (FISH_SPEC v1)')

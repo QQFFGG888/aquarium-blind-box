@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>水族箱盲盒 · 稀有度主题与动效规范</title>
+<style>
+/* ═══════════════ 基础：低饱和偏蓝 · 像素阶梯弧角 · 无表情符号 ═══════════════ */
+:root{
+  --ink-0:#101f2c; --ink-1:#172b3c; --ink-2:#1e3a50; --ink-3:#2b5370;
+  --line:#3b6f90; --line-2:#5896b8;
+  --paper:#eaf2f8; --paper-2:#b6c9d9; --paper-3:#7f9bb2;
+  --water:#3f86b8; --water-hi:#74b6dd; --plant:#5b8f86; --sand:#b7bcc4;
+  --r1:#5a9ec4; --r2:#c2d0dc; --r3:#d9ac48; --r4:#e86680;
+  --u:2px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#0b1622; color:var(--paper);
+  font-family:"Courier New","PingFang SC","Microsoft YaHei",monospace;
+  font-size:13px; line-height:1.6; padding:24px 16px 60px;
+  background-image:radial-gradient(90% 60% at 50% 0%,#17324a 0%,#0b1622 70%);
+}
+.wrap{max-width:1080px;margin:0 auto}
+.mono{font-variant-numeric:tabular-nums}
+
+/* 阶梯切角：像素网格而非真圆角 */
+.pcut{clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
+
+/* ═══════════════ 页头 ═══════════════ */
+header{
+  padding:28px 26px; margin-bottom:26px;
+  background:linear-gradient(135deg,var(--ink-2),var(--ink-0));
+  border:var(--u) solid var(--line);
+  box-shadow:inset 0 var(--u) 0 rgba(190,225,245,.12),0 10px 30px rgba(3,12,24,.6);
+}
+header h1{font-size:26px;letter-spacing:3px;margin-bottom:8px}
+header .sub{color:var(--paper-3);font-size:12px;letter-spacing:1px}
+header .meta{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+header .meta span{
+  padding:4px 10px;font-size:11px;color:var(--paper-2);
+  background:var(--ink-1);border:var(--u) solid var(--line);
+}
+
+/* ═══════════════ 章节 ═══════════════ */
+section{margin:0 0 34px}
+h2{
+  font-size:16px;letter-spacing:2px;margin:0 0 4px;
+  padding-left:12px;border-left:4px solid var(--water-hi);
+}
+.lead{color:var(--paper-3);font-size:12px;margin:0 0 18px;padding-left:16px}
+
+/* ═══════════════ 色板总览 ═══════════════ */
+.palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.sw{
+  padding:12px 14px;background:var(--ink-1);border:var(--u) solid var(--line);
+  box-shadow:inset 0 var(--u) 0 rgba(190,225,245,.08);
+}
+.sw .chip{height:38px;margin-bottom:10px;border:var(--u) solid rgba(255,255,255,.14)}
+.sw .nm{font-size:12px;font-weight:700}
+.sw .hex{font-size:11px;color:var(--paper-3);margin-top:2px}
+.sw.r1 .chip{background:var(--r1)} .sw.r2 .chip{background:var(--r2)}
+.sw.r3 .chip{background:var(--r3)} .sw.r4 .chip{background:var(--r4)}
+
+/* ═══════════════ 卡牌通用 ═══════════════ */
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cards{grid-template-columns:1fr}}
+.card{
+  --rc:var(--r1);
+  position:relative;min-height:330px;padding:14px 14px 16px;
+  background:linear-gradient(180deg,#23445c,#152b3d 62%,#102438);
+  border:var(--u) solid var(--rc);
+  box-shadow:inset 0 var(--u) 0 rgba(235,248,255,.14),
+             inset 0 calc(var(--u)*-2) 0 rgba(4,16,30,.4),
+             0 0 18px rgba(120,180,226,.18);
+  overflow:hidden;
+}
+.card[data-r="2"]{--rc:var(--r2)}
+.card[data-r="3"]{--rc:var(--r3)}
+.card[data-r="4"]{--rc:var(--r4)}
+.card>*{position:relative;z-index:3}
+.card .rlabel{
+  position:absolute;z-index:4;left:0;top:0;
+  padding:3px 12px 4px 10px;font-weight:700;font-size:13px;letter-spacing:2px;
+  color:var(--ink-0);background:var(--rc);
+  clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);
+}
+.card .cn{
+  margin:30px 0 10px;font-size:19px;font-weight:700;letter-spacing:2px;text-align:center;
+  text-shadow:0 2px 0 rgba(4,16,30,.6);
+}
+.card .en{text-align:center;font-size:10px;color:var(--paper-3);font-style:italic;margin-bottom:14px}
+.card .art{
+  position:relative;height:136px;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(80% 70% at 50% 30%,#2b5f7a 0%,#193a50 60%,#0f293c 100%);
+  border:var(--u) solid var(--ink-0);
+  box-shadow:inset 0 0 14px rgba(6,22,38,.7);
+  overflow:hidden;
+}
+.card .art::after{
+  content:"";position:absolute;left:18%;right:18%;bottom:10px;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(170,220,240,.4),transparent);
+}
+/* 纯 CSS/SVG 鱼形，不依赖外部图片 */
+.card .art svg{width:88%;height:82%;filter:drop-shadow(0 3px 0 rgba(4,16,30,.35))}
+.card .tagrow{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.card .t{
+  padding:2px 8px;font-size:10px;letter-spacing:1px;
+  background:rgba(9,28,46,.7);border:var(--u) solid var(--line);color:var(--paper-2);
+}
+.card .t.r{color:var(--ink-0);background:var(--rc);border-color:var(--rc);font-weight:700}
+.card .desc{margin-top:12px;font-size:11px;color:var(--paper-2);line-height:1.7}
+.card .desc b{color:var(--rc)}
+
+/* 卡片四角 L 形饰纹 */
+.card .corner{position:absolute;z-index:5;width:14px;height:14px;border-color:var(--rc);border-style:solid;opacity:.85;pointer-events:none}
+.card .corner.tl{left:5px;top:5px;border-width:2px 0 0 2px}
+.card .corner.tr{right:5px;top:5px;border-width:2px 2px 0 0}
+.card .corner.bl{left:5px;bottom:5px;border-width:0 0 2px 2px}
+.card .corner.br{right:5px;bottom:5px;border-width:0 2px 2px 0}
+
+/* ═══════════════ 扫光与特效 ═══════════════ */
+.shine{position:absolute;inset:0;z-index:6;overflow:hidden;pointer-events:none}
+.shine i{position:absolute;top:-40%;left:-60%;width:55%;height:180%;transform:rotate(18deg);opacity:0}
+.card[data-r="1"] .shine i{
+  background:linear-gradient(100deg,transparent,rgba(150,205,235,.22),transparent);
+  animation:sweepR 4.5s steps(12) infinite;
+}
+.card[data-r="2"] .shine i{
+  background:linear-gradient(100deg,transparent,rgba(245,252,255,.42),transparent);
+  animation:sweep 2.8s steps(10) infinite;
+}
+.card[data-r="2"] .shine i.shine2{animation-delay:1.4s;opacity:.0}
+.card[data-r="3"] .shine i{
+  background:linear-gradient(100deg,transparent,rgba(255,222,140,.46),transparent);
+  animation:sweep 2.2s steps(10) infinite;
+}
+.card[data-r="4"] .shine i{
+  background:linear-gradient(100deg,transparent 0%,rgba(255,110,190,.42) 18%,rgba(110,230,255,.42) 38%,
+    rgba(170,255,140,.4) 58%,rgba(255,230,120,.42) 78%,transparent 100%);
+  animation:sweep 1.8s steps(9) infinite;
+}
+.card[data-r="4"] .shine i.shine2{animation-delay:.9s}
+@keyframes sweepR{0%,86%{left:-60%;opacity:0}88%{opacity:.7}100%{left:120%;opacity:0}}
+@keyframes sweep{0%,72%{left:-60%;opacity:0}76%{opacity:1}100%{left:130%;opacity:0}}
+
+/* R：轻微冷色呼吸 */
+.card[data-r="1"]{animation:breatheR 3.2s ease-in-out infinite}
+@keyframes breatheR{0%,100%{box-shadow:inset 0 2px 0 rgba(235,248,255,.12),0 0 12px rgba(90,158,196,.18)}50%{box-shadow:inset 0 2px 0 rgba(235,248,255,.18),0 0 22px rgba(90,158,196,.38)}}
+
+/* SSR：金色微闪点 */
+.card[data-r="3"] .art::before{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background-image:radial-gradient(circle,rgba(255,232,160,.9) 0 1px,transparent 1.5px);
+  background-size:26px 26px;opacity:.35;animation:twinkle 2.4s steps(4) infinite;
+}
+@keyframes twinkle{0%{opacity:.12;transform:translate(0,0)}50%{opacity:.42;transform:translate(3px,-2px)}100%{opacity:.18;transform:translate(-2px,2px)}}
+
+/* UR：全息镭射 + 3D 倾斜 */
+.card[data-r="4"]{transform-style:preserve-3d;animation:tilt 6s ease-in-out infinite}
+.card[data-r="4"] .rlabel{background:linear-gradient(100deg,#f489a8,#f4d36e,#8fe3c0,#8fc9f2,#f489a8);background-size:300% 100%;animation:holo 3s linear infinite;color:#14283a}
+.card[data-r="4"] .t.r{background:linear-gradient(100deg,#f489a8,#f4d36e,#8fe3c0,#8fc9f2,#f489a8);background-size:300% 100%;animation:holo 3s linear infinite}
+@keyframes holo{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+@keyframes tilt{0%,100%{transform:perspective(700px) rotateY(-4deg) rotateX(1deg)}50%{transform:perspective(700px) rotateY(4deg) rotateX(-1deg)}}
+.card[data-r="4"] .art{box-shadow:inset 0 0 14px rgba(6,22,38,.7),0 0 16px rgba(232,102,128,.28)}
+
+/* ═══════════════ 抽卡特效演示 ═══════════════ */
+.draws{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.draws{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.draw{
+  --rc:var(--r1);
+  position:relative;padding:16px;background:var(--ink-1);border:var(--u) solid var(--line);
+  box-shadow:inset 0 var(--u) 0 rgba(190,225,245,.08);
+}
+.draw[data-r="2"]{--rc:var(--r2)} .draw[data-r="3"]{--rc:var(--r3)} .draw[data-r="4"]{--rc:var(--r4)}
+.draw h3{font-size:13px;letter-spacing:1px;margin-bottom:4px}
+.draw .rnote{font-size:11px;color:var(--paper-3);margin-bottom:14px}
+.pack{
+  position:relative;height:120px;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(80% 80% at 50% 50%,#22445e,#102438);
+  border:var(--u) solid var(--ink-0);overflow:hidden;
+}
+.pack .seal{
+  width:54px;height:74px;background:linear-gradient(180deg,#2b5370,#173449);
+  border:var(--u) solid var(--rc);
+  box-shadow:0 0 14px var(--rc);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;font-weight:700;color:var(--rc);
+}
+.pack .ring{
+  position:absolute;width:12px;height:12px;left:50%;top:50%;margin:-6px;
+  border:2px solid var(--rc);opacity:0;pointer-events:none;
+}
+.draw.play .pack .seal{animation:burst .9s steps(10) both}
+.draw.play .pack .ring{animation:ring 1.1s ease-out both}
+.draw.play .pack .ring.d1{animation-delay:.1s}
+.draw.play .pack .ring.d2{animation-delay:.22s}
+@keyframes burst{0%{transform:scale(1)}40%{transform:scale(1.18) rotate(-3deg)}70%{transform:scale(.9) rotate(2deg)}100%{transform:scale(1)}}
+@keyframes ring{0%{opacity:.9;transform:scale(.2)}100%{opacity:0;transform:scale(9)}}
+.draw[data-r="4"].play .pack::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(120deg,transparent,rgba(255,110,190,.5),rgba(110,230,255,.5),rgba(170,255,140,.45),transparent);
+  animation:flash 1s steps(8) both;
+}
+@keyframes flash{0%,100%{opacity:0}40%{opacity:.55}}
+.draw .replay{
+  margin-top:12px;width:100%;padding:7px 0;font-size:11px;letter-spacing:1px;
+  color:var(--paper);background:var(--ink-2);border:var(--u) solid var(--rc);
+}
+.draw .replay:active{background:var(--ink-3)}
+
+/* ═══════════════ 组件规范 ═══════════════ */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.panel{padding:18px;background:var(--ink-1);border:var(--u) solid var(--line)}
+.panel h3{font-size:13px;letter-spacing:1px;margin-bottom:12px;color:var(--paper-2)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{
+  padding:8px 18px;font-size:12px;letter-spacing:1px;color:var(--paper);
+  background:linear-gradient(180deg,var(--ink-3),var(--ink-1));border:var(--u) solid var(--line-2);
+  box-shadow:inset 0 var(--u) 0 rgba(220,240,255,.16),0 3px 0 rgba(4,16,30,.5);
+}
+.btn.primary{border-color:var(--water-hi);box-shadow:inset 0 2px 0 rgba(220,240,255,.2),0 3px 0 rgba(4,16,30,.5),0 0 12px rgba(116,182,221,.3)}
+.btn[disabled]{opacity:.45;box-shadow:none}
+.tagline{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.tag{padding:3px 9px;font-size:10px;letter-spacing:1px;background:rgba(9,28,46,.7);border:var(--u) solid var(--line);color:var(--paper-2)}
+.tag.r1{color:var(--ink-0);background:var(--r1)}
+.tag.r2{color:var(--ink-0);background:var(--r2)}
+.tag.r3{color:var(--ink-0);background:var(--r3)}
+.tag.r4{color:#14283a;background:linear-gradient(100deg,#f489a8,#f4d36e,#8fe3c0,#8fc9f2,#f489a8);background-size:300% 100%;animation:holo 3s linear infinite}
+.rule{margin-top:12px;font-size:11px;color:var(--paper-3);line-height:1.9}
+.rule b{color:var(--paper-2)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.chipcard{
+  --rc:var(--r1);flex:0 0 auto;width:74px;padding:6px;
+  background:linear-gradient(180deg,var(--ink-3),var(--ink-1));border:var(--u) solid var(--line);
+  text-align:center;opacity:.7;
+}
+.chipcard[data-r="2"]{--rc:var(--r2)} .chipcard[data-r="3"]{--rc:var(--r3)} .chipcard[data-r="4"]{--rc:var(--r4)}
+.chipcard.on{opacity:1;border-color:var(--rc);box-shadow:0 0 10px var(--rc)}
+.chipcard .face{height:46px;display:flex;align-items:center;justify-content:center;background:radial-gradient(80% 70% at 50% 25%,#2b5f7a,#10293c);border:var(--u) solid var(--ink-0)}
+.chipcard .face svg{width:80%;height:80%}
+.chipcard .nm{font-size:10px;margin-top:5px;color:var(--paper-2)}
+.chipcard .rb{display:inline-block;margin-top:3px;padding:0 5px;font-size:8px;font-weight:700;color:var(--ink-0);background:var(--rc)}
+
+footer{margin-top:40px;padding-top:18px;border-top:var(--u) solid var(--line);font-size:11px;color:var(--paper-3);line-height:1.9}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="pcut">
+  <h1>水族箱盲盒 · 稀有度主题与动效规范</h1>
+  <div class="sub">AQUARIUM BLIND BOX / RARITY DESIGN SYSTEM · v1.0</div>
+  <div class="meta">
+    <span>像素艺术风格</span><span>低饱和偏蓝</span><span>无表情符号</span><span>移动端优先</span>
+  </div>
+</header>
+
+<section>
+  <h2>01 / 主题色总览</h2>
+  <p class="lead">整体界面以低饱和雾蓝为基底；稀有度用冷蓝 → 银白 → 金黄 → 珊瑚粉四档递进，饱和度与光效强度同步上升。</p>
+  <div class="palette">
+    <div class="sw"><div class="chip" style="background:#172b3c"></div><div class="nm">深底 ink-1</div><div class="hex mono">#172B3C</div></div>
+    <div class="sw"><div class="chip" style="background:#2b5370"></div><div class="nm">面板 ink-3</div><div class="hex mono">#2B5370</div></div>
+    <div class="sw"><div class="chip" style="background:#74b6dd"></div><div class="nm">高亮 water-hi</div><div class="hex mono">#74B6DD</div></div>
+    <div class="sw r1"><div class="chip"></div><div class="nm">R · 稀有</div><div class="hex mono">#5A9EC4</div></div>
+    <div class="sw r2"><div class="chip"></div><div class="nm">SR · 超稀有</div><div class="hex mono">#C2D0DC</div></div>
+    <div class="sw r3"><div class="chip"></div><div class="nm">SSR · 极稀有</div><div class="hex mono">#D9AC48</div></div>
+    <div class="sw r4"><div class="chip"></div><div class="nm">UR · 终极稀有</div><div class="hex mono">#E86680</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>02 / 四档稀有度卡面</h2>
+  <p class="lead">同一套卡面骨架，按稀有度叠加饰纹、名牌、扫光与展示动效。卡面只标英文字母，不出现中文稀有度标签。</p>
+  <div class="cards">
+
+    <article class="card pcut" data-r="1">
+      <div class="shine"><i></i></div>
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="rlabel">R</div>
+      <div class="cn">红绿灯</div><div class="en">Paracheirodon innesi</div>
+      <div class="art">
+        <svg viewBox="0 0 120 60" aria-hidden="true"><path fill="#6fd3d8" d="M14 30 38 14h44l24 16-24 16H38z"/><path fill="#1d5f79" d="M38 14h44l-8 16 8 16H38z"/><path fill="#ef6a72" d="M38 20h44l-6 10-38 2z"/><path fill="#dff6f2" d="M38 30h44l-6 8H38z"/><path fill="#2b4a5c" d="M96 30 86 24v12z"/></svg>
+      </div>
+      <div class="tagrow"><span class="t">群游</span><span class="t">中层</span><span class="t r">R</span></div>
+      <div class="desc"><b>轻微特效</b>：冷蓝呼吸微光 + 单道低透明扫光，保持清爽不抢眼。</div>
+    </article>
+
+    <article class="card pcut" data-r="2">
+      <div class="shine"><i></i><i class="shine2"></i></div>
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="rlabel">SR</div>
+      <div class="cn">熊猫鼠</div><div class="en">Corydoras panda</div>
+      <div class="art">
+        <svg viewBox="0 0 120 60" aria-hidden="true"><path fill="#c8d3da" d="M16 30 40 16h40l24 14-24 14H40z"/><path fill="#243b4c" d="M42 16h12v28H42zM74 16h12v28H74z"/><path fill="#e79a6a" d="M28 34h12l-4 10z"/><path fill="#2b4a5c" d="M104 30 92 24v12z"/></svg>
+      </div>
+      <div class="tagrow"><span class="t">底层</span><span class="t">温和</span><span class="t r">SR</span></div>
+      <div class="desc"><b>银色闪</b>：双道银白扫光交替掠过，饰纹与名牌提亮一档。</div>
+    </article>
+
+    <article class="card pcut" data-r="3">
+      <div class="shine"><i></i><i class="shine2"></i></div>
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="rlabel">SSR</div>
+      <div class="cn">亚洲龙鱼</div><div class="en">Scleropages formosus</div>
+      <div class="art">
+        <svg viewBox="0 0 120 60" aria-hidden="true"><path fill="#d9b46a" d="M10 30 36 12h48l26 18-26 18H36z"/><path fill="#8f6532" d="M36 12h48l-8 18 8 18H36z"/><path fill="#f2df9c" d="M40 18h44l-6 12H40z"/><path fill="#2b4a5c" d="M110 30 96 23v14z"/></svg>
+      </div>
+      <div class="tagrow"><span class="t">上层</span><span class="t">大型</span><span class="t r">SSR</span></div>
+      <div class="desc"><b>金色闪</b>：金色双道扫光 + 细微闪烁粒子，边框与数值框同步镀金。</div>
+    </article>
+
+    <article class="card pcut" data-r="4">
+      <div class="shine"><i></i><i class="shine2"></i></div>
+      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+      <div class="rlabel">UR</div>
+      <div class="cn">黑白魟</div><div class="en">Potamotrygon leopoldi</div>
+      <div class="art">
+        <svg viewBox="0 0 120 60" aria-hidden="true"><path fill="#dce8ef" d="M60 8c22 0 34 10 44 22-10 10-22 16-44 16S26 40 16 30C26 18 38 8 60 8z"/><path fill="#213a4c" d="M60 14c16 0 26 7 34 16-8 8-18 12-34 12s-26-4-34-12c8-9 18-16 34-16z"/><path fill="#eef6fa" d="M52 22h4v4h-4zM64 22h4v4h-4z"/></svg>
+      </div>
+      <div class="tagrow"><span class="t">底层</span><span class="t">珍稀</span><span class="t r">UR</span></div>
+      <div class="desc"><b>彩色镭射 + 3D</b>：全息彩虹扫光循环、名牌镭射流动、卡面缓慢立体倾斜。</div>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <h2>03 / 抽卡与开包特效</h2>
+  <p class="lead">同一开包流程，按抽中稀有度切换封印破裂强度与光效；点击按钮可重播对应特效。</p>
+  <div class="draws">
+    <div class="draw pcut" data-r="1">
+      <h3>R · 轻裂</h3><div class="rnote">冷蓝微光扩散，节奏平缓</div>
+      <div class="pack"><div class="seal">R</div><i class="ring"></i><i class="ring d1"></i><i class="ring d2"></i></div>
+      <button class="replay pcut">重播特效</button>
+    </div>
+    <div class="draw pcut" data-r="2">
+      <h3>SR · 银闪</h3><div class="rnote">两道银环快速外扩</div>
+      <div class="pack"><div class="seal">SR</div><i class="ring"></i><i class="ring d1"></i><i class="ring d2"></i></div>
+      <button class="replay pcut">重播特效</button>
+    </div>
+    <div class="draw pcut" data-r="3">
+      <h3>SSR · 金闪</h3><div class="rnote">金环外扩 + 亮度抬升</div>
+      <div class="pack"><div class="seal">SSR</div><i class="ring"></i><i class="ring d1"></i><i class="ring d2"></i></div>
+      <button class="replay pcut">重播特效</button>
+    </div>
+    <div class="draw pcut" data-r="4">
+      <h3>UR · 镭射爆发</h3><div class="rnote">彩虹闪屏 + 三环扩散 + 卡面倾斜</div>
+      <div class="pack"><div class="seal">UR</div><i class="ring"></i><i class="ring d1"></i><i class="ring d2"></i></div>
+      <button class="replay pcut">重播特效</button>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>04 / 整体 UI 组件</h2>
+  <p class="lead">按钮、标签、水族箱鱼种缩略图沿用同一套阶梯切角与光效层级，保证跨页面一致。</p>
+  <div class="grid2">
+    <div class="panel pcut">
+      <h3>按钮 / 标签</h3>
+      <div class="btns">
+        <button class="btn primary pcut">抽卡</button>
+        <button class="btn pcut">图鉴</button>
+        <button class="btn pcut" disabled>已用完</button>
+      </div>
+      <div class="tagline">
+        <span class="tag r1">R</span><span class="tag r2">SR</span><span class="tag r3">SSR</span><span class="tag r4">UR</span>
+        <span class="tag">群游</span><span class="tag">上层</span>
+      </div>
+      <div class="rule">
+        <b>层级规则</b>：底色渐变 → 内侧高光线 → 底部厚度阴影 → 稀有度外发光。<br>
+        <b>禁用态</b>：仅降透明度，不改变色相，避免脏灰。
+      </div>
+    </div>
+    <div class="panel pcut">
+      <h3>水族箱鱼种勾选条</h3>
+      <div class="chips">
+        <div class="chipcard pcut on" data-r="1"><div class="face"><svg viewBox="0 0 120 60"><path fill="#6fd3d8" d="M14 30 38 14h44l24 16-24 16H38z"/><path fill="#ef6a72" d="M38 20h44l-6 10-38 2z"/></svg></div><div class="nm">红绿灯</div><span class="rb">R</span></div>
+        <div class="chipcard pcut on" data-r="2"><div class="face"><svg viewBox="0 0 120 60"><path fill="#c8d3da" d="M16 30 40 16h40l24 14-24 14H40z"/><path fill="#243b4c" d="M42 16h12v28H42zM74 16h12v28H74z"/></svg></div><div class="nm">熊猫鼠</div><span class="rb">SR</span></div>
+        <div class="chipcard pcut on" data-r="4"><div class="face"><svg viewBox="0 0 120 60"><path fill="#dce8ef" d="M60 8c22 0 34 10 44 22-10 10-22 16-44 16S26 40 16 30C26 18 38 8 60 8z"/><path fill="#213a4c" d="M60 14c16 0 26 7 34 16-8 8-18 12-34 12s-26-4-34-12c8-9 18-16 34-16z"/></svg></div><div class="nm">黑白魟</div><span class="rb">UR</span></div>
+        <div class="chipcard pcut" data-r="3"><div class="face"><svg viewBox="0 0 120 60"><path fill="#d9b46a" d="M10 30 36 12h48l26 18-26 18H36z"/><path fill="#8f6532" d="M36 12h48l-8 18 8 18H36z"/></svg></div><div class="nm">亚洲龙鱼</div><span class="rb">SSR</span></div>
+      </div>
+      <div class="rule">
+        <b>只显示已获得</b>：未抽到的鱼不出现在勾选条。<br>
+        <b>选中态</b>：稀有度描边 + 外发光 + 实体菱标；未选中降低透明度。
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  说明：本页为设计规范展示文档，动效均由纯 CSS 实现，可直接在现代浏览器打开。<br>
+  对应实现：web/ui.css（卡牌 / 按钮 / 标签 / 勾选条）、web/ui.js（稀有度标签与卡片 DOM）、web/tank.js + web/main.js（WebGL2 水族箱渲染）。<br>
+  稀有度仅使用英文字母 R / SR / SSR / UR；界面无表情符号。
+</footer>
+
+</div>
+<script>
+// 点击重播开包特效：移除再添加 class，强制重排以重启 CSS 动画
+document.querySelectorAll('.draw .replay').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var d = btn.closest('.draw');
+    d.classList.remove('play');
+    void d.offsetWidth;
+    d.classList.add('play');
+    setTimeout(function () { d.classList.remove('play'); }, 1400);
+  });
+});
+// 进入页面自动依次播放一次
+document.querySelectorAll('.draw').forEach(function (d, i) {
+  setTimeout(function () {
+    d.classList.add('play');
+    setTimeout(function () { d.classList.remove('play'); }, 1400);
+  }, 250 + i * 180);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+// 由 tools/palette.py 生成，勿手改
+export const PALETTE = ["#0a0812", "#1c1928", "#3a3550", "#756f92", "#f0ecdf", "#0d2a3a", "#17515c", "#2a7b7e", "#55a09a", "#8cc4b8", "#1b2432", "#2b3646", "#3d4a5c", "#53637a", "#6d8095", "#2e2e24", "#455428", "#587e22", "#82a541", "#adcd60", "#4a3630", "#8a7150", "#c0a878", "#e8dcb0", "#a8d6bd", "#dcefe0", "#43141f", "#86202e", "#c9473a", "#ef8a4c", "#f6c98c", "#0f2649", "#1d4d84", "#3d8ac2", "#7cc3e0", "#6a4a12", "#a87d28", "#dfb045"];
+export const RAMPS = {"neutral": ["#0a0812", "#1c1928", "#3a3550", "#756f92", "#f0ecdf"], "water": ["#0d2a3a", "#17515c", "#2a7b7e", "#55a09a", "#8cc4b8"], "rock": ["#1b2432", "#2b3646", "#3d4a5c", "#53637a", "#6d8095"], "plant": ["#2e2e24", "#455428", "#587e22", "#82a541", "#adcd60"], "sand": ["#4a3630", "#8a7150", "#c0a878", "#e8dcb0"], "surface": ["#a8d6bd", "#dcefe0"], "warm": ["#43141f", "#86202e", "#c9473a", "#ef8a4c", "#f6c98c"], "cool": ["#0f2649", "#1d4d84", "#3d8ac2", "#7cc3e0"], "gold": ["#6a4a12", "#a87d28", "#dfb045"]};
+export const RARITY_RAMP = {"1": "cool", "2": "neutral", "3": "gold", "4": "warm"};
+export const PALETTE_SIZE = 38;
+
+export const CSS_VARS = `
+  --neutral-0: #0a0812;
+  --neutral-1: #1c1928;
+  --neutral-2: #3a3550;
+  --neutral-3: #756f92;
+  --neutral-4: #f0ecdf;
+  --water-0: #0d2a3a;
+  --water-1: #17515c;
+  --water-2: #2a7b7e;
+  --water-3: #55a09a;
+  --water-4: #8cc4b8;
+  --rock-0: #1b2432;
+  --rock-1: #2b3646;
+  --rock-2: #3d4a5c;
+  --rock-3: #53637a;
+  --rock-4: #6d8095;
+  --plant-0: #2e2e24;
+  --plant-1: #455428;
+  --plant-2: #587e22;
+  --plant-3: #82a541;
+  --plant-4: #adcd60;
+  --sand-0: #4a3630;
+  --sand-1: #8a7150;
+  --sand-2: #c0a878;
+  --sand-3: #e8dcb0;
+  --surface-0: #a8d6bd;
+  --surface-1: #dcefe0;
+  --warm-0: #43141f;
+  --warm-1: #86202e;
+  --warm-2: #c9473a;
+  --warm-3: #ef8a4c;
+  --warm-4: #f6c98c;
+  --cool-0: #0f2649;
+  --cool-1: #1d4d84;
+  --cool-2: #3d8ac2;
+  --cool-3: #7cc3e0;
+  --gold-0: #6a4a12;
+  --gold-1: #a87d28;
+  --gold-2: #dfb045;
+`;

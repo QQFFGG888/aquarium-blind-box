@@ -1,0 +1,1156 @@
+/* 水族箱盲盒 — 界面样式
+   像素艺术风：整数倍放大、阶梯像素弧边、多层柔光、无表情符号
+   配色：低饱和雾蓝（蓝灰水体 / 冷灰岩石 / 灰绿水草 / 冷灰砂），不使用紫色 */
+
+/* 像素字体：Zpix 一套覆盖中英文，12px 网格字形，风格统一。
+   file:// 打开也能加载（本地相对路径）。关闭抗锯齿保持像素边缘锐利。 */
+@font-face {
+  font-family: 'Zpix';
+  src: url('assets/fonts/zpix.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* ═══ 全局调色板（38 色）—— 由 tools/palette.py 生成，界面只许用这些颜色 ═══ */
+  --neutral-0: #0a0812; --neutral-1: #1c1928; --neutral-2: #3a3550;
+  --neutral-3: #756f92; --neutral-4: #f0ecdf;
+  --water-0: #0b2e50; --water-1: #1d5469; --water-2: #1e7d83;
+  --water-3: #5da39b; --water-4: #90cab3;
+  --stone-0: #2a2b4a; --stone-1: #44515f; --stone-2: #5c7a75;
+  --stone-3: #87a18f; --stone-4: #b4caaa;
+  --plant-0: #262b26; --plant-1: #364e28; --plant-2: #3e7421;
+  --plant-3: #669639; --plant-4: #8eb953;
+  --sand-0: #4e3542; --sand-1: #8c7b62; --sand-2: #d3c58b; --sand-3: #ecde95;
+  --surf-0: #a8d6bd; --surf-1: #dcefe0;
+  --warm-0: #43141f; --warm-1: #86202e; --warm-2: #c9473a; --warm-3: #ef8a4c; --warm-4: #f6c98c;
+  --cool-0: #0f2649; --cool-1: #1d4d84; --cool-2: #3d8ac2; --cool-3: #7cc3e0;
+  --gold-0: #6a4a12; --gold-1: #a87d28; --gold-2: #dfb045;
+
+  /* 语义别名（只指向上面的色阶，不新增颜色） */
+  --ink-0: var(--neutral-0);
+  --ink-1: var(--neutral-1);
+  --ink-2: var(--neutral-2);
+  --ink-3: var(--water-0);
+  --line: var(--stone-1);
+  --line-2: var(--stone-2);
+  --paper: var(--neutral-4);
+  --paper-2: var(--stone-3);
+  --paper-3: var(--stone-2);
+  --water: var(--water-2);
+  --water-hi: var(--water-3);
+  --plant: var(--plant-2);
+  --plant-hi: var(--plant-3);
+  --sand: var(--sand-2);
+  --sand-hi: var(--sand-3);
+  --rock: var(--stone-2);
+
+  /* 稀有度：不占新色位，映射到已有色阶（原则 3） */
+  --r1: var(--cool-2);
+  --r2: var(--stone-4);
+  --r3: var(--gold-2);
+  --r4: var(--warm-2);
+  --r1-d: var(--cool-0); --r2-d: var(--neutral-2);
+  --r3-d: var(--gold-0); --r4-d: var(--warm-0);
+
+  /* 像素单位：画布固定 720×1280，1 单位 = 3 画布像素 */
+  --px: 3px;
+  --u: 3px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  background: #000;
+  color: var(--paper);
+  font-family: 'Zpix', "Courier New", "PingFang SC", "Microsoft YaHei", monospace;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+
+/* 像素阶梯弧角：用 clip-path 切出 2px 阶梯，替代直角矩形；保持像素网格而非真圆角。
+   二级 --cut 控制切角大小，配合多层 box-shadow 做柔光与厚度。 */
+:root { --cut: 6px; }
+.pcut {
+  clip-path: polygon(
+    var(--cut) 0, calc(100% - var(--cut)) 0,
+    calc(100% - var(--cut)) var(--cut), calc(100%) var(--cut),
+    calc(100%) calc(100% - var(--cut)), calc(100% - var(--cut)) calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%, var(--cut) 100%,
+    var(--cut) calc(100% - var(--cut)), 0 calc(100% - var(--cut)),
+    0 var(--cut), var(--cut) var(--cut)
+  );
+}
+
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+/* 像素字体：中文用系统等宽，数字与拉丁用 tabular */
+.num { font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+/* ───────── 布局 ───────── */
+/* ── 固定像素画布 720×1280 ──
+   所有界面都画在这块画布上，再由 #screen 做整数倍放大铺屏；
+   多出来的地方是黑边（原则 1 / 2）。 */
+#screen {
+  position: fixed; inset: 0;
+  display: grid; place-items: center;
+  background: #000;
+  overflow: hidden;
+}
+#scaler {
+  width: 720px; height: 1280px;
+  position: relative;
+  transform-origin: 50% 50%;
+  background: var(--ink-1);
+}
+#app {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  background: var(--ink-1);
+  overflow: hidden;
+}
+#loading, #cardModal, #sheet, #toast { position: absolute; }
+
+/* ───────── 顶栏 ───────── */
+#top {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 4) calc(var(--u) * 5);
+  position: relative; z-index: 5;
+  background-color: rgba(15, 38, 73, .86);
+  background-image: none;
+  border-bottom: 2px solid #1c1928;
+  box-shadow: inset 0 -2px 0 rgba(116,182,221,.22);
+}
+.sp { flex: 1 1 auto; }
+
+/* ── 左：像素徽标 + 标题 ── */
+.brand { display: flex; align-items: center; gap: calc(var(--u) * 3); min-width: 0; }
+/* 徽标：一个小水族箱（水体 + 水面高光 + 玻璃边） */
+.mark {
+  position: relative; width: calc(var(--u) * 13); height: calc(var(--u) * 13);
+  flex: 0 0 auto;
+  background-color: #1e7d83;
+  border: 2px solid #dcefe0;
+  box-shadow: inset 0 0 0 1px #0f2649;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, 100% 2px,
+    100% calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 4px 2px);
+  overflow: hidden;
+}
+.mark i {   /* 水面 */
+  position: absolute; left: 0; right: 0; top: 0; height: 38%;
+  background-color: #90cab3;
+  box-shadow: 0 1px 0 rgba(0,0,0,.28);
+}
+.mark b {   /* 小鱼剪影 */
+  position: absolute; left: 30%; top: 58%; width: 46%; height: 22%;
+  background-color: #f6c98c;
+  clip-path: polygon(18% 0, 100% 0, 100% 100%, 18% 100%, 0 50%);
+}
+.brand-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.title {
+  font-size: 15px; font-weight: 700; letter-spacing: 2px; color: #f0ecdf;
+  text-shadow: 2px 2px 0 #0a0812;
+  white-space: nowrap;
+}
+.sub {
+  font-size: 9px; letter-spacing: 1px; color: #87a18f;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* ── 右：状态芯片 ── */
+.stats { display: flex; align-items: stretch; gap: calc(var(--u) * 2); flex: 0 0 auto; }
+.stat {
+  display: flex; align-items: center; gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 2) calc(var(--u) * 3);
+  background-color: #1c1928;
+  border: 1px solid #1e7d83;
+  box-shadow: inset 0 2px 0 rgba(116,182,221,.14), inset 0 -2px 0 rgba(0,0,0,.42);
+  white-space: nowrap;
+}
+.stat .k { font-size: 9px; letter-spacing: 1px; color: #87a18f; }
+.stat .v { font-size: 13px; font-weight: 700; color: #f0ecdf; line-height: 1; }
+/* 图标：纯色像素块拼出的小图形 */
+.stat .ico { position: relative; width: calc(var(--u) * 6); height: calc(var(--u) * 6); flex: 0 0 auto; }
+.ico-pack {
+  background-color: #d3c58b;
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
+  box-shadow: inset 0 -2px 0 #8c7b62;
+}
+.ico-dex {
+  background-color: #7cc3e0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  box-shadow: inset 0 2px 0 #a8d6bd, inset 0 -2px 0 #3d8ac2;
+}
+.ico-lv {
+  background-color: #f6c98c;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+
+.stat b { color: var(--paper); font-weight: 700; font-size: 13px; }
+.stat .pip { width: calc(var(--u) * 3); height: calc(var(--u) * 3); background: var(--sand); }
+
+/* ───────── 导航 ───────── */
+#nav {
+  flex: 0 0 auto; display: flex;
+  position: relative; z-index: 5;
+  background: rgba(10, 8, 18, .82);
+  border-bottom: var(--u) solid var(--ink-1);
+}
+#nav button {
+  flex: 1; height: calc(var(--u) * 18);
+  font-size: 12px; letter-spacing: 2px; color: var(--paper-3);
+  background: transparent;
+  border-right: var(--u) solid var(--ink-1);
+  position: relative;
+}
+#nav button:last-child { border-right: 0; }
+#nav button.on { background: rgba(11, 46, 80, .92); color: var(--paper); }
+#nav button.on::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+  height: calc(var(--u) * 2); background: var(--water-hi);
+}
+
+/* ───────── 视图 ───────── */
+#main { position: relative; flex: 1; min-height: 0; }
+.view { position: absolute; inset: 0; display: none; }
+.view.on { display: flex; }
+
+/* ───────── 像素按钮：阶梯弧角 + 多层柔光，避免直角硬边 ───────── */
+.btn {
+  position: relative;
+  height: calc(var(--u) * 16);
+  padding: 0 calc(var(--u) * 8);
+  font-size: 12px; letter-spacing: 2px; font-weight: 700;
+  color: var(--paper-2);
+  background-color: var(--ink-2);
+  background-image: radial-gradient(var(--ink-3) 1px, transparent 1px);
+  background-size: 9px 9px;
+  clip-path: polygon(
+    6px 0, calc(100% - 6px) 0,
+    calc(100% - 6px) 2px, calc(100% - 4px) 2px,
+    calc(100% - 4px) 4px, calc(100% - 2px) 4px,
+    calc(100% - 2px) 6px, 100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 2px), 4px calc(100% - 2px),
+    4px calc(100% - 4px), 2px calc(100% - 4px),
+    2px calc(100% - 6px), 0 calc(100% - 6px),
+    0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px);
+  box-shadow: inset 0 2px 0 rgba(120,180,220,.28), inset 0 -2px 0 rgba(8,18,28,.55), inset 0 0 0 2px rgba(150,200,235,.10);
+  text-shadow: 0 1px 0 rgba(6, 14, 22, 0.7);
+  filter: drop-shadow(0 calc(var(--u) * 2) 0 rgba(6, 16, 26, 0.5));
+}
+.btn::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(190, 225, 245, 0.18), transparent 38%);
+  border-top: var(--u) solid rgba(210, 235, 255, 0.22);
+}
+.btn:active { transform: translateY(var(--u)); filter: brightness(0.88); }
+.btn.pri {
+  color: #1c1928;
+  background-color: var(--water-hi);
+  background-image: radial-gradient(#7cc3e0 1px, transparent 1px);
+  background-size: 9px 9px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(20,70,110,.5);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.btn.pri:active { filter: brightness(0.9); }
+.btn[disabled] { opacity: 0.4; pointer-events: none; }
+.btn.sm { height: calc(var(--u) * 12); padding: 0 calc(var(--u) * 5); font-size: 11px; }
+
+/* ═══════════ 抽卡舞台 ═══════════ */
+#v-pack { flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 9); }
+
+#stage {
+  position: relative; flex: 1; min-height: 0; width: 100%;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 80% at 50% 18%, #0b2e50 0%, #0f2649 42%, #1c1928 100%);
+}
+/* 舞台内的稀疏光尘（纯 CSS 像素点，静态） */
+#stage::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image:
+    radial-gradient(circle, rgba(150,210,235,.5) 1px, transparent 1px),
+    radial-gradient(circle, rgba(120,180,220,.35) 1px, transparent 1px);
+  background-size: 64px 64px, 96px 96px;
+  background-position: 8px 12px, 40px 44px;
+}
+#packCanvas { display: block; image-rendering: pixelated; position: relative; z-index: 1; }
+
+/* 开卡按钮：纯色填充 + 单像素抖动噪点（无渐变） */
+.packbtn {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u));
+  width: calc(var(--u) * 128); padding: calc(var(--u) * 4) 0;
+  background-color: #d3c58b;
+  /* 稀疏单像素噪点做质感，非渐变；明暗用 1px 硬边拟合 */
+  background-image: radial-gradient(#d3c58b 1px, transparent 1px);
+  background-size: 11px 11px;
+  border: var(--u) solid #6a4a12;
+  box-shadow:
+    inset 0 2px 0 #f0ecdf,
+    inset 0 -2px 0 #a87d28,
+    inset 2px 0 0 #ecde95,
+    inset -2px 0 0 #dfb045,
+    0 4px 0 rgba(6,14,26,.55);
+  clip-path: polygon(
+    10px 0, calc(100% - 10px) 0,
+    calc(100% - 10px) 2px, calc(100% - 8px) 2px,
+    calc(100% - 8px) 4px, calc(100% - 6px) 4px,
+    calc(100% - 6px) 6px, calc(100% - 4px) 6px,
+    calc(100% - 4px) 8px, calc(100% - 2px) 8px,
+    calc(100% - 2px) 10px, 100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 2px) calc(100% - 10px), calc(100% - 2px) calc(100% - 8px),
+    calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 6px),
+    calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) calc(100% - 4px),
+    calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) calc(100% - 2px),
+    calc(100% - 10px) calc(100% - 2px), calc(100% - 10px) 100%,
+    10px 100%,
+    10px calc(100% - 2px), 8px calc(100% - 2px),
+    8px calc(100% - 4px), 6px calc(100% - 4px),
+    6px calc(100% - 6px), 4px calc(100% - 6px),
+    4px calc(100% - 8px), 2px calc(100% - 8px),
+    2px calc(100% - 10px), 0 calc(100% - 10px),
+    0 10px, 2px 10px, 2px 8px, 4px 8px, 4px 6px, 6px 6px, 6px 4px, 8px 4px, 8px 2px, 10px 2px);
+  transition: transform .12s steps(3), filter .12s;
+}
+.packbtn:active { transform: translateY(calc(var(--u) * 2)); filter: brightness(.95); }
+.packbtn.busy { pointer-events: none; filter: saturate(.6) brightness(.92); }
+.packbtn.disabled { opacity: .5; pointer-events: none; }
+.packbtn .pb-ico {
+  width: calc(var(--u) * 14); height: calc(var(--u) * 14);
+  background: #6a4a12;
+  clip-path: polygon(50% 0, 62% 30%, 100% 34%, 70% 58%, 82% 100%, 50% 76%, 18% 100%, 30% 58%, 0 34%, 38% 30%);
+  box-shadow: inset 0 calc(var(--u)) 0 #8c7b62;
+  margin-bottom: calc(var(--u) * 2);
+}
+.packbtn .pb-txt { font-size: 15px; font-weight: 700; letter-spacing: 3px; color: #43141f; text-shadow: 1px 1px 0 rgba(255,246,224,.7); }
+.packbtn .pb-sub { font-size: 10px; letter-spacing: 1px; color: #6a4a12; }
+
+#hint { position: relative; z-index: 2; font-size: 10px; letter-spacing: 1px; color: var(--paper-3); }
+
+/* ═══════════ 开卡结果：观鱼盒 ═══════════ */
+#v-reveal {
+  flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 6);
+  background-color: #0f2649;
+  background-image: radial-gradient(#0b2e50 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+#v-reveal::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgba(150,210,235,.4) 1px, transparent 1px);
+  background-size: 72px 72px; opacity: .4;
+}
+#v-reveal > * { position: relative; z-index: 1; }
+
+#cardSlot { position: relative; width: calc(var(--u) * 156); }
+
+/* ── 像素阶梯圆角：用 clip-path 拟合圆角矩形（无 border-radius 平滑感） ──
+   8px 圆角，3 级 2px 阶梯，纯几何直角，符合像素艺术 */
+.card {
+  --rc: var(--r1);
+  --cbezel: #3d8ac2;   /* 外框（稀有度色） */
+  --cbezel2: #1d5469;  /* 外框暗阶 */
+  --cbg: #1d5469;      /* 卡底 */
+  --cbg-2: #1e7d83;    /* 噪点亮 */
+  --cink: #f0ecdf;     /* 主文字 */
+  --cink-2: #a8d6bd;   /* 次文字 */
+  --cline: #0f2649;    /* 内描边 */
+  position: relative; width: 100%;
+  padding: 3px;                          /* 外框厚度 */
+  background-color: var(--cbezel);       /* 外框纯色 */
+  clip-path: polygon(
+    8px 0, calc(100% - 8px) 0,
+    calc(100% - 8px) 2px, calc(100% - 6px) 2px,
+    calc(100% - 6px) 4px, calc(100% - 4px) 4px,
+    calc(100% - 4px) 6px, calc(100% - 2px) 6px,
+    calc(100% - 2px) 8px, 100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 2px) calc(100% - 8px), calc(100% - 2px) calc(100% - 6px),
+    calc(100% - 4px) calc(100% - 6px), calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 6px) calc(100% - 4px), calc(100% - 6px) calc(100% - 2px),
+    calc(100% - 8px) calc(100% - 2px), calc(100% - 8px) 100%,
+    8px 100%,
+    8px calc(100% - 2px), 6px calc(100% - 2px),
+    6px calc(100% - 4px), 4px calc(100% - 4px),
+    4px calc(100% - 6px), 2px calc(100% - 6px),
+    2px calc(100% - 8px), 0 calc(100% - 8px),
+    0 8px, 2px 8px, 2px 6px, 4px 6px, 4px 4px, 6px 4px, 6px 2px, 8px 2px
+  );
+  filter: drop-shadow(0 5px 0 rgba(4,10,20,.55));
+  animation: cardIn 0.4s steps(6);
+}
+@keyframes cardIn {
+  0% { transform: translateY(calc(var(--u) * 30)) scale(0.85); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* 内层：纯色底 + 稀疏噪点（6px 圆角，比外框内缩形成边框） */
+.card-inner {
+  position: relative;
+  display: flex; flex-direction: column; gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 4);
+  background-color: var(--cbg);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,.06),
+    inset 0 -2px 0 rgba(0,0,0,.24);
+  clip-path: polygon(
+    6px 0, calc(100% - 6px) 0,
+    calc(100% - 6px) 2px, calc(100% - 4px) 2px,
+    calc(100% - 4px) 4px, calc(100% - 2px) 4px,
+    calc(100% - 2px) 6px, 100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 2px), 4px calc(100% - 2px),
+    4px calc(100% - 4px), 2px calc(100% - 4px),
+    2px calc(100% - 6px), 0 calc(100% - 6px),
+    0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px
+  );
+}
+
+/* ═══ 稀有度分级：色阶 + 外框 + 角饰强度 ═══ */
+/* R · 蓝：单色外框，轻特效 */
+.card[data-r="1"] {
+  --rc: var(--shine);
+  --cbezel: #3d8ac2; --cbezel2: #1d5469;
+  --cbg: #1d5469; --cbg-2: #5c7a75; --cbg-3: #1d5469;
+  --cink: #f0ecdf; --cink-2: #a8d6bd; --cline: #0b2e50;
+  background-color: #3d8ac2;
+}
+/* SR · 银：亮银外框 + 双层内亮线 */
+.card[data-r="2"] {
+  --rc: var(--shine);
+  --cbezel: #dcefe0; --cbezel2: #87a18f;
+  --cbg: #5c7a75; --cbg-2: #756f92; --cbg-3: #44515f;
+  --cink: #f0ecdf; --cink-2: #dcefe0; --cline: #2a2b4a;
+  background-color: #dcefe0;
+}
+.card[data-r="2"] .card-inner {
+  box-shadow: inset 0 0 0 1px #87a18f, inset 0 2px 0 rgba(255,255,255,.22), inset 0 -2px 0 rgba(0,0,0,.24);
+}
+/* SSR · 金：提亮提饱和的金色点阵框 */
+.card[data-r="3"] {
+  --rc: var(--shine);
+  --cbezel: #dfb045; --cbezel2: #a87d28;
+  --cbg: #6a4a12; --cbg-2: #a87d28; --cbg-3: #6a4a12;
+  --cink: #f0ecdf; --cink-2: #ecde95; --cline: #43141f;
+  background-color: #dfb045;
+}
+.card[data-r="3"] .card-inner {
+  box-shadow: inset 0 0 0 1px #ecde95, inset 0 0 0 2px #a87d28, inset 0 2px 0 rgba(255,255,255,.24), inset 0 -2px 0 rgba(0,0,0,.26);
+}
+
+/* UR · 紫：单一主题色（去多色混杂），干净的点阵框 */
+.card[data-r="4"] {
+  --rc: var(--shine);
+  --cbezel: #756f92; --cbezel2: #756f92;
+  --cbg: #44515f; --cbg-2: #756f92; --cbg-3: #3a3550;
+  --cink: #f0ecdf; --cink-2: #dcefe0; --cline: #2a2b4a;
+  background-color: #756f92;
+}
+.card[data-r="4"] .card-inner { padding-top: 16px;
+  box-shadow: inset 0 0 0 1px #dcefe0, inset 0 0 0 2px rgba(91,58,148,.9), inset 0 2px 0 rgba(255,255,255,.24), inset 0 -2px 0 rgba(0,0,0,.28);
+}
+
+/* ═══ 装饰模块（参考 Byte Card Frames：稀有度用"可数结构特征"编码，灰度也能分辨）═══
+   模块分层：四角角标 / 内框线 / 顶部冠带 / 名牌铆钉 / 分隔线。
+   全部纯色硬边、无渐变、颜色取稀有度主题色。 */
+
+/* ① 四角角标：R 不显示 → SR 两组（左上+右下）→ SSR 四角 → UR 四角加粗 */
+.card .orn {
+  position: absolute; z-index: 6; width: 12px; height: 12px; pointer-events: none;
+  background-color: transparent; opacity: 0;
+}
+.card .orn.tl { left: 4px; top: 4px; box-shadow: inset 3px 0 0 var(--shine), inset 0 3px 0 var(--shine); }
+.card .orn.tr { right: 4px; top: 4px; box-shadow: inset -3px 0 0 var(--shine), inset 0 3px 0 var(--shine); }
+.card .orn.bl { left: 4px; bottom: 4px; box-shadow: inset 3px 0 0 var(--shine), inset 0 -3px 0 var(--shine); }
+.card .orn.br { right: 4px; bottom: 4px; box-shadow: inset -3px 0 0 var(--shine), inset 0 -3px 0 var(--shine); }
+/* SR：对角两组角标（可数特征 1） */
+.card[data-r="2"] .orn.tl, .card[data-r="2"] .orn.br { opacity: .9; }
+/* SSR：四角全亮 + 内框线（可数特征 2） */
+.card[data-r="3"] .orn { opacity: 1; width: 14px; height: 14px; }
+.card[data-r="3"] .orn.tl { box-shadow: inset 4px 0 0 var(--shine), inset 0 4px 0 var(--shine); }
+.card[data-r="3"] .orn.tr { box-shadow: inset -4px 0 0 var(--shine), inset 0 4px 0 var(--shine); }
+.card[data-r="3"] .orn.bl { box-shadow: inset 4px 0 0 var(--shine), inset 0 -4px 0 var(--shine); }
+.card[data-r="3"] .orn.br { box-shadow: inset -4px 0 0 var(--shine), inset 0 -4px 0 var(--shine); }
+/* UR：四角更粗 + 双色（可数特征 3 + 冠带） */
+.card[data-r="4"] .orn { opacity: 1; width: 16px; height: 16px; }
+.card[data-r="4"] .orn.tl { box-shadow: inset 5px 0 0 var(--shine), inset 0 5px 0 var(--shine2); }
+.card[data-r="4"] .orn.tr { box-shadow: inset -5px 0 0 var(--shine2), inset 0 5px 0 var(--shine); }
+.card[data-r="4"] .orn.bl { box-shadow: inset 5px 0 0 var(--shine), inset 0 -5px 0 var(--shine2); }
+.card[data-r="4"] .orn.br { box-shadow: inset -5px 0 0 var(--shine2), inset 0 -5px 0 var(--shine); }
+
+/* ② 内框线：SSR 起在卡面内侧一圈 1px 像素细线（模块"inner rule"） */
+.card .inner-rule {
+  position: absolute; inset: 7px; z-index: 5; pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 0 1px var(--shine);
+  clip-path: polygon(
+    4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px,
+    calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px),
+    2px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 2px 4px, 2px 2px, 4px 2px);
+}
+.card[data-r="3"] .inner-rule { opacity: .30; }
+.card[data-r="4"] .inner-rule { opacity: .42; box-shadow: inset 0 0 0 1px var(--shine2); }
+
+/* ③ 顶部冠带（UR 专属，最独特可数特征）：中央宝石 + 两侧翼饰，像素硬边 */
+.card .crown {
+  position: absolute; top: 5px; left: 50%; transform: translateX(-50%);
+  z-index: 8; pointer-events: none; display: none;
+  height: 12px; align-items: center; justify-content: center;
+  padding: 0 6px;
+}
+.card[data-r="4"] .crown { display: flex; }
+/* 冠带底座：一条横向像素条，把宝石与翼连成整体 */
+.card .crown::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+  background: var(--bezel);
+  box-shadow: inset 0 1px 0 var(--shine);
+}
+.card .crown .gem {
+  position: relative; z-index: 1;
+  width: 9px; height: 9px; background: var(--shine);
+  box-shadow: inset 0 0 0 2px var(--bezel), inset 2px 2px 0 rgba(255,255,255,.5);
+  clip-path: polygon(50% 0, 100% 38%, 78% 100%, 22% 100%, 0 38%);
+}
+.card .crown .wing {
+  position: relative; z-index: 0;
+  width: 30px; height: 4px; background: var(--shine);
+  opacity: .8;
+}
+.card .crown .wing.l { margin-right: -2px; clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%); }
+.card .crown .wing.r { margin-left: -2px; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 100%, 0 100%); }
+
+/* ④ 名牌铆钉：名称两端小方块（模块化名牌饰） */
+.pi-nail {
+  width: 4px; height: 4px; flex: 0 0 auto; align-self: center;
+  background: var(--shine); box-shadow: 0 0 0 1px var(--cline);
+  opacity: .85;
+}
+.pi-nail.l { margin-right: calc(var(--u) * 2); }
+.pi-nail.r { margin-left: calc(var(--u) * 2); }
+
+/* ⑤ 栏间分隔线：硬边像素点线（模块 divider） */
+.pi-sep {
+  height: 2px; margin: calc(var(--u)) 0;
+  background-image: repeating-linear-gradient(90deg,
+    var(--shine) 0 2px, transparent 2px 6px);
+  opacity: .45;
+}
+/* ═══ WebGL2 卡面闪光层（PIXELCORE 渲染，叠加光不遮内容） ═══ */
+.card-shine {
+  position: absolute; inset: 0; z-index: 7; pointer-events: none;
+  width: 100%; height: 100%;
+  image-rendering: pixelated;
+  mix-blend-mode: screen;         /* 只叠加光，不改变底色可读性 */
+  opacity: .58;
+  border-radius: 0;
+}
+
+/* ═══ 分级光晕：SR/SSR/UR 依次增强，光色=闪面色，不遮挡文字 ═══ */
+.card { filter: drop-shadow(0 5px 0 rgba(4,10,20,.55)); transition: transform .12s ease-out, filter .2s; }
+.card[data-r="2"] { filter: drop-shadow(0 5px 0 rgba(4,10,20,.55)) drop-shadow(0 0 6px color-mix(in srgb, var(--glow) 40%, transparent)); }
+.card[data-r="3"] { filter: drop-shadow(0 5px 0 rgba(4,10,20,.55)) drop-shadow(0 0 9px color-mix(in srgb, var(--glow) 55%, transparent)); }
+.card[data-r="4"] { filter: drop-shadow(0 5px 0 rgba(4,10,20,.55)) drop-shadow(0 0 13px color-mix(in srgb, var(--glow) 62%, transparent)); }
+/* 光晕落在卡片外沿，绝不覆盖内部文字与鱼 */
+@keyframes sweep {
+  0% { left: -60%; opacity: 0; }
+  12% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { left: 130%; opacity: 0; }
+}
+
+/* UR 镭射闪面已全部交由 WebGL2 闪光层渲染（cardshine.js），此处不再叠加点阵 */
+/* UR · 鱼原位游动：左右巡游 + 上下浮动（偶数秒往返，像素跳变） */
+.card[data-r="4"] .tb-fish {
+  animation: fishBob 3.4s steps(12) infinite, fishSwim 7s steps(28) infinite;
+}
+@keyframes fishSwim {
+  0%, 100% { left: 38%; }
+  50% { left: 62%; }
+}
+
+/* ── 亚克力观鱼盒（纯色分层水带 + 像素抖动，无渐变） ── */
+.tankbox {
+  position: relative; width: 100%; aspect-ratio: 5 / 3;
+  margin: calc(var(--u)) calc(var(--u) * 2) calc(var(--u) * 2);
+  /* 底：稀有度同色系低饱和水色（突出鱼） */
+  background-color: var(--tank-bg, #5da39b);
+  border: calc(var(--u) * 2) solid rgba(255,255,255,.30);
+  outline: var(--u) solid rgba(0,0,0,.34);
+  box-shadow:
+    inset 0 0 0 var(--u) rgba(255,255,255,.28),
+    inset 0 calc(var(--u) * -3) 0 rgba(18,60,70,.4);
+  overflow: hidden;
+  clip-path: polygon(
+    6px 0, calc(100% - 6px) 0, calc(100% - 6px) 2px, calc(100% - 4px) 2px,
+    calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%, 6px 100%,
+    6px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 4px),
+    2px calc(100% - 4px), 2px calc(100% - 6px), 0 calc(100% - 6px),
+    0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px);
+}
+/* 水色分层：纯色水平带，交界用 1px 抖动点过渡（拟合深度，非渐变） */
+.tb-water { display: none; }
+/* 玻璃斜反光：用 3 条纯色像素色带（硬边）而非渐变 */
+.tb-glass {
+  position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  /* 极淡单像素斜反光（1px 硬线，不显脏） */
+  background-image:
+    repeating-linear-gradient(115deg, transparent 0 96px, rgba(255,255,255,.06) 96px 97px, transparent 97px 194px);
+}
+.tb-deco {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .5;
+  /* 底部海草剪影（纯色像素竖条，高低错落） */
+  background-image:
+    linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 2px, transparent 2px 9px);
+  background-size: 100% 100%, 100% 22px;
+  background-position: 0 100%, 0 100%;
+  background-repeat: no-repeat, repeat-x;
+  mask-image: linear-gradient(0deg, #000 0 26px, transparent 26px);
+}
+/* 顶盖：纯色 */
+.tb-lid {
+  position: absolute; left: -2px; right: -2px; top: -2px; height: 5%;
+  background-color: color-mix(in srgb, var(--tank-water, #dcefe0) 86%, #000 6%);
+  border-bottom: 1px solid rgba(0,0,0,.30);
+  box-shadow: none;
+  z-index: 5;
+}
+.tb-lid i {
+  position: absolute; left: 8%; right: 8%; top: 40%; height: 2px; background: rgba(0,0,0,.12);
+}
+/* 盒底 + 刻度尺：纯色 */
+.tb-scale {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 6%;
+  background-color: color-mix(in srgb, var(--tank-bg, #756f92) 80%, #000 14%);
+  border-top: 1px solid rgba(0,0,0,.28);
+  box-shadow: none;
+  z-index: 5;
+}
+.tb-scale::after {
+  content: ""; position: absolute; inset: 1px 4px; opacity: .5;
+  background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 1px, transparent 1px 6px);
+}
+/* 气泡粒：纯色像素点，缓慢上浮 */
+.tb-bubbles { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.tb-bubbles i {
+  position: absolute; width: 2px; height: 2px; background: rgba(255,255,255,.85); border-radius: 0;
+  opacity: .8; animation: bubbleUp 3.2s steps(14) infinite;
+}
+.tb-bubbles i:nth-child(1) { left: 76%; bottom: 18%; animation-delay: 0s; }
+.tb-bubbles i:nth-child(2) { left: 80%; bottom: 14%; width: 3px; height: 3px; animation-delay: .6s; }
+.tb-bubbles i:nth-child(3) { left: 72%; bottom: 22%; animation-delay: 1.2s; }
+.tb-bubbles i:nth-child(4) { left: 84%; bottom: 16%; animation-delay: 1.8s; }
+@keyframes bubbleUp { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .8; } 100% { transform: translateY(-26px); opacity: 0; } }
+.tb-fish {
+  position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%);
+  image-rendering: pixelated; z-index: 2;
+  filter: drop-shadow(2px 2px 0 rgba(16,50,60,.4));
+  animation: fishBob 3.4s steps(12) infinite;
+}
+@keyframes fishBob { 0%,100% { transform: translate(-50%, -54%); } 50% { transform: translate(-50%, -46%); } }
+.tb-fac {
+  position: absolute; left: 4px; bottom: calc(8% + 3px); z-index: 6;
+  padding: 0 calc(var(--u) * 2); font-size: 9px; letter-spacing: 1px; font-weight: 700;
+  background: rgba(12,28,40,.78); border: 1px solid currentColor;
+}
+.tb-rar {
+  position: absolute; right: 4px; top: calc(9% + 3px); z-index: 6;
+  padding: 0 calc(var(--u) * 2); font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  color: #262b26; background: #dcefe0; border: 1px solid #5da39b;
+}
+.tankbox[data-r="1"] .tb-rar { background: var(--shine); color: #1c1928; border-color: rgba(0,0,0,.35); }
+.tankbox[data-r="2"] .tb-rar { background: var(--shine); color: #262b26; border-color: rgba(0,0,0,.35); }
+.tankbox[data-r="3"] .tb-rar { background: var(--shine); color: #262b26; border-color: rgba(0,0,0,.35); }
+.tankbox[data-r="4"] .tb-rar {
+  color: #1c1928; border-color: rgba(20,8,32,.65);
+  background-image: repeating-linear-gradient(90deg,
+    #f6c98c 0 4px, #f6c98c 4px 8px, #ecde95 8px 12px,
+    #b4caaa 12px 16px, #7cc3e0 16px 20px, #7cc3e0 20px 24px);
+  background-size: 24px 100%;
+  background-repeat: repeat;
+  animation: urTagHolo 1.6s steps(12) infinite;
+}
+@keyframes urTagHolo { to { background-position: 24px 0; } }
+
+/* 稀有度盒框描边（纯色，用 2px 像素框而非发光模糊） */
+.tankbox[data-r="1"] { outline-color: #3d8ac2; }
+.tankbox[data-r="2"] { outline-color: #a8d6bd; }
+.tankbox[data-r="3"] { outline: 2px solid #dfb045; box-shadow: inset 0 0 0 1px #ecde95, inset 0 calc(var(--u) * -3) 0 rgba(18,60,70,.4); }
+.tankbox[data-r="4"] { outline: 2px solid #756f92; box-shadow: inset 0 0 0 1px #dcefe0, inset 0 calc(var(--u) * -3) 0 rgba(18,60,70,.4); }
+
+/* ── 信息板（主题色随稀有度） ── */
+.plate-info {
+  position: relative;
+  display: flex; flex-direction: column; gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 3);
+  background-color: var(--cbg-3);
+  border: var(--u) solid var(--cline);
+  box-shadow: inset 0 var(--u) 0 rgba(255,255,255,.08);
+  clip-path: polygon(
+    6px 0, calc(100% - 6px) 0, calc(100% - 6px) 2px, calc(100% - 4px) 2px,
+    calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 2px),
+    calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%, 6px 100%,
+    6px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 4px),
+    2px calc(100% - 4px), 2px calc(100% - 6px), 0 calc(100% - 6px),
+    0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px);
+}
+/* 像素装饰：顶部/底部一行交替方块饰带 */
+.pi-orn {
+  height: 4px;
+  background-color: transparent;
+  background-image:
+    repeating-linear-gradient(90deg, var(--rc) 0 3px, transparent 3px 7px);
+  image-rendering: pixelated;
+  opacity: .85;
+}
+.pi-orn.bottom { margin-top: calc(var(--u)); opacity: .5; }
+.pi-name { display: flex; align-items: flex-end; gap: calc(var(--u) * 3); }
+.pi-name h3 { font-size: 16px; font-weight: 700; letter-spacing: 1px; color: var(--cink); line-height: 1.2; flex: 1; min-width: 0; }
+.pi-name .len { flex: 0 0 auto; font-size: 18px; font-weight: 700; color: var(--rc); white-space: nowrap; }
+.pi-name .len i { font-size: 10px; font-style: normal; margin-left: 1px; }
+.pi-latin { font-size: 10px; color: var(--cink-2); font-style: italic; margin-top: calc(var(--u) * -2); }
+.pi-facts { display: flex; gap: calc(var(--u) * 2); margin-top: calc(var(--u)); }
+.pf {
+  flex: 1; padding: calc(var(--u) * 2);
+  background-color: var(--cbg);
+  border: var(--u) solid var(--cline);
+  box-shadow: inset 0 var(--u) 0 rgba(255,255,255,.08);
+  clip-path: polygon(
+    2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px,
+    100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%,
+    2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 2px 2px);
+}
+/* 原产地占更宽一列 */
+.pf:nth-child(3) { flex: 1.5; }
+.pf em { display: block; font-style: normal; font-size: 9px; color: var(--cink-2); letter-spacing: 1px; }
+.pf b { display: block; font-size: 11px; font-weight: 700; color: var(--cink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf b.num { color: var(--rc); }
+.pf b.origin {
+  font-weight: 600; font-size: 9px; color: var(--cink);
+  white-space: normal; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pi-foot { display: flex; align-items: center; gap: calc(var(--u) * 2); }
+.pi-foot .tag {
+  padding: var(--u) calc(var(--u) * 2); font-size: 10px; letter-spacing: 1px; font-weight: 700;
+  background-color: var(--cbg); border: var(--u) solid var(--cline); color: var(--cink-2);
+}
+.pi-foot .tag i { width: calc(var(--u) * 3); height: calc(var(--u) * 3); background: currentColor; display: inline-block; margin-right: calc(var(--u)); vertical-align: -1px; }
+.pi-foot .tag.r { margin-left: auto; }
+.pi-foot .tag.r[data-r="1"] { background-color: var(--shine); color: #1c1928; border-color: var(--bezel); }
+.pi-foot .tag.r[data-r="2"] { background-color: var(--shine); color: #262b26; border-color: var(--bezel); }
+.pi-foot .tag.r[data-r="3"] { background-color: var(--shine); color: #262b26; border-color: var(--bezel); }
+.pi-foot .tag.r[data-r="4"] { background-color: var(--shine); color: #1c1928; border-color: var(--bezel); }
+
+.btns { display: flex; gap: calc(var(--u) * 4); align-items: center; }
+
+/* 卡面扫光/悬停（保留观鱼盒上的轻微反光互动） */
+.card .shine { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 7; opacity: .0; }
+.card .glare {
+  position: absolute; inset: 0; z-index: 8; pointer-events: none; opacity: 0;
+  transition: opacity .2s; mix-blend-mode: screen;
+  /* 像素方块高光（跟随指针），非平滑径向渐变 */
+  background-image:
+    radial-gradient(rgba(255,255,255,.22) 2px, transparent 2px);
+  background-size: 6px 6px;
+  background-position: var(--mx,50%) var(--my,30%);
+  background-repeat: no-repeat;
+  background-size: 120px 120px;
+}
+.card:hover .glare { opacity: 1; }
+
+/* ═══════════ 图鉴：每格 = 淡水鱼观察盒 ═══════════ */
+#v-dex { flex-direction: column; }
+#dex {
+  flex: 1; overflow-y: auto; padding: calc(var(--u) * 5);
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: calc(var(--u) * 5);
+  align-content: start;
+}
+
+.dx {
+  --rc: var(--r1);
+  position: relative; display: flex; flex-direction: column; gap: calc(var(--u) * 2);
+  padding: calc(var(--u) * 3);
+  background-color: #1d5469;                  /* 卡座：深水色，衬托观察盒 */
+  background-image: radial-gradient(#44515f 1px, transparent 1px);
+  background-size: 10px 10px;
+  border: var(--u) solid #1c1928;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.10), inset 0 -2px 0 rgba(0,0,0,.32);
+  cursor: pointer;
+  transition: transform .12s steps(3), filter .12s;
+}
+/* 稀有度主题色 → 观察盒描边与角标 */
+.dx[data-r="1"] { --rc: #7cc3e0; }
+.dx[data-r="2"] { --rc: #dcefe0; }
+.dx[data-r="3"] { --rc: #f6c98c; }
+.dx[data-r="4"] { --rc: #7cc3e0; }
+.dx:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.dx:active { transform: translateY(0); }
+
+/* 观察盒本体：水位分层 + 玻璃反光 + 底部刻度（沿用卡面观鱼盒语言） */
+.dx .th {
+  position: relative; aspect-ratio: 168 / 118; overflow: hidden;
+  background-color: #5da39b;
+  border: calc(var(--u) * 2) solid rgba(255,255,255,.42);
+  outline: var(--u) solid rgba(0,0,0,.34);
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, calc(100% - 5px) 2px, 100% 2px,
+    100% calc(100% - 2px), calc(100% - 5px) calc(100% - 2px), calc(100% - 5px) 100%,
+    5px 100%, 5px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 5px 2px);
+}
+.dx .th-water {
+  position: absolute; left: 0; right: 0; top: 0; height: 22%;
+  background-color: #7cc3e0; opacity: .55;
+  box-shadow: 0 1px 0 rgba(0,0,0,.22);
+}
+.dx .th-glass {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: repeating-linear-gradient(115deg,
+    transparent 0 30px, rgba(255,255,255,.13) 30px 32px, transparent 32px 62px);
+}
+.dx .th-scale {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 12%;
+  background-color: rgba(0,0,0,.18);
+  border-top: 1px solid rgba(0,0,0,.26);
+}
+/* FISH_SPEC v1：图鉴缩略统一 1×（84×52），不按格宽缩放，保证像素点大小一致 */
+/* FISH_SPEC v1：图鉴与卡面统一 2×（168×104），像素点大小一致 */
+.dx .th canvas {
+  position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+  width: 168px; height: 104px;
+  filter: drop-shadow(1px 1px 0 rgba(0,0,0,.35));
+}
+.dx .th-unknown {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-size: 30px; font-weight: 700; line-height: 1;
+  color: rgba(255,255,255,.18);
+  text-shadow: 2px 2px 0 rgba(0,0,0,.28);
+}
+.dx .rr {
+  position: absolute; right: 3px; top: 3px; z-index: 2;
+  padding: 0 calc(var(--u) * 2); font-size: 9px; font-weight: 700; letter-spacing: 1px;
+  color: #1c1928; background-color: var(--rc); border: 1px solid rgba(0,0,0,.4);
+}
+/* 稀有度光效：SR 起逐级增强（仅盒体外沿，不遮鱼） */
+.dx[data-r="2"] .th { box-shadow: 0 0 0 1px rgba(219,230,239,.5), 0 0 6px rgba(219,230,239,.35); }
+.dx[data-r="3"] .th { box-shadow: 0 0 0 1px rgba(255,217,119,.6), 0 0 9px rgba(255,217,119,.45); }
+.dx[data-r="4"] .th { box-shadow: 0 0 0 1px rgba(200,150,255,.65), 0 0 12px rgba(200,150,255,.5); }
+
+.dx .nm { font-size: 11px; font-weight: 700; color: #f0ecdf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dx .lt { font-size: 9px; color: #90cab3; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dx.lock { opacity: .55; filter: grayscale(.85); cursor: default; }
+.dx.lock:hover { transform: none; filter: grayscale(.85); }
+
+/* ═══════════ 图鉴浮卡：卡牌浮现 + 悬浮自主微旋转 ═══════════ */
+#cardModal {
+  position: fixed; inset: 0; z-index: 30; display: none;
+  align-items: center; justify-content: center;
+  background-color: rgba(9,20,32,.86);
+  background-image: radial-gradient(rgba(120,180,220,.10) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+#cardModal.on { display: flex; animation: cmIn .18s steps(3); }
+@keyframes cmIn { from { opacity: 0; } to { opacity: 1; } }
+
+.cm-stage { perspective: 900px; display: flex; align-items: center; justify-content: center; }
+.cm-stage > .card { width: calc(var(--u) * 152); }
+/* 浮卡里的鱼适当放大，作为主角突出 */
+.cm-stage .tb-fish { transform: translate(-50%, -50%); animation: none; }
+
+/* 浮卡：仅入场动画；旋转由鼠标悬停驱动（见 ui.js cardWobble），无自主转动 */
+.card.card-float {
+  animation: cardPop .32s steps(5);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+@keyframes cardPop {
+  0% { opacity: 0; transform: translateY(18px) scale(.88); }
+  100% { opacity: 1; }
+}
+
+.cm-close {
+  position: absolute; left: 50%; bottom: calc(var(--u) * 10); transform: translateX(-50%);
+  padding: calc(var(--u) * 3) calc(var(--u) * 12);
+  font-size: 12px; letter-spacing: 2px; font-weight: 700;
+  color: #1c1928; background-color: #7cc3e0;
+  border: var(--u) solid #1c1928;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 3px 0 rgba(0,0,0,.45);
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 2px, 100% 2px,
+    100% calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%,
+    6px 100%, 6px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 6px 2px);
+  cursor: pointer;
+}
+.cm-close:active { transform: translateX(-50%) translateY(2px); }
+
+
+
+/* ═══════════ 水族箱视图 ═══════════ */
+#main { position: static; }          /* 让 .view 的绝对定位相对 #app（整块画布） */
+
+#v-tank { position: absolute; inset: 0; z-index: 0; }
+#v-tank.on { display: block; }   /* 只在水族箱视图铺满整块画布 */
+
+/* 缸体舞台：铺满整块画布，底图 1:1 显示，不再有外框与暗角 */
+#tankBox {
+  position: absolute; inset: 0; z-index: 0;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; padding: 0;
+  background: #0a0812;
+}
+/* 暗角会压暗画面（实测整体降 25%+），改为画布内侧极轻的边缘暗，不覆盖中心 */
+#tankBox::before { content: none; }
+/* 画布：整数倍放大保持像素锐利 */
+/* 画布 = 整块 720×1280 画布，1:1 像素对齐，铺满全屏 */
+#view {
+  display: block; outline: none; position: relative; z-index: 1;
+  width: 720px; height: 1280px;
+  image-rendering: pixelated;
+}
+/* ═══════════ 水族箱底栏（已收集鱼种 · 可勾选入缸） ═══════════ */
+#tankBar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+  display: flex; align-items: stretch; gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 3) calc(var(--u) * 4);
+  background-color: rgba(28, 25, 40, .86);
+  background-image: none;
+  border-top: 2px solid #0a0812;
+  box-shadow: inset 0 2px 0 rgba(116,182,221,.18);
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+}
+.bar-hint { font-size: 10px; color: #87a18f; letter-spacing: 1px; align-self: center; padding: 0 calc(var(--u) * 2); }
+#tankBar .cnt { margin-left: auto; align-self: center; font-size: 10px; color: #87a18f; letter-spacing: 1px; white-space: nowrap; }
+
+.fishchip {
+  --rc: #7cc3e0;
+  position: relative; flex: 0 0 auto;
+  display: flex; flex-direction: column; align-items: center; gap: calc(var(--u));
+  width: calc(var(--u) * 48);
+  padding: calc(var(--u) * 2) calc(var(--u) * 2) calc(var(--u) * 3);
+  background-color: #0f2649;
+  border: var(--u) solid #1d5469;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.06), inset 0 -2px 0 rgba(0,0,0,.34);
+  cursor: pointer;
+  transition: transform .1s steps(2), filter .1s;
+}
+.fishchip[data-r="1"] { --rc: #7cc3e0; }
+.fishchip[data-r="2"] { --rc: #dcefe0; }
+.fishchip[data-r="3"] { --rc: #f6c98c; }
+.fishchip[data-r="4"] { --rc: #7cc3e0; }
+.fishchip:active { transform: translateY(1px); }
+/* 缩略图：小观察盒 */
+.fishchip .thumb {
+  position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden;
+  background-color: #5c7a75;
+  border: 1px solid rgba(255,255,255,.35);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.14);
+}
+/* FISH_SPEC v1：底栏缩略同样 1× 固定像素 */
+.fishchip .thumb canvas {
+  position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%);
+  image-rendering: pixelated; width: 84px; height: 52px;
+  filter: drop-shadow(1px 1px 0 rgba(0,0,0,.35));
+}
+.fishchip .thumb .fac {
+  position: absolute; left: 2px; top: 2px; width: 4px; height: 4px;
+}
+.fishchip .thumb .rb {
+  position: absolute; right: 2px; bottom: 2px;
+  padding: 0 3px; font-style: normal; font-size: 8px; font-weight: 700; letter-spacing: .5px;
+  color: #1c1928; background-color: var(--rc);
+}
+/* 对勾：未选中藏起 */
+.fishchip .thumb .tick {
+  position: absolute; right: calc(var(--u) * 2); top: calc(var(--u) * 2);
+  width: calc(var(--u) * 5); height: calc(var(--u) * 5);
+  background-color: transparent; border: 2px solid #f0ecdf;
+  transform: rotate(45deg) scale(.5); opacity: 0;
+}
+.fishchip .nm {
+  max-width: 100%; font-size: 10px; color: #90cab3;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* 选中入缸：主题色粗边 + 顶部高亮条 + 对勾 */
+.fishchip.on {
+  background-color: #2a2b4a;
+  border: 2px solid var(--rc);
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,.34), 0 0 0 1px rgba(0,0,0,.4),
+              0 0 8px color-mix(in srgb, var(--rc) 55%, transparent);
+  filter: brightness(1.06);
+}
+.fishchip.on::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background-color: var(--rc);
+}
+.fishchip.on .thumb .tick { opacity: 1; background-color: var(--rc); transform: rotate(45deg) scale(1); }
+.fishchip.on .nm { color: #f0ecdf; }
+
+/* ───────── 详情弹层 ───────── */
+#sheet {
+  position: fixed; inset: 0; z-index: 20; display: none;
+  align-items: flex-end; justify-content: center;
+  background: rgba(9, 28, 46, 0.8);
+}
+#sheet.on { display: flex; }
+#sheet .box {
+  width: 100%; max-width: 480px; max-height: 86%; overflow-y: auto;
+  padding: calc(var(--u) * 6);
+  background-color: #d3c58b;
+  background-image: radial-gradient(#d3c58b 1px, transparent 1px);
+  background-size: 9px 9px;
+  border-top: calc(var(--u) * 2) solid #6a4a12;
+  box-shadow: inset 0 2px 0 #ecde95;
+  color: #43141f;
+}
+#sheet .hd { display: flex; align-items: center; gap: calc(var(--u) * 3); margin-bottom: calc(var(--u) * 2); }
+#sheet .hd b { font-size: 16px; letter-spacing: 1px; color: #43141f; }
+#sheet .hd .tag.r { margin-left: auto; }
+#sheet .lat { font-size: 11px; color: #6a4a12; font-style: italic; margin-bottom: calc(var(--u) * 5); }
+#sheet .row {
+  display: flex; gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 3) 0;
+  border-bottom: var(--u) solid rgba(107,74,46,.28);
+  font-size: 12px;
+}
+#sheet .row em { font-style: normal; color: #8c7b62; width: calc(var(--u) * 32); flex: 0 0 auto; font-size: 11px; letter-spacing: 1px; }
+#sheet .row b { font-weight: 600; color: #43141f; line-height: 1.5; }
+#sheet .src { margin-top: calc(var(--u) * 5); font-size: 10px; color: #6a4a12; line-height: 1.6; }
+#sheet .close {
+  width: 100%; margin-top: calc(var(--u) * 5);
+  background-color: #d3c58b;
+  border: var(--u) solid #6a4a12; color: #43141f;
+  box-shadow: inset 0 2px 0 #f0ecdf, inset 0 -2px 0 #a87d28;
+}
+#sheet .close:active { filter: brightness(.95); }
+
+/* ───────── 提示 ───────── */
+#toast {
+  position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); z-index: 30;
+  padding: calc(var(--u) * 3) calc(var(--u) * 6);
+  background: var(--ink-0); border: var(--u) solid var(--water-hi);
+  font-size: 11px; letter-spacing: 1px; color: var(--paper);
+  pointer-events: none; opacity: 0; transition: opacity 0.2s;
+}
+#toast.on { opacity: 1; }
+
+#err { position: fixed; left: 8px; bottom: 8px; color: #f6c98c; opacity: 0.85; font: 11px/1.4 monospace; white-space: pre-wrap; z-index: 40; }
+
+/* ═══════════ 加载界面（像素风，与游戏同配色） ═══════════ */
+#loading {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  background-color: #1c1928;
+  background-image: radial-gradient(#0f2649 1px, transparent 1px);
+  background-size: 14px 14px;
+  transition: opacity .45s steps(6), visibility .45s;
+}
+#loading.done { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.ld-box { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+
+/* 像素鱼缸：纯色分层 + 硬边玻璃 */
+.ld-tank {
+  position: relative; width: 124px; height: 104px;
+  background-color: #5da39b;
+  border: 6px solid #dcefe0;
+  box-shadow: inset 0 0 0 2px #1e7d83, 0 4px 0 rgba(0,0,0,.45);
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 6px) calc(100% - 4px), calc(100% - 6px) 100%,
+    6px 100%, 6px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 6px 4px);
+  overflow: hidden;
+}
+/* 水位：纯色块，上下起伏（steps 保持像素跳变） */
+.ld-water {
+  position: absolute; left: 0; right: 0; top: 0; height: 42%;
+  background-color: #90cab3;
+  box-shadow: 0 2px 0 #1e7d83;
+  animation: ldWater 2.4s steps(8) infinite;
+}
+@keyframes ldWater { 0%,100% { height: 38%; } 50% { height: 48%; } }
+.ld-water i {
+  position: absolute; width: 3px; height: 3px; background: #dcefe0; opacity: .9;
+  animation: ldBubble 2.6s steps(13) infinite;
+}
+.ld-water i:nth-child(1) { left: 22%; bottom: 10%; animation-delay: 0s; }
+.ld-water i:nth-child(2) { left: 38%; bottom: 24%; animation-delay: .5s; }
+.ld-water i:nth-child(3) { left: 55%; bottom: 8%;  animation-delay: 1s; }
+.ld-water i:nth-child(4) { left: 70%; bottom: 30%; animation-delay: 1.5s; }
+.ld-water i:nth-child(5) { left: 84%; bottom: 16%; animation-delay: 2s; }
+@keyframes ldBubble {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: .9; }
+  100% { transform: translateY(-34px); opacity: 0; }
+}
+/* 像素鱼：方块拼成的小鱼剪影，左右游动 */
+.ld-fish {
+  position: absolute; left: 50%; top: 66%; width: 40px; height: 20px;
+  transform: translate(-50%, -50%);
+  animation: ldSwim 3.2s steps(16) infinite;
+}
+.ld-fish::before {   /* 鱼身：像素方块 */
+  content: ""; position: absolute;
+  left: 8px; top: 4px; width: 20px; height: 12px; background-color: #ef8a4c;
+  box-shadow: inset 0 0 0 2px #ef8a4c, inset 0 4px 0 rgba(255,255,255,.28);
+}
+.ld-fish::after {    /* 尾鳍 */
+  content: ""; position: absolute;
+  left: 0; top: 2px; width: 10px; height: 16px; background-color: #f6c98c;
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+/* 眼睛：独立像素点，落在鱼头前端 */
+.ld-fish > i {
+  position: absolute; left: 23px; top: 7px; width: 3px; height: 3px;
+  background-color: #2a2b4a;
+}
+@keyframes ldSwim { 0%,100% { left: 32%; } 50% { left: 68%; } }
+/* 玻璃反光：单像素斜带 */
+.ld-glass {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: repeating-linear-gradient(115deg,
+    transparent 0 30px, rgba(255,255,255,.18) 30px 32px, transparent 32px 62px);
+}
+
+/* 标题：像素字重、无衬线 */
+.ld-title {
+  font-size: 15px; font-weight: 700; letter-spacing: 4px; color: #f0ecdf;
+  text-shadow: 2px 2px 0 #1c1928;
+}
+/* 进度条：硬边分段像素格 */
+.ld-bar {
+  width: 168px; height: 10px; padding: 2px;
+  background-color: #0f2649; border: 2px solid #1e7d83;
+}
+.ld-bar i {
+  display: block; height: 100%; width: 0;
+  background-color: #7cc3e0;
+  image-rendering: pixelated;
+  transition: width .25s steps(8);
+}
+.ld-hint { font-size: 10px; letter-spacing: 1px; color: #87a18f; }

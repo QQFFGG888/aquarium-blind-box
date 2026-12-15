@@ -1,0 +1,645 @@
+{
+  "round": 3,
+  "at": 1797315378,
+  "elapsedMin": 36.34,
+  "budgetMin": 45,
+  "pct": 81,
+  "phase": "capture",
+  "verdict": "CAPTURE NOW at 81 %: 80 % reached at min 36, finish by min 45",
+  "nextRoundAt": null,
+  "clock": "G:\\Desktop\\文件中心\\.workbuddy\\水族箱盲盒\\.t0",
+  "kind": "ui",
+  "kindFrom": "DECISIONS.md",
+  "open": [],
+  "shares": {},
+  "look": {
+    "rows": [
+      {
+        "id": "lone-px",
+        "ok": true,
+        "measure": "0.0 % (limit 1 %)"
+      }
+    ],
+    "items": [
+      {
+        "id": "lone-px",
+        "state": "ok",
+        "measure": "0.0 % (limit 1 %)"
+      }
+    ]
+  },
+  "complete": "marked COMPLETE in the LOG",
+  "converged": null,
+  "change": 5.89,
+  "lever": null,
+  "levers": {
+    "open": [
+      "figures",
+      "focal",
+      "plain",
+      "light",
+      "motion",
+      "sound",
+      "states"
+    ],
+    "spent": [],
+    "worked": {},
+    "kept": true,
+    "reopened": null
+  },
+  "gaps": {
+    "plain": {
+      "gap": 8.12,
+      "text": "the upper-centre: 95 % of its 21 shapes are one silhouette repeated 4 times or more, 71 % of them in rows on a shared baseline",
+      "region": "the upper-centre"
+    },
+    "framing": {
+      "gap": -1,
+      "text": "dead dark 8×8 blocks 0 %"
+    },
+    "light": {
+      "gap": -1,
+      "text": "region tabs: reads as planned (L 60.9)",
+      "region": "the region tabs"
+    }
+  },
+  "value": {
+    "now": {
+      "dark": 1.2,
+      "p5": 28.3,
+      "p50": 34.2,
+      "p95": 82.5,
+      "edge": 21.4
+    },
+    "ref": null,
+    "against": "no reference",
+    "gated": false,
+    "advice": false,
+    "off": false,
+    "washed": false,
+    "items": []
+  },
+  "planes": [
+    {
+      "name": "play",
+      "px": 188846,
+      "share": 20.491102430555557,
+      "sky": false,
+      "normals": 32.42218527265603,
+      "light": 2.8946136499140667,
+      "albedo": 3.2907186029859568,
+      "shadow": 4.764199400569776,
+      "shadowFrom": "shadow",
+      "unlit": 0,
+      "judged": 20.491102430555557
+    },
+    {
+      "name": "bg1",
+      "px": 751,
+      "share": 0.08148871527777778,
+      "sky": false,
+      "normals": 0,
+      "light": 0,
+      "albedo": 0.6518556264837604,
+      "shadow": null,
+      "shadowFrom": "",
+      "unlit": 0,
+      "judged": 0.08148871527777778
+    },
+    {
+      "name": "bg2",
+      "px": 732003,
+      "share": 79.42740885416667,
+      "sky": false,
+      "normals": 98.83019605110908,
+      "light": 0.6181577527490646,
+      "albedo": 1.3479467726489003,
+      "shadow": null,
+      "shadowFrom": "",
+      "unlit": 0,
+      "judged": 79.42740885416667
+    }
+  ],
+  "planeHints": [],
+  "cover": null,
+  "palettes": [
+    {
+      "name": "pal",
+      "count": 46
+    }
+  ],
+  "rows": {
+    "repetition": {
+      "on": "albedo",
+      "cells": 0,
+      "share": 36.9,
+      "shapes": 65,
+      "rows": 71,
+      "ref": null,
+      "limit": 14,
+      "gap": 8.12,
+      "planes": [
+        {
+          "name": "play",
+          "frame": 20.5,
+          "shapes": 38,
+          "repeated": 13,
+          "share": 34.2,
+          "rows": 100,
+          "region": "upper-centre"
+        },
+        {
+          "name": "bg1",
+          "frame": 0.1,
+          "shapes": 2,
+          "repeated": 0,
+          "share": 0,
+          "rows": 0,
+          "region": ""
+        },
+        {
+          "name": "bg2",
+          "frame": 79.4,
+          "shapes": 25,
+          "repeated": 11,
+          "share": 44,
+          "rows": 36,
+          "region": "upper-centre"
+        }
+      ],
+      "byRegion": [
+        {
+          "name": "upper-left",
+          "shapes": 12,
+          "repeated": 2,
+          "share": 16.7
+        },
+        {
+          "name": "upper-centre",
+          "shapes": 21,
+          "repeated": 20,
+          "share": 95.2
+        },
+        {
+          "name": "upper-right",
+          "shapes": 7,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "middle-left",
+          "shapes": 2,
+          "repeated": 1,
+          "share": 50
+        },
+        {
+          "name": "centre",
+          "shapes": 12,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "middle-right",
+          "shapes": 4,
+          "repeated": 1,
+          "share": 25
+        },
+        {
+          "name": "lower-left",
+          "shapes": 3,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "lower-centre",
+          "shapes": 1,
+          "repeated": 0,
+          "share": 0
+        },
+        {
+          "name": "lower-right",
+          "shapes": 3,
+          "repeated": 0,
+          "share": 0
+        }
+      ],
+      "items": [
+        {
+          "where": "the upper-centre",
+          "share": 95.2,
+          "shapes": 21,
+          "rows": 71,
+          "gap": 8.12,
+          "text": "the upper-centre: 95 % of its 21 shapes are one silhouette repeated 4 times or more, 71 % of them in rows on a shared baseline"
+        },
+        {
+          "where": "the bg2 plane (upper-centre)",
+          "share": 44,
+          "shapes": 25,
+          "rows": 36,
+          "gap": 3,
+          "text": "the bg2 plane (upper-centre): 44 % of its 25 shapes are one silhouette repeated 4 times or more"
+        },
+        {
+          "where": "the frame",
+          "share": 36.9,
+          "shapes": 65,
+          "rows": 71,
+          "gap": 2.29,
+          "text": "the frame: 37 % of its 65 shapes are one silhouette repeated 4 times or more, 71 % of them in rows on a shared baseline"
+        },
+        {
+          "where": "the play plane (upper-centre)",
+          "share": 34.2,
+          "shapes": 38,
+          "rows": 100,
+          "gap": 2.02,
+          "text": "the play plane (upper-centre): 34 % of its 38 shapes are one silhouette repeated 4 times or more, 100 % of them in rows on a shared baseline"
+        }
+      ],
+      "ruled": []
+    },
+    "objects": {
+      "share": 0,
+      "ref": null,
+      "offsets": 0,
+      "copies": 0,
+      "flagged": false,
+      "gap": -1,
+      "text": "",
+      "where": "",
+      "groups": []
+    },
+    "regions": {
+      "plan": "G:\\Desktop\\文件中心\\.workbuddy\\水族箱盲盒\\ui-tank\\plan.json",
+      "against": "the plan plan.json (no reference picture: tone and pattern size only)",
+      "view": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "viewWhy": "the scene is one frame",
+      "n": 6,
+      "off": 0,
+      "sheet": "G:\\Desktop\\文件中心\\.workbuddy\\水族箱盲盒\\ui-tank\\shots\\rounds\\r03\\regions.png",
+      "skipped": [],
+      "rows": [
+        {
+          "name": "tabs",
+          "shape": "",
+          "ok": true,
+          "accepted": false,
+          "worst": "L",
+          "gap": 0,
+          "now": 60.9,
+          "ref": null,
+          "hint": "it reads 60.9 L",
+          "box": [
+            0.111,
+            0.141,
+            0.778,
+            0.072
+          ],
+          "shadow": 0
+        },
+        {
+          "name": "pack",
+          "shape": "",
+          "ok": true,
+          "accepted": false,
+          "worst": "L",
+          "gap": 0,
+          "now": 47.7,
+          "ref": null,
+          "hint": "it reads 47.7 L",
+          "box": [
+            0.35,
+            0.312,
+            0.3,
+            0.219
+          ],
+          "shadow": 9
+        },
+        {
+          "name": "prob",
+          "shape": "",
+          "ok": true,
+          "accepted": false,
+          "worst": "L",
+          "gap": 0,
+          "now": 32.7,
+          "ref": null,
+          "hint": "it reads 32.7 L",
+          "box": [
+            0.108,
+            0.602,
+            0.783,
+            0.115
+          ],
+          "shadow": 5
+        },
+        {
+          "name": "cta",
+          "shape": "",
+          "ok": true,
+          "accepted": false,
+          "worst": "L",
+          "gap": 0,
+          "now": 65.3,
+          "ref": null,
+          "hint": "it reads 65.3 L",
+          "box": [
+            0.21,
+            0.75,
+            0.58,
+            0.11
+          ],
+          "shadow": 0
+        },
+        {
+          "name": "bar",
+          "shape": "",
+          "ok": true,
+          "accepted": false,
+          "worst": "L",
+          "gap": 0,
+          "now": 43.6,
+          "ref": null,
+          "hint": "it reads 43.6 L",
+          "box": [
+            0.122,
+            0.903,
+            0.756,
+            0.038
+          ],
+          "shadow": 0
+        },
+        {
+          "name": "corners",
+          "shape": "",
+          "ok": true,
+          "accepted": false,
+          "worst": "L",
+          "gap": 0,
+          "now": 40.3,
+          "ref": null,
+          "hint": "it reads 40.3 L",
+          "box": [
+            0.02,
+            0.02,
+            0.14,
+            0.12
+          ],
+          "shadow": 0
+        }
+      ]
+    },
+    "layout": null,
+    "farBand": {
+      "px": 732754,
+      "share": 79.5,
+      "now": {
+        "p10": 28.3,
+        "p50": 34.2,
+        "p90": 61.1,
+        "spread": 54.2
+      },
+      "ref": null,
+      "gap": -1,
+      "text": "far band: L spread 54, darks at L 28"
+    },
+    "mid": null,
+    "keyMotion": null,
+    "mass": null,
+    "figureClip": null
+  },
+  "repeat": null,
+  "captureAt": 36,
+  "capture": {
+    "sec": null,
+    "estimate": false,
+    "fresh": null,
+    "file": null
+  },
+  "hud": true,
+  "anchor": {
+    "file": null,
+    "name": "none",
+    "why": "the Anchor line of DECISIONS.md says none",
+    "auto": false,
+    "scale": null,
+    "width": null,
+    "height": null
+  },
+  "photo": null,
+  "key": null,
+  "frame": {
+    "width": 720,
+    "height": 1280
+  },
+  "zoom": {
+    "sheet": 1,
+    "crops": 4
+  },
+  "crops": [
+    {
+      "label": "now busy 1 @528,54",
+      "x": 528,
+      "y": 54,
+      "w": 96,
+      "h": 54,
+      "edges": 0.24807098765432098,
+      "lum": 0.3367795995149164,
+      "dark": 0.20679012345679013,
+      "black": 0
+    },
+    {
+      "label": "now busy 2 @48,1188",
+      "x": 48,
+      "y": 1188,
+      "w": 96,
+      "h": 54,
+      "edges": 0.2341820987654321,
+      "lum": 0.27376741035783914,
+      "dark": 0.0007716049382716049,
+      "black": 0
+    },
+    {
+      "label": "now calm @96,405",
+      "x": 96,
+      "y": 405,
+      "w": 96,
+      "h": 54,
+      "edges": 0,
+      "lum": 0.2534956932067871,
+      "dark": 0,
+      "black": 0
+    },
+    {
+      "label": "now flat @299,90 381x673",
+      "x": 346,
+      "y": 373,
+      "w": 288,
+      "h": 108
+    },
+    {
+      "label": "now pack",
+      "x": 252,
+      "y": 392,
+      "w": 228,
+      "h": 288
+    },
+    {
+      "label": "now prob",
+      "x": 78,
+      "y": 770,
+      "w": 576,
+      "h": 148
+    }
+  ],
+  "anchorCrops": [],
+  "boxes": [
+    {
+      "name": "gacha",
+      "x": 80,
+      "y": 180,
+      "w": 168,
+      "h": 92,
+      "vx": 80,
+      "vy": 180,
+      "state": "idle"
+    },
+    {
+      "name": "dex",
+      "x": 276,
+      "y": 180,
+      "w": 168,
+      "h": 92,
+      "vx": 276,
+      "vy": 180,
+      "state": "idle"
+    },
+    {
+      "name": "tank",
+      "x": 472,
+      "y": 180,
+      "w": 168,
+      "h": 92,
+      "vx": 472,
+      "vy": 180,
+      "state": "idle"
+    },
+    {
+      "name": "open",
+      "x": 208,
+      "y": 972,
+      "w": 304,
+      "h": 120,
+      "vx": 208,
+      "vy": 972,
+      "state": "idle"
+    },
+    {
+      "name": "pack",
+      "x": 252,
+      "y": 392,
+      "w": 228,
+      "h": 288,
+      "vx": 252,
+      "vy": 392,
+      "state": "idle"
+    },
+    {
+      "name": "prob",
+      "x": 78,
+      "y": 770,
+      "w": 576,
+      "h": 148,
+      "vx": 78,
+      "vy": 770,
+      "state": "idle"
+    },
+    {
+      "name": "bar",
+      "x": 88,
+      "y": 1156,
+      "w": 544,
+      "h": 48,
+      "vx": 88,
+      "vy": 1156,
+      "state": "idle"
+    }
+  ],
+  "figures": [],
+  "lightStats": {
+    "dropped": 0,
+    "candidates": 0,
+    "budget": 12,
+    "inSolid": 0,
+    "ceiling": 0,
+    "cookie": 0,
+    "drift": 0
+  },
+  "lightRange": {
+    "range": 2.8946136499140667,
+    "share": 0.13447280546317117,
+    "p10": 0.12559370696544647,
+    "p90": 0.9339710474014282,
+    "n": 188846,
+    "clipped": 0
+  },
+  "life": null,
+  "piloted": false,
+  "pageWarnings": [],
+  "planNotes": [],
+  "numbers": {
+    "flat": {
+      "now": 64.65487043607132,
+      "anchor": null
+    },
+    "contrast": {
+      "now": 0,
+      "anchor": null
+    },
+    "palette": {
+      "now": 39,
+      "anchor": null
+    },
+    "planeDark": {
+      "now": 1.9516059027777777,
+      "anchor": null
+    },
+    "planeMid": {
+      "now": 81.19184027777777,
+      "anchor": null
+    },
+    "planeLight": {
+      "now": 16.856553819444443,
+      "anchor": null
+    },
+    "lumP50": {
+      "now": 0.19932392239570618,
+      "anchor": null
+    },
+    "satP50": {
+      "now": 0.8999999761581421,
+      "anchor": null
+    }
+  },
+  "sheet": "G:\\Desktop\\文件中心\\.workbuddy\\水族箱盲盒\\ui-tank\\shots\\rounds\\r03\\sheet.png",
+  "warnings": [
+    "REPETITION — the upper-centre: 95 % of its 21 shapes are one silhouette repeated 4 times or more, 71 % of them in rows on a shared baseline; the bg2 plane (upper-centre): 44 % of its 25 shapes are one silhouette repeated 4 times or more; the frame: 37 % of its 65 shapes are one silhouette repeated 4 times or more, 71 % of them in rows on a shared baseline. A field stamped from one shape reads as mechanical: vary the size widely (1 : 4 and more), break and overlap the outlines, merge neighbours, and take the shapes off shared baselines; draw what recurs from one recipe with a seed per instance (stampSet, fieldOn), silhouette first (surfaces.md).",
+    "PLAN — plan.json has 1 problem(s), the first: missing: shapes: the big masses of each plane, each { id, plane, shape, form, material }. All of them: refkit.mjs plan-check plan.json."
+  ],
+  "advice": [
+    "REPETITION — the upper-centre: 95 % of its 21 shapes are one silhouette repeated 4 times or more, 71 % of them in rows on a shared baseline; the bg2 plane (upper-centre): 44 % of its 25 shapes are one silhouette repeated 4 times or more; the frame: 37 % of its 65 shapes are one silhouette repeated 4 times or more, 71 % of them in rows on a shared baseline. A field stamped from one shape reads as mechanical: vary the size widely (1 : 4 and more), break and overlap the outlines, merge neighbours, and take the shapes off shared baselines; draw what recurs from one recipe with a seed per instance (stampSet, fieldOn), silhouette first (surfaces.md).",
+    "PLAN — plan.json has 1 problem(s), the first: missing: shapes: the big masses of each plane, each { id, plane, shape, form, material }. All of them: refkit.mjs plan-check plan.json."
+  ],
+  "notes": [],
+  "next": [
+    "REGIONS: all 6 named region(s) read as planned; look at shots\\rounds\\r03\\regions.png at 4x once before the capture.",
+    "CAPTURE the deliverables once now (formats.md §8–10; time it once: record.mjs … --dry-estimate). Then the checks (checks.md §1) and round.mjs --handover.",
+    "NOTES last: the line round.mjs --handover prints first, then what was made, the numbers, what falls short. Finish by min 45."
+  ]
+}

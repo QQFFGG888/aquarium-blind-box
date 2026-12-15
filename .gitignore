@@ -1,0 +1,17 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python / Node caches
+__pycache__/
+*.pyc
+node_modules/
+
+# WorkBuddy runtime markers
+.t0
+ui-tank/.t0
+
+# 临时候选/备份截图（下划线前缀）
+shots/_*.png
+*.tmp

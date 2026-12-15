@@ -1,0 +1,18 @@
+import { createRequire } from 'node:module';
+import path from 'path';
+import { pathToFileURL } from 'url';
+const require = createRequire(import.meta.url);
+const { chromium } = require('G:/workbuddy/binaries/node/versions/22.22.2-6/node_modules/@playwright/cli/node_modules/playwright-core');
+const browser = await chromium.launch({ headless:true, args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl','--allow-file-access-from-files'] });
+const ctx = await browser.newContext({ viewport:{ width:480, height:900 }, deviceScaleFactor:2, hasTouch:false });
+const page = await ctx.newPage();
+const errs=[]; page.on('pageerror',e=>errs.push('PE:'+e.message)); page.on('console',m=>{if(m.type()==='error')errs.push('CE:'+m.text());});
+await page.addInitScript(()=>{ try{localStorage.setItem('aquarium-blind-box:v1', JSON.stringify({v:1,packs:5,opened:12,owned:{'paracheirodon-innesi':2,'betta-splendens':1,'pterophyllum-scalare':1},tank:{'paracheirodon-innesi':2,'betta-splendens':1}}));}catch(e){} });
+await page.goto(pathToFileURL(path.resolve('web/index.html')).href);
+await page.waitForTimeout(2600);
+await page.click('#nav button[data-v="tank"]');
+await page.waitForTimeout(3200);
+await page.screenshot({ path:'shots/tank-toon.png' });
+await page.screenshot({ path:'shots/tank-toon-box.png', clip: await page.locator('#tankBox').boundingBox() });
+console.log('errs', JSON.stringify(errs.slice(0,6)));
+await browser.close();

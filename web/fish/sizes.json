@@ -1,0 +1,71 @@
+{
+ "spec": {
+  "canvasW": 84,
+  "canvasH": 52,
+  "cardScale": 2,
+  "tankScale": 1,
+  "px": "1 sprite px = 1 canvas px"
+ },
+ "sizes": {
+  "paracheirodon-innesi": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 19
+  },
+  "paracheirodon-axelrodi": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 42,
+   "bodyH": 20
+  },
+  "hoplisoma-panda": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 45,
+   "bodyH": 24
+  },
+  "hypancistrus-zebra": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 47,
+   "bodyH": 24
+  },
+  "betta-splendens": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 47,
+   "bodyH": 31
+  },
+  "amphilophus-citrinellus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 63,
+   "bodyH": 40
+  },
+  "scleropages-formosus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 80,
+   "bodyH": 27
+  },
+  "carinotetraodon-travancoricus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 42,
+   "bodyH": 14
+  },
+  "potamotrygon-leopoldi": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 30,
+   "bodyH": 48
+  },
+  "carassius-auratus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 50,
+   "bodyH": 32
+  }
+ }
+}

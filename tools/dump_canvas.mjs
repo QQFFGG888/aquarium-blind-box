@@ -1,0 +1,13 @@
+import { createRequire } from 'node:module';
+import path from 'path'; import fs from 'fs';
+import { pathToFileURL } from 'url';
+const require = createRequire(import.meta.url);
+const { chromium } = require('G:/workbuddy/binaries/node/versions/22.22.2-6/node_modules/@playwright/cli/node_modules/playwright-core');
+const browser = await chromium.launch({ headless:true, args:['--allow-file-access-from-files'] });
+const page = await (await browser.newContext({ viewport:{width:720,height:1280}, deviceScaleFactor:1 })).newPage();
+await page.goto(pathToFileURL(path.resolve('web/index.html')).href);
+await page.waitForTimeout(2500);
+await page.click('#nav button[data-v="tank"]'); await page.waitForTimeout(1200);
+const data = await page.evaluate(()=>document.getElementById('view').toDataURL('image/png'));
+fs.writeFileSync('shots/_canvas.png', Buffer.from(data.split(',')[1], 'base64'));
+await browser.close();

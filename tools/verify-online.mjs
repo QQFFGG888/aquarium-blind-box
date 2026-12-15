@@ -183,6 +183,54 @@ check(tank.view && tank.bar >= 1, '水族箱视图异常', tank);
 check(tank.err === '', '水族箱 err 非空', tank.err);
 await page.screenshot({ path: 'shots/online-tank.png' });
 
+// ── 6) 桌面小窗口适配回归（1366×768 @1）：整页必须完整可见、按钮可点、点击后能进入揭晓页 ──
+const dctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
+const dpage = await dctx.newPage();
+const derrs = [];
+dpage.on('pageerror', (e) => derrs.push('pageerror: ' + e.message));
+dpage.on('console', (m) => { if (m.type() === 'error') derrs.push('console: ' + m.text()); });
+await dpage.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await dpage.waitForFunction(() => window.__ready === true, null, { timeout: 30000 }).catch(() => {});
+await dpage.waitForTimeout(700);
+const desk = await dpage.evaluate(() => {
+  const b = document.getElementById('packBtn').getBoundingClientRect();
+  const sc = document.getElementById('scaler').getBoundingClientRect();
+  const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+  return {
+    ready: !!window.__ready,
+    scaler: [Math.round(sc.left), Math.round(sc.top), Math.round(sc.width), Math.round(sc.height)],
+    btn: [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)],
+    fitIn: sc.top >= -1 && sc.bottom <= innerHeight + 1 && sc.left >= -1 && sc.right <= innerWidth + 1,
+    btnIn: b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth,
+    hit: hit ? (hit.id || hit.className || hit.tagName) : null,
+    scale: +(sc.width / 720).toFixed(3), err: (document.getElementById('err')?.textContent || '').slice(0, 120),
+  };
+});
+check(desk.ready && desk.fitIn, '桌面 1366×768 整页未完整显示（缩放溢出裁切）', desk);
+check(desk.btnIn && desk.hit === 'packBtn', '桌面 1366×768「开启卡包」不在视口内或不可点', desk);
+check(desk.err === '', '桌面 1366×768 页面 err 非空', desk.err);
+await dpage.click('#packBtn');
+await dpage.waitForSelector('#gachaFx.on iframe.gacha-frame', { timeout: 8000 }).catch(() => {});
+await dpage.waitForTimeout(1200);
+await dpage.mouse.click(683, 384);
+const deskReveal = await dpage.waitForSelector('#v-reveal.on', { timeout: 15000 }).then(async () => {
+  await dpage.waitForFunction(() => {
+    const i = document.querySelector('#v-reveal .card.card-v15 img.face');
+    if (!i) return false;
+    const r = i.getBoundingClientRect();
+    return i.complete && i.naturalWidth === 300 && Math.abs(r.width - 360) < 2;
+  }, null, { timeout: 8000 }).catch(() => {});
+  return await dpage.evaluate(() => {
+    const i = document.querySelector('#v-reveal .card.card-v15 img.face'); const r = i.getBoundingClientRect();
+    return { shown: true, src: i.getAttribute('src'), inVp: r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1, rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] };
+  });
+}).catch(() => ({ shown: false }));
+out.desktop = { ...desk, reveal: deskReveal };
+check(deskReveal.shown && deskReveal.inVp && /^assets\/cards\/[a-z-]+\.png$/.test(deskReveal.src || ''), '桌面 1366×768 开包后未进入揭晓页或卡面不在屏内', deskReveal);
+check(derrs.length === 0, '桌面 1366×768 存在页面错误', derrs);
+await dpage.screenshot({ path: 'shots/online-desktop-reveal.png' });
+await dctx.close();
+
 out.errs = errs;
 check(errs.length === 0, '页面存在错误', errs);
 out.ok = fails.length === 0;

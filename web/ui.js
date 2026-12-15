@@ -97,10 +97,10 @@ function playGachaAnim(f) {
     wrap.innerHTML = '';
     const frame = document.createElement('iframe');
     frame.className = 'gacha-frame'; frame.title = '爆裂开包'; frame.setAttribute('aria-hidden', 'true');
-    let done = false, timer = 0;
+    let done = false, timer = 0, readyTimer = 0;
     const finish = () => {
       if (done) return; done = true;
-      clearTimeout(timer);
+      clearTimeout(timer); clearTimeout(readyTimer);
       window.removeEventListener('message', onMsg);
       wrap.classList.remove('on'); wrap.innerHTML = '';
       resolve();
@@ -111,10 +111,14 @@ function playGachaAnim(f) {
     };
     const onMsg = (e) => {
       if (!frame.contentWindow || e.source !== frame.contentWindow || !e.data) return;
-      if (e.data.type === 'gacha-ready') sendPlay();
+      if (e.data.type === 'gacha-ready') { clearTimeout(readyTimer); sendPlay(); }
       else if (e.data.type === 'gacha-done') finish();
     };
+    frame.onerror = () => finish();
     window.addEventListener('message', onMsg);
+    // 握手看门狗：内嵌动画页 4.27MB，旧浏览器不支持 importmap 或网络过慢时等不到 gacha-ready
+    // → 直接进入揭晓页（少一段动画，但绝不卡在开包流程）
+    readyTimer = setTimeout(finish, 6000);
     // 兜底超时：R 2.6s / SR 2.8s / SSR 3.1s / UR 3.5s（动画时长 + 落定 0.5s）
     const ms = { 1: 2600, 2: 2800, 3: 3100, 4: 3500 }[f.rarity] || 3200;
     // 兜底超时放足：软件渲染/低端机帧率低时动画会变慢，正常由 gacha-done 结束；点击画面可随时跳过

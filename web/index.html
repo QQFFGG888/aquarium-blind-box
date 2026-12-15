@@ -104,19 +104,21 @@
 
 </div></div>
 <script>
-// 整数倍放大：以**设备像素**为基准取整，避免出现非整数倍导致像素大小不一致
+// 视口适配：以**设备像素**为基准。大屏（每画布像素 ≥2 设备像素）取整数倍，像素块大小一致；
+// 小屏 / 窄屏 / 桌面小窗口按实际比例等比缩放——绝不放大到溢出视口，否则底部的「开启卡包」会被裁到屏外。
 (function () {
   var W = 720, H = 1280, scaler = document.getElementById('scaler');
   function fit() {
     var dpr = window.devicePixelRatio || 1;
-    var k = Math.min(window.innerWidth * dpr / W, window.innerHeight * dpr / H);
-    k = Math.max(1, Math.floor(k));
+    var unit = Math.min(window.innerWidth * dpr / W, window.innerHeight * dpr / H); // 每画布像素可占的设备像素
+    var k = unit >= 2 ? Math.floor(unit) : unit;
     scaler.style.transform = 'scale(' + (k / dpr) + ')';
     scaler.style.setProperty('--k', k);
   }
   fit();
   window.addEventListener('resize', fit);
-  window.addEventListener('orientationchange', fit);
+  window.addEventListener('orientationchange', function () { fit(); setTimeout(fit, 120); });
+  window.addEventListener('load', fit);
 })();
 addEventListener('error', function (e) { document.getElementById('err').textContent = String(e.message || e); });
 addEventListener('unhandledrejection', function (e) { document.getElementById('err').textContent = String(e.reason && e.reason.stack || e.reason); });

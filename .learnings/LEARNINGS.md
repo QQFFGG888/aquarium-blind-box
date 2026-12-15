@@ -101,6 +101,8 @@
   - 直接 `fetch` 静态资源会 **403**，需先访问一次分享链接拿会话 Cookie；`gacha-stage.html` 的标记要 base64 解码后查。
   - 视口 `360×640 @dsf2`、页面 `#scaler` 缩放 0.5 → 量尺寸要除以 `scaler.width/720` 换回 720×1280 设计像素（卡面 600×824、缩略 136×184、`#v-dex` top=122）；等 `img.complete && naturalWidth===300` 且 `cardIn` 0.4s 结束再量 rect；图鉴截图前等缩略图加载完（偶发首张图未到会显示纯色块）。
   - 断言：24 鱼数据 + 24×(card/thumb/fish) 全 200；`AQUARIUM · 24 种`、`4/24`、`爆裂开包`；开包 → iframe `state()` `fx==='A' && phase==='play'`；点击跳过 → `v-reveal.on`、`card-v15`、`alt` 与动画 `card` 一致、`nat 300×412`、rect 600×824、`packs 2`、`#gachaFx` 清空；图鉴 24 格 / 3 列 / owned +0 或 +1 / `hudDex` 一致 / 卡包 3(新鱼)或 2(重复)；水族箱视图正常；0 console/pageerror/HTTP≥400。
+  - **桌面小窗口回归（§6）**：另开 1366×768@1 页面，断言 `#scaler` 完整在视口内、`elementFromPoint(#packBtn 中心) === packBtn`、点击开包→跳过→`v-reveal.on` 且 v15 卡面（缩放后 360 宽）完整在屏内；截图 `shots/online-desktop-reveal.png`。
+- **视口适配与开包兜底（2026-12-15 线上修复）**：`index.html` 的 `fit()` 原 `k = Math.max(1, Math.floor(unit))` 会在笔记本窗口（unit<1）按 1:1 溢出，把「开启卡包」裁到屏外（用户只看到舞台待机玻璃缸）→ 改 `k = unit >= 2 ? Math.floor(unit) : unit`（每画布像素 ≥2 设备像素才取整数倍；其余等比适配，任何视口整页可见）；`playGachaAnim` 加 `gacha-ready` 6s 看门狗 + `frame.onerror` → 动画页不可用/超慢时直接进入揭晓页（ERRORS W15/W16）。
 
 ---
 

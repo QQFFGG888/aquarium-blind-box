@@ -1,13 +1,13 @@
 # 项目状态追踪 STATE_TRACKING
 
-> 更新：2026-12-16 01:45　版本控制：git 仓库已初始化（基线 commit `08515f6`，655 files，见文末 Git 基线记录）
+> 更新：2026-12-16 02:20　版本控制：git 仓库已初始化（基线 commit `08515f6`，655 files，见文末 Git 基线记录）
 > 项目目标见 `README.md`（保持原样，未在审计中改变）。每次任务收工后更新本文件的状态与时间戳。
 
 ## 1. 目录地图
 
 | 路径 | 角色 | 状态 |
 |---|---|---|
-| `web/` | 可运行主站（抽卡 / 揭示 / 图鉴 / 水族箱 4 视图 `v-pack` `v-reveal` `v-dex` `v-tank`）；**v15 卡面 PNG + 24 种鱼 + 方案 A 爆裂开包动画内嵌（`gacha-stage.html` iframe）**；**抽卡页待机 = 精灵堆叠 3D 旋转卡包（`packstage.js` Canvas2D + `assets/pack/pack_spin.png`）**；**卡包额度条（每 2 分钟可领取 5 个 · 领取后刷新）**；**开包动画 `packanim.js`（Canvas2D 六镜：捞网→搅动→出卡 2.8s + 0.72s 落定，取代旧 pixelcore iframe，`gacha-stage.html` 仅留废弃占位页）**；**抽卡页 UI 改版（卡池牌匾 / 四角金饰 / 金浮雕框+海蓝竖褶「开启卡包」按钮 / 金框额度条）**；线上 https://aquarium-blind-box.app.workbuddy.host/?sharecode=X6JFOVOWX3 （appId `wbapp_qqDcHXzuQFKgt4rSzOXSWZ`） | 可运行；**24 种鱼**；WebGL2 pixelcore + Canvas2D 降级；**已发布并线上核验通过（2026-12-16 01:40 含六镜动画 + UI 改版）** |
+| `web/` | 可运行主站（抽卡 / 揭示 / 图鉴 / 水族箱 4 视图 `v-pack` `v-reveal` `v-dex` `v-tank`）；**v15 卡面 PNG + 24 种鱼 + 方案 A 爆裂开包动画内嵌（`gacha-stage.html` iframe）**；**抽卡页待机 = 精灵堆叠 3D 旋转卡包（`packstage.js` Canvas2D + `assets/pack/pack_spin.png`）**；**卡包额度条（每 2 分钟可领取 5 个 · 领取后刷新）**；**开包动画 `packanim.js`（Canvas2D 六镜：捞网→搅动→出卡 2.8s + 0.72s 落定，取代旧 pixelcore iframe，`gacha-stage.html` 仅留废弃占位页）**；**抽卡页 UI（青绿/奶白/珊瑚橙：上下锯齿封口软包按钮 / 奶白框牌匾与四角 / 珊瑚橙领取按钮；揭示页放大「收好卡片」、删除「查看卡片」、卡面与动画落定帧重合无二次入场）**；线上 https://aquarium-blind-box.app.workbuddy.host/?sharecode=X6JFOVOWX3 （appId `wbapp_qqDcHXzuQFKgt4rSzOXSWZ`） | 可运行；**24 种鱼**；WebGL2 pixelcore + Canvas2D 降级；**已发布并线上核验通过（2026-12-16 02:20 含软包 v2 + 新配色 + 揭示页优化）** |
 | `ui-tank/` | pixelcore 管线的抽卡单屏（720×1280 内部 / 360×640 unit，46 色板） | 已交接（round 3，88%）；存在未闭合项与字体后未重交接 |
 | `docs/card-faces/` | **卡面设计 v15**（v9 厚框基线 + 四角分层 2px 方格菱形钉（无藤蔓）+ 直线分隔无波浪线/水纹；**24 种鱼 R8/SR8/SSR4/UR4 分 6 页 × 4 张**；内部画布 360×640 像素方格网格，含 `cards.js`、`index.html`、`zpix_b64.js`、`fish/` 48 张） | 当前活跃设计真源；预览 `cards-1x/2x/big1/big4/thumbs/pager/all/textproof` 全部重出并自检通过 |
 | `docs/gacha-anim/` | **拆包抽卡动画演示 · 历史存档**（pixelcore 引擎 360×640；主站开包已改用 `web/packanim.js`）：`index.html`、`main.js`（含 `?embed=1` 内嵌模式）、`fishdata.js`（24 鱼 4 色遮罩，由 `tools/build_gacha_data.py` 生成）、`zpix_b64.js`、`dist/gacha-anim.html`（build-single 单文件，`web/gacha-stage.html` 即其副本） | 2 种开包方案（A 爆裂撕包 / B 星环翻牌）× 4 档稀有度动效强度；**方案 A 已并入主站抽卡流程**；`node tools/shot_gacha.mjs` 验证并通过；`docs/gacha-anim/DECISIONS.md` 记规格 |
@@ -74,7 +74,7 @@
 4. **M3 卡面定稿**（12-15）：`docs/card-faces/` 最终定为 **v15**（v9 厚浮雕层叠外框 + 2px 方格菱形 + 宝石/圆徽 + 翼耳名牌 + 字体 8× 超采样/名称投影/SSR 金背景/牌提亮；四角只留分层 2px 方格菱形主钉 r5 + 副钉 r2（藤蔓线在 v15 去除）；内部波浪线/画窗水纹已删且分隔线为 1px 直线 + 菱形组；鱼种 **24 种** R8/SR8/SSR4/UR4 分 6 页 × 4 张 + 分页条/页码点；v10–v12 HUD 线框边框、v13 HUD 几何角饰均被否）；预览合成已脚本化并带自动自检（`shot_cards.mjs` 断言 total/pages/fit/missing/交互 + `build_cards_preview.py` 6 张合成图）。
 5. **M3.5 抽卡动画试验**（12-15）：`docs/gacha-anim/` 用 pixelcore 引擎做拆包抽卡动画 **2 种方案**（A 爆裂撕包 / B 星环翻牌），R/SR/SSR/UR 四档动效强度；`tools/shot_gacha.mjs` 自动验证 + 对照表 + GIF；build-single 产出单文件 HTML。方案 A 曾并入主站（`?embed=1` iframe）；**2026-12-16 第二轮按《抽卡动画序列 · 捞网→搅动→出卡》示意图重做为 Canvas2D 六镜 `web/packanim.js`（2.8s + 0.72s 落定），旧 iframe 退役**；同时完成抽卡页 UI 改版与「开启卡包」按钮重做（`LEARNINGS.md` §2.10）。
 6. **M4 主站换装 + 线上同步**（12-15 完成第一版；12-16 追加待机动画重做 + 额度机制）：主站 `web/` 接入 v15 卡面 PNG（大卡 + 图鉴缩略卡）、24 种鱼、方案 A 爆裂开包动画，并**重新发布到公开链接**（同一链接覆盖）。下一步三屏统一（**内部画布 360×640 像素方格网格**，一格 = 1 美术像素）仍待做：抽卡/图鉴/水族箱逐步从 `web/` 原型样式迁到 v15 卡面语言（`ui-tank/` 为历史产物）。
-7. **M5 内容扩容**：卡面 24 种 = 主站 24 种 → MVP 60–100 种（源数据 755 条）；每次发布前核对线上版本（`audit-online` + `verify-online`）。**12-16 已上线**：抽卡待机改为精灵堆叠 3D 旋转卡包（`gen_pack_spin.py` + Canvas2D `packstage.js`）；卡包额度每 2 分钟可领 5 个（领取后 2:00 冷却、到期自动回满、零卡包引导）。
+7. **M5 内容扩容**：卡面 24 种 = 主站 24 种 → MVP 60–100 种（源数据 755 条）；每次发布前核对线上版本（`audit-online` + `verify-online`）。**12-16 已上线**：抽卡待机改为精灵堆叠 3D 旋转卡包（`gen_pack_spin.py` + Canvas2D `packstage.js`）；卡包额度每 2 分钟可领 5 个（领取后 2:00 冷却、到期自动回满、零卡包引导）。**12-16 第三轮**：卡包 v2 枕形鼓包软包（17 层 + 上下锯齿封口）、青绿/奶白/珊瑚橙 UI、揭示页无二次浮出（`LEARNINGS.md` §2.11）。
 
 ## 6. Git 基线记录
 
@@ -94,3 +94,6 @@
   - 发布与复测：2026-12-16 00:40 `workbuddy_sites_deploy` → `verified:true`（链接不变）；`audit-online.mjs` `ok:true`；`verify-online.mjs` `ok:true`（62s，fails `[]`：舞台帧 19→1/clock 8.45→9.25、领取 3→8、冷却 02:00→01:59、模拟到期自动回满+toast、抽中 SR 巧克力娃娃、揭晓 packN 7、图鉴 owned 5/hudPack 8、桌面含额度条、零卡包老存档 → 领取 0→5 → 抽中 SR 丽丽鱼 揭晓 rect `[30,98,300,412]` packN 4）。
 - **六镜开包动画 + 抽卡页 UI 改版提交：`250c533`** feat(web): six-shot net-stir-card gacha animation (Canvas2D) + gacha page UI redesign（`web/packanim.js` 六镜 3.54s、`web/gacha-stage.html` 废弃占位、`web/index.html|ui.css|ui.js` 牌匾/角饰/新开启按钮/金框额度条、`tools/shot_packanim.mjs` + `build_packseq_preview.py`、`tools/audit-online.mjs|verify-online.mjs` 重写、`shots/packseq-*` / `ui-pack-*` / `online-*` 截图、`.learnings/` + 日志）。
   - 发布与复测：2026-12-16 01:40 `workbuddy_sites_deploy`（带占位页二次发布）→ `verified:true`（链接不变）；`audit-online.mjs` `ok:true`；`verify-online.mjs` 线上 `ok:true`（37s，fails `[]`：按钮 480×138/3 层金框/5 金珠/28×36 徽/26px、牌匾/4 角饰、六镜相位表全对、总时长 3.54s、`seek(2.92)` `.ga-badge.on`「获得新鱼」、抽中 SR 三间鼠 → 揭晓 `chromobotia-macracanthus.png`、桌面 1366×768 正常、零卡包场景 → 领取 5 包 → 抽中月光鱼 揭晓 5→4）。
+
+- **枕形软包 v2 + 新配色 + 揭示页收尾提交：`298eecc`** feat(web): pillow-pouch v2 pack, teal/cream/coral gacha UI, reveal polish（`tools/gen_pack_spin.py` 重写 v2 + `web/assets/pack/pack_spin.png|json`、`web/packanim.js|packstage.js` 新配色、`web/index.html|ui.js|ui.css` 新按钮结构/新配色/删 btnPeek/放大 `#btnNext`/关闭揭示卡 `cardIn`/背景统一、`tools/audit-online.mjs|verify-online.mjs` 更新、`shots/pack-spin-*`/`packseq-*`/`ui-pack-*`/`online-*` 重出、`.learnings/` 与日志）。
+  - 发布与复测：2026-12-16 02:15 `workbuddy_sites_deploy` → `verified:true`（链接不变）；`audit-online.mjs` `ok:true`；`verify-online.mjs` 线上 `ok:true`（fails `[]`，errs `[]`：按钮 480×138 / 2 锯齿封口高 24 / 3 层 / 徽 34×46 / 深青字 `rgb(11, 59, 61)` / 奶白面板 `rgb(255, 249, 232)` / 命中 packBtn；领取按钮珊瑚橙 `rgb(252, 127, 96)`；六镜相位表全对；揭晓卡 rect `[60,156,600,824]`、`animName:none`、仅 1 按钮、`#btnNext` `[150,1001,420,90]` 24px 奶白字青绿底在屏内；桌面 1366×768 揭晓 `[503,94,360,494]` `animName:none` `btnIn:true`；零卡包场景揭晓 `[30,78,300,412]` `animName:none` `btnIn:true`、packN 4）。

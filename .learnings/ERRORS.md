@@ -85,6 +85,7 @@
 | P8 | 反复翻车的路线（勿重走） | 代码手绘整场景（石头像水晶、砂路像石头）；分材质竖向切带（材质一错整幅迷彩）；剪影多边形简化 + 内部三阶（通道错 + 近景全黑）；在已有底图上叠程序化草叶（竖排点阵噪点）；给像素画用 CSS/代码渐变。 |
 | P10 | 精灵堆叠（sprite stacking）旋转视图出现破洞 / 背面遮挡颠倒 / 太慢 | ① **必须全局 z-buffer**：逐片按 z 顺序直接覆盖，转到背面（θ≈180°）时前后片遮挡关系颠倒 → 每片算 `depth=Zr·cosφ−Y·sinφ`，与 zbuf 比较后写；② numpy 向量化：每片取非透明像素 → 旋转/投影 `rint` → `np.argsort(depth)` 后按序 fancy-index 写入（同像素后写者=更近者胜），24 帧 × 15 片 < 2s；③ 前向映射只会压缩不会拉伸（|cosθ|≤1、cosφ≤1，相邻切片 x 偏移 sinθ≤1），所以基本无洞，残余孤立空点用「≥3 个 4 邻域不透明 → 填众数色」补一次（实测 24 帧约 100 点）；④ 输出帧 240×240（1 帧像素=1 画布像素），不要先大图再缩放。 |
 | P12 | 用 Python 脚本改 JS 工具里的正则，结果写入文件变成 `/pop://s*2//.56/` 语法错误 | Python 普通字符串里反斜杠转义（如 `\s`）会被吞掉并发出 SyntaxWarning，写回 JS 后正则被破坏。修：改 JS 正则用 Edit 工具直接写，或 Python 用原始字符串并核对反斜杠数量；改完必跑 `node --check`。 |
+| P13 | 精灵堆叠 `TMAX` 调大后 `IndexError: index 15 out of bounds`；星芒/水尘循环里引用未定义的 `i` | ① `TMAX=8` 时厚度层数必须同步 `ZN=2*TMAX+1=17, ZC=TMAX=8`（旧值 15/7 会越界）；② `for (const [dx,dy,r,ph] of SPARKS)` 没有索引，要按索引取交替色就改成 `for (let si=0; si<SPARKS.length; si++) { const [dx,dy,r,ph]=SPARKS[si]; ... }`；改完 `node --check` + 本地截图复核。 |
 | P9 | 旧资源 404 / 叠层噪点 | `web/assets/bg8` 8 层资源与加载代码已失效（4 个 404）→ 连同 `drawWeeds`、`drawFallbackBg` 的 `createLinearGradient` 一并清理（平涂替代）。 |
 
 ---
@@ -116,6 +117,9 @@
 | W21 | 弹出卡面的放射光只剩卡边几段零散短金线，不像放射光 | 射线按圆心半径 176..250 画，而卡面矩形 300×412 的半对角 = √(150²+206²)=255 → 射线全部落在卡面矩形内被遮住，仅在水平方向露出小段。修：按每条射线的方向求其与卡面矩形的出口距离 `tEdge = min(hx/|cosθ|, hy/|sinθ|)`，从 `tEdge+5` 起再向外延伸 22/32px → 金束贴着四边向外射出。 |
 | W22 | 用 `git rm` 删除 web/ 里的大文件后重新发布，线上旧文件仍返回 200（4.27MB 旧 iframe 还能访问） | **发布工具只覆盖同名文件、不删除服务器上已存在的旧文件**。对策：把待删资源替换成 <1KB 的废弃占位页（`web/gacha-stage.html` 提示 + `location.replace('./')`）再发布，覆盖掉旧内容；审计脚本改为断言该路径内容长度 <1000 而非 404。新增大资源前先想清楚以后怎么下线。 |
 | W23 | 点击「开启卡包」后直接 seek 到结尾帧，动画停在原地不 resolve、无法进揭晓页 | `window.__packAnim.seek(t)` 只冻结并渲染一帧；`finish()` 由 `frame()` 里 `t >= TOTAL` 或 `skip()`/点击触发，frozen 时时钟不走 → 验证脚本在 `seek(2.92)` 截图后必须再调 `skip()`（或 `resume()` 等它播完）才会 resolve。 |
+| W24 | 抽卡六镜动画结束后，揭晓页的卡片又「浮出」一次（像重复弹出） | `.card` 基础样式自带 `animation: cardIn 0.4s steps(6)`（translateY(30u)+scale(.85)→1），六镜动画落定后 `renderCard()` 重新插入 `.card.card-v15` 又触发一次；同时旧揭示页居中布局使卡面中心 y≈668 与动画落定帧中心 y=568 偏差约 100px → 体感两次弹出。修：`#cardSlot .card.card-v15 { animation: none; }`（图鉴浮卡 `.card.card-float` 的 `cardPop` 不受影响），`#v-reveal` 改 `justify-content:flex-start; padding-top:156px; gap:21px` 让揭示卡面与动画落定帧 `(60,156,600,824)` 重合；核验脚本断言 rect + `animationName==='none'`。 |
+| W25 | 本地预演 `verify-online.mjs` 首屏唯一失败：`hit:'loading'`（线上此前偶发也会中） | `boot()` 在 `ldDone()` 的 `setTimeout` 之前就置 `window.__ready=true`，而 `#loading.done`（带 pointer-events:none）要等至少 450ms 才加；验证脚本在 `__ready` 后立刻 `elementFromPoint` 会命中还在淡出的遮罩。修：`waitForFunction(__ready)` 后再等 `#loading.done`（`!l || l.classList.contains('done')`）+ `sleep(120)`；测试「按钮可点」前先确认遮罩已收起。 |
+| W26 | 揭示页新按钮的珊瑚底线/竖褶不显示，或变成 9px 小方块平铺 | `#btnNext` 同时是 `.btn`，继承了 `.btn { background-size: 9px 9px }`（原用于点阵噪点）→ 多背景层全部按 9×9px 平铺，`calc(100% - 20px)` 在 9px 瓦片里变负数，珊瑚线消失。修：`#btnNext` 加 `background-size: auto;`。教训：用 ID 覆盖 `.btn` 的多背景时，把 `background-size/position/repeat` 一并重置。 |
 
 ---
 

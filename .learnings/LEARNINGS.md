@@ -106,6 +106,8 @@
 
 ### 2.8 抽卡舞台待机：精灵堆叠 3D 旋转卡包（2026-12-16）
 
+> 【已被 v2 取代】本节 15 层金框方盒卡包在 2026-12-16 第三轮被「枕形鼓包软包 v2（17 层 + 上下锯齿封口 + 青绿/奶白/珊瑚橙）」替换，见 §2.11；切片堆叠 / z-buffer / 补洞方法仍有效。
+
 - **需求**：抽卡页卡包舞台的待机动画改为「自主旋转的 3D 效果卡包」；用**精灵堆叠**绘制多张像素画视图并堆叠，组合成旋转像素动画。
 - **模型（精灵堆叠切片）**：卡包 = 15 层沿厚度（z）叠放的像素切片精灵，切片 104×148（卡面矩形 104×136 居中，上留 6px 给金珠）：
   - `z=0` 背封面、`z=14` 正封面：用与 `docs/gacha-anim/main.js` `drawPack` 同一套图元与配色（GOLD/SEA 同一色板）在 1px 分辨率重绘——金框 4 层（deep→mid→hi2→海蓝底）、竖褶条纹（SEA 混色不透明）、内金环、顶部烫金封边 + 5 颗金珠、中央徽章（金环 + 深海圆盘 + 金鱼）、四角星芒、底部金标 3 菱形钉。背封面底/内面更深（SEA[1]/SEA[0]）以便区分正反。
@@ -129,6 +131,8 @@
 
 ### 2.10 抽卡开包动画「捞网 → 搅动 → 出卡」六镜 + 抽卡页 UI 改版（2026-12-16 第二轮）
 
+> 【UI 部分已被替换】本节的金框+海蓝配色（牌匾/角饰/开启按钮 5 金珠/额度条）在第三轮整体换为青绿/奶白/珊瑚橙，见 §2.11；六镜动画结构、时间轴、`__packAnim` 接口仍有效（仅配色色板更新）。
+
 - **需求**：参考《抽卡动画序列 · 捞网 → 搅动 → 出卡》示意图（6 帧关键帧 · 总时长 2.8s · 残像/涟漪/气泡/光核/星芒/数据条）制作抽卡像素动画；优化抽卡界面 UI；**重点重做「开启卡包」按钮**——用户明确指出「当前的按钮和示意图中的按钮都与整体 UI 设计完全不契合」→ 只借鉴示意图的**序列结构与信息架构**（牌匾、舞台框、底部操作区），按钮与界面全部改用本作 v15 卡面 / 卡包的视觉语言（金浮雕框 + 海蓝竖褶 + 菱形钉/金珠），不照搬示意图的细青绿线框 HUD 按钮、也不保留旧米黄扁平按钮。
 - **动画实现（`web/packanim.js`，Canvas2D，替代原 pixelcore iframe 方案 A）**：
   - 画布 720×1280（= 360×640 美术像素 ×2，`R()` 统一把美术坐标 ×2 落盘，`imageSmoothingEnabled=false`）；底图：深海四阶色带 + 呼吸背光椭圆 + 3 条缓动光柱 + 22 粒上浮微粒 + 上下暗角。
@@ -147,6 +151,26 @@
   - 文案：`#hint`「轻点按钮 · 捞网出卡」；`refreshHud` 的 `packBtnSub` 改「消耗 1 个 · 剩余 N 个」。
 - **预览工具**：`node tools/shot_packanim.mjs`（自起临时静态服；截界面三态 `ui-pack-{ready,cooling,zero}.png`、`seqDemo('pterophyllum-scalare')`（SSR 神仙鱼）逐帧 `__packAnim.seek` 抓 `packseq-k0..5.png`（0.18/0.72/1.32/1.88/2.40/2.92s）、`packseq-pop.png`（含「获得新鱼」整页）、48 帧 GIF 帧 → `tools/build_packseq_preview.py` 合成 `packseq-sheet.png`（916×1074 3×2）与 `packseq.gif`（240×427 48 帧 70ms）；stdout `[]`）。
 - **核验**：`verify-online.mjs` 重写（本地预演 23s / 线上 37s）：§1 资源（packstage/packanim/pack_spin/data zh 表）、§2 首屏（牌匾文字/钉/6 数据条、4 角饰、按钮结构 3 层金框 + 5 珠 + 28×36 徽 + 26px 字号 + 480×138 + 命中 + 文案、额度初始、舞台帧推进）、§2.5 额度（不变）、§3 **六镜动画**（`__packAnim.state()` 阶段/总时长 3.54、`seek` 相位表 idle/appear/dip/stir/peak/pop/hold、画布 720×1280 且绘制像素 >10 万、`seek(2.92)` 时 `.ga-badge.on` 文案「获得新鱼」、`skip()` → 揭晓页、揭示卡面与动画鱼/稀有度/中文名一致）、§4-5 图鉴/水族箱、§6 桌面 1366×768（含牌匾/额度/按钮可见 + 动画 seek→揭晓）、§7 零卡包老存档（引导→领取→动画→揭晓 5→4）；`audit-online.mjs` 同步（packanim.js 标记、占位页 <1KB、删 gacha 协议检查）。
+
+### 2.11 第三轮：枕形软包卡包 v2 + 青绿/奶白/珊瑚橙新配色 + 揭示页收尾（2026-12-16）
+
+- **用户要求**：① 删除「查看卡片」按钮、适当放大「收好卡片」；② 抽卡后卡片会重复浮出一次，优化该段动画；③ 不复用旧卡包样式与动画，重做为「中间鼓起、鼓鼓囊囊、顶部底部为锯齿状封口的卡包」；④ 重新设计卡包与抽卡按钮配色——「金色边框+蓝色的搭配太丑」。
+- **卡包 v2（`tools/gen_pack_spin.py` 重写；`web/assets/pack/pack_spin.png|json` 72,488 bytes）**：
+  - 造型：枕形鼓包软包。切片 104×148、中心 (52,74)；主体行 19..129，腰宽 `hw_body(y)=44+6·sin(t·π)`（中段鼓起、上下收腰），封口半宽 44；上下各 8px 周期三角锯齿封口：`tri(x)=|((x-2) mod 8)-4|`，`y_top(x)=2+(4-tri)`、`y_bot(x)=142+tri`；厚度 `thick(x,y)=round(TMAX·sqrt(1-u²)·sqrt(1-v²))`（TMAX=8 → `ZN=17, ZC=8`，封口厚 1）。
+  - 配色：**TEAL 青绿/海玻璃**主体（deep (7,38,42) / dark (13,66,68) / lo (20,102,98) / mid (33,142,130) / hi (54,176,158) / light (108,220,192) / pale (184,246,226)）、**CREAM 奶白**封口（lo (190,169,124) / mid (216,199,156) / hi (240,227,196) / light (250,241,216) / white (255,249,232)）、**CORAL 珊瑚橙**点缀/鱼徽/菱钉（lo (206,74,52) / mid (228,90,64) / hi (252,127,96) / light (255,178,154)）、深青描边；彻底弃用金 `#f3bd22/#fbdc4a/#452a08` + 海蓝 `#11506d/#1a6f8b`。
+  - 受光：`sv=sqrt(1-v²)`、`sc=sqrt(1-u²)·sv`，`br=0.46·sc+0.44·(-u)-0.26·v²+0.06`（左上来光），反光带 `sc>0.55 && |0.62u-0.52v+0.30|<0.085 → br+=0.22`；阈值 >0.50 light / >0.26 hi / >-0.02 mid / >-0.30 lo / else dark；横向压痕 y∈(25,120)→lo、y∈(26,121)→hi；封口奶白竖条纹 `x%4`。
+  - 图案 `paint_details`：中央圆徽（奶白环 24/23/21/19 → 19 奶白 + 深青盘 + 内盘高光弧 + 珊瑚橙小鱼：尾鳍/背鳍/腹鳍/椭圆身/鳃线/嘴/2×2 深青眼+高光）、4 颗奶白星芒、4 颗珊瑚小点、底部奶白小标行（x37..67 / y113..122）+ 3 颗珊瑚菱、顶部封口珊瑚菱 (52,11)、底部封口青绿菱 (52,137)。
+  - 切片：外表面 `z=ZC±t` 用 artF/artB；非主体层填 CREAM mid；内部 `|z-ZC|` 0→hi / 1→mid / ≤3→lo / else dark；z-buffer 正交投影（偏航 15° 步进 24 帧、俯仰 13°、补洞 350 点）；输出 6×4 图集 1440×960（`style: pillow-pouch-v2`、`palette: teal-cream-coral`、`thickness: 17`）。
+  - 舞台 `packstage.js`：只改配色——星芒 `si % 2 === 0 ? '#fff9e8' : '#ffd0bc'`（带索引 `si` 循环）、水尘 `'#d6f5ea'`；FRAMES=24/FPS=8/上下浮动/三层背光不变。
+- **全新配色方案（抽卡页 + 开启按钮 + 动画 + 揭示页）**：色板 青绿 `#072a2e/#0d4244/#146662/#1d7a78/#36b09e/#8fe8d2`、奶白 `#bea97c/#d8c79c/#f0e3c4/#fff9e8`、珊瑚橙 `#ce4a34/#e45a40/#fc7f60/#ffb29a`。
+  - **「开启卡包」按钮（仍 480×138，`index.html` 新结构：`pb-zig-top/bot` + 3 层框 + `pb-field` + `pb-ico`/`pb-txt`/`pb-sub`；删 `pb-beads` 5 金珠）**：上下各一条 24px 高奶白锯齿封口（宽 432、周期 12px 三角齿，clip-path polygon 由脚本生成；`left/right:24px` 比主体窄，两侧露出青绿圆肩；`<i>` 做折痕线），枕形主体 top/bottom 10px：`pb-deep` #072a2e / `pb-mid` #0d4244 + 内 #36b09e / `pb-hi` #36b09e + 顶 #8fe8d2 底 #1d7a78 / `pb-field` top/bottom 20px、left/right 10px：奶白竖褶 `repeating-linear-gradient(90deg,#fff9e8 0 10px,#f0e3c4 10px 20px)` + 内 2px #bea97c + 1px #0d4244；`pb-txt` 28px 深青 #0b3b3d（薄荷投影 #9fe3cf）；`pb-sub` #1f6f68；`pb-ico` 34×46 迷你软包（奶白锯齿外沿 clip-path + 青绿枕形渐变身 + 珊瑚菱徽 11px）。
+  - 卡池牌匾：深青底 #0a383b + 奶白 2px 框 + 内暗米环 + 珊瑚菱钉 + 数据条 青绿/奶白/珊瑚；四角 `.stc`：奶白 L 线 + 珊瑚菱钉；额度条：480 宽 #082e32 底 + 奶白框 + 内环，pips `.on` #36b09e + 奶白框，进度条 #4cc4ae；领取按钮改**珊瑚橙**小浮雕牌 `#fc7f60`（顶 #ffb29a / 底 #ce4a34 / 外 #2a0d07 环；冷却态 #0f3a3d + #1d4b4d 边）。
+  - 背景统一：`#v-pack` 底 #041a1d + `padding-bottom: 12px`（提示不再贴底）、`#stage` radial `#0d4a4c→#072f33→#041a1d`、`#v-reveal`/`#gachaFx` 同为 #072a2e + 12px 点阵（切换零背景跳变）、`packanim.js` 背景四阶 `['#062326','#072a2e','#083034','#0a383b']` + 光柱 `#8fe8d2` + 暗角 `#031416`、`.ga-badge` 奶白字 + 深青描边。
+- **揭示页收尾**：
+  - 删除「查看卡片」：`index.html` 删 `#btnPeek`、`ui.js` 删 `$('btnPeek').onclick`、CSS 无残留（`openSheet` 仍保留给 `openFishCard` 兜底）。
+  - `#btnNext` 放大为 **420×90**（`calc(--u*30)`）、24px/字距 8px、奶白字 `#fff9e8`、青绿竖褶 `#228a84/#1a6f6d` + 薄荷顶光 #4cc4ae + 深青底边 #0d4244 + **珊瑚底线**（背景层 `linear-gradient(180deg, transparent calc(100% - 20px), #fc7f60 calc(100% - 20px) calc(100% - 16px), transparent calc(100% - 16px))`）+ 4px #072a2e 边框 + 12px 阶梯切角，水平居中 x=150..570、y=1001..1091。
+  - **卡片重复浮出根因**：`.card` 基础样式带 `animation: cardIn 0.4s steps(6)`（translateY(30u) scale(.85)→1），六镜动画落定后 `renderCard()` 重新插入 `.card.card-v15` 会再播一次入场；且旧揭示页居中布局卡面中心 y≈668 与动画落定帧中心 568 差约 100px。修：`#cardSlot .card.card-v15 { animation: none; }`（不影响图鉴浮卡 `.card.card-float` 的 `cardPop`），`#v-reveal` 改 `justify-content:flex-start; padding-top:156px; gap:21px` → 揭示卡面正好落在动画落定帧 **`(60,156,600,824)`**，切换零跳动、零二次浮出。
+- **核验**：`audit-online.mjs` 改查 `pb-zig-top/bot`、`pb-ico`、无 `pb-beads`、无 `btnPeek`、新色板（含 `#1d7a78 #f0e3c4 #fc7f60 #072a2e #36b09e`，且无 `#f3bd22 #fbdc4a #452a08 #11506d #1a6f8b`）、`#cardSlot .card.card-v15 { animation: none; }`；`verify-online.mjs` §2 按钮 = 2 锯齿封口(高 24) + 3 层 + 徽 34×46 + 深青字 `rgb(11, 59, 61)` / 奶白面板 `rgb(255, 249, 232)`、领取按钮珊瑚橙 `rgb(252, 127, 96)`；§3 揭示页断言 rect `[60,156,600,824]`、`animationName:none`、`transform:none`、仅 1 按钮无 btnPeek、`#btnNext` `[150,1001,420,90]` 24px 奶白字青绿底且在屏内；§6/§7 加 `animName==='none'` 与 `btnIn`；首屏 evaluate 前等 `#loading.done` + 120ms（ERRORS W25）。**本地预演与线上均 `ok:true`、fails `[]`**；线上 `reveal.rect [60,156,600,824]`、桌面 `[503,94,360,494]`、零卡包 `[30,78,300,412]`、`btnIn:true`。
 
 ---
 

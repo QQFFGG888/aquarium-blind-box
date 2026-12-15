@@ -154,6 +154,8 @@
 
 ### 2.11 第三轮：枕形软包卡包 v2 + 青绿/奶白/珊瑚橙新配色 + 揭示页收尾（2026-12-16）
 
+> 【配色已被替换】本节的青绿主题在第四轮改为深海蓝（§2.12）；软包造型、切片堆叠与揭示页收尾结构仍有效。
+
 - **用户要求**：① 删除「查看卡片」按钮、适当放大「收好卡片」；② 抽卡后卡片会重复浮出一次，优化该段动画；③ 不复用旧卡包样式与动画，重做为「中间鼓起、鼓鼓囊囊、顶部底部为锯齿状封口的卡包」；④ 重新设计卡包与抽卡按钮配色——「金色边框+蓝色的搭配太丑」。
 - **卡包 v2（`tools/gen_pack_spin.py` 重写；`web/assets/pack/pack_spin.png|json` 72,488 bytes）**：
   - 造型：枕形鼓包软包。切片 104×148、中心 (52,74)；主体行 19..129，腰宽 `hw_body(y)=44+6·sin(t·π)`（中段鼓起、上下收腰），封口半宽 44；上下各 8px 周期三角锯齿封口：`tri(x)=|((x-2) mod 8)-4|`，`y_top(x)=2+(4-tri)`、`y_bot(x)=142+tri`；厚度 `thick(x,y)=round(TMAX·sqrt(1-u²)·sqrt(1-v²))`（TMAX=8 → `ZN=17, ZC=8`，封口厚 1）。
@@ -171,6 +173,25 @@
   - `#btnNext` 放大为 **420×90**（`calc(--u*30)`）、24px/字距 8px、奶白字 `#fff9e8`、青绿竖褶 `#228a84/#1a6f6d` + 薄荷顶光 #4cc4ae + 深青底边 #0d4244 + **珊瑚底线**（背景层 `linear-gradient(180deg, transparent calc(100% - 20px), #fc7f60 calc(100% - 20px) calc(100% - 16px), transparent calc(100% - 16px))`）+ 4px #072a2e 边框 + 12px 阶梯切角，水平居中 x=150..570、y=1001..1091。
   - **卡片重复浮出根因**：`.card` 基础样式带 `animation: cardIn 0.4s steps(6)`（translateY(30u) scale(.85)→1），六镜动画落定后 `renderCard()` 重新插入 `.card.card-v15` 会再播一次入场；且旧揭示页居中布局卡面中心 y≈668 与动画落定帧中心 568 差约 100px。修：`#cardSlot .card.card-v15 { animation: none; }`（不影响图鉴浮卡 `.card.card-float` 的 `cardPop`），`#v-reveal` 改 `justify-content:flex-start; padding-top:156px; gap:21px` → 揭示卡面正好落在动画落定帧 **`(60,156,600,824)`**，切换零跳动、零二次浮出。
 - **核验**：`audit-online.mjs` 改查 `pb-zig-top/bot`、`pb-ico`、无 `pb-beads`、无 `btnPeek`、新色板（含 `#1d7a78 #f0e3c4 #fc7f60 #072a2e #36b09e`，且无 `#f3bd22 #fbdc4a #452a08 #11506d #1a6f8b`）、`#cardSlot .card.card-v15 { animation: none; }`；`verify-online.mjs` §2 按钮 = 2 锯齿封口(高 24) + 3 层 + 徽 34×46 + 深青字 `rgb(11, 59, 61)` / 奶白面板 `rgb(255, 249, 232)`、领取按钮珊瑚橙 `rgb(252, 127, 96)`；§3 揭示页断言 rect `[60,156,600,824]`、`animationName:none`、`transform:none`、仅 1 按钮无 btnPeek、`#btnNext` `[150,1001,420,90]` 24px 奶白字青绿底且在屏内；§6/§7 加 `animName==='none'` 与 `btnIn`；首屏 evaluate 前等 `#loading.done` + 120ms（ERRORS W25）。**本地预演与线上均 `ok:true`、fails `[]`**；线上 `reveal.rect [60,156,600,824]`、桌面 `[503,94,360,494]`、零卡包 `[30,78,300,412]`、`btnIn:true`。
+
+### 2.12 第四轮：深海蓝主题（去绿）+ 图鉴 4 列裸卡 + 揭示页背景动效延续 + 动画不遮 UI（2026-12-16）
+
+- **用户要求**：① 修改主题色（当前偏绿）；② 图鉴每行 4 张卡片，不在缩略图下方垫色块，卡牌直接留间距相邻排列；③ 抽卡完成后继续播放背景动效，点「收好卡片」或切换到其它界面才停止，不要突然消失；④ 抽卡动画播放时游戏 UI 不能消失、不被遮挡。
+- **主题色（青绿 → 深海蓝）**：
+  - 卡包图集 `tools/gen_pack_spin.py`：`TEAL` → `SEA`：deep (8,22,44) / dark (13,42,78) / lo (21,66,112) / mid (36,102,154) / hi (62,144,196) / light (120,196,232) / pale (188,228,248) / white (236,248,255)；CREAM/CORAL 不变；`palette: ocean-cream-coral`；重生成 `pack_spin.png`（72,200 bytes）。
+  - `web/packanim.js`：C 色板 sea0..sea5 → `#082236 / #0d2c4d / #164a78 / #1e5f94 / #4aa0d2 / #a8dcf5`，背景四阶 `['#051c30','#082236','#0a2a44','#0c324f']`、光柱 `#a8dcf5`、暗角 `#03101f`、bubble `#d6ecfa`；`web/packstage.js` 水尘 `#d6ecfa`（星芒奶白/珊瑚不变）。
+  - `web/ui.css`：新主题 33 个色值逐一映射（`#041a1d→#04162a`、`#072a2e→#082236`、`#0d4244→#0d2c4d`、`#146662→#164a78`、`#1d7a78→#1e5f94`、`#36b09e→#4aa0d2`、`#8fe8d2→#a8dcf5`、`#4cc4ae→#6ec0e8` 等，含 `rgba(143,232,210)`→`rgba(168,220,245)`）；顶部旧绿残留（`.mark` → `#1e5f94/#7fb9df`、`#f6c98c→#ffb29a`、`#87a18f→#8fb6d4`、`#nav` 激活下划线 → `#4aa0d2`）；图鉴文字 `#dceefb/#8fbcd8`。
+  - 同步 `docs/topbar-redesign/index.html|DESIGN.md` 色板与 `shots/topbar-design-*.png`（语境底图重新裁自换色后的线上截图）。
+- **图鉴 4 列裸卡**：`#dex { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 22px 24px; padding: 18px 36px 28px; }`；`.dx { padding:0; background:none; border:0; box-shadow:none; background-image:none; gap:3px }`，hover 只 `translateY(-2px)` 不 `brightness`；`.th15` 136×184 不变；`.nm/.lt` max-width 136px；24 张 = 6 行可滚动；彻底去掉旧蓝色卡座方块（#143a5c / #0c1c33）。
+- **揭示页背景动效延续（ambient 待机）**：
+  - `packanim.js` 的 `render(tt)`：`live = tt`，动画时间轴 `tt` 夹在 `[0,TOTAL]`，但 `drawBackdrop(live)`、`drawRays(live,…)`、`drawSparkles(live,…)`、`drawConfetti(live)` 使用实时时间 → 落定后光柱/微粒/背光呼吸 + 卡面放射光缓慢旋转 + 星芒闪烁继续；卡面缩放仍用 clamped tt=1。
+  - 状态机：`frame()` 到 t≥TOTAL → `enterAmbient()`（移除 pointerdown、`wrap.classList.add('ambient')`、隐藏 badge、**resolve promise 但循环继续**）；ambient 每 33ms 重绘（约 30fps 省电），`t = Math.max(TOTAL, (now-start)/1000)`；`skip()` 直接 `t=TOTAL; render(TOTAL); enterAmbient()` 继续待机；新增 `stop()` 彻底停止并 resolve；`state()` 增 `ambient/stopped`；返回 `{promise, skip, stop}`；`window.__packAnim.stop()` 可用。
+  - `ui.js`：新增 `gachaSeq` / `openToken` / `stopGachaFx()`；`playGachaAnim` 不再 finally 清理；`openPack` 在 `showView('reveal')` 前给 `#v-reveal` 加 `.fx-bg`（背景透明露出画布）；`showView(v)` 对 `v !== 'reveal'`：作废 opening token、清 busy、`stopGachaFx()`；点「收好卡片」→ `showView('pack')` 自动停止；动画中途点导航切走 → token 作废、openPack 返回后不抢回揭示页。
+  - CSS：`#v-reveal.fx-bg { background-color: transparent; background-image:none }`、`#v-reveal.fx-bg::before { display:none }`；`#gachaFx.ambient { pointer-events:none }`、`#gachaFx.ambient .ga-badge { display:none }`。
+  - 两个坑：① `render()` 末尾原会 `badge.classList.toggle('on', tt >= T.pop - 0.02)`，ambient 时 tt 被夹在 TOTAL → 每帧又把 badge 加回 on；改为 `&& live < TOTAL && !ambient`；② rAF `now` 可能略早于 skip 调用的 `performance.now()` → 首帧 t<TOTAL 又闪一下 badge；ambient t 用 `Math.max(TOTAL, …)` 钳制（ERRORS W28）。
+- **动画不遮挡游戏 UI**：`#gachaFx` 改为 `left/right:0; top:122px; bottom:0; z-index:45; overflow:hidden`（只覆盖主内容区，顶栏/导航 z5 不重叠、可见可点）；`.gacha-canvas { position:absolute; left:0; top:-122px; width:720px; height:1280px }` 保持画布 720×1280 坐标；`.ga-badge` 由 top:70/font40 移到 wrap 内 `top:2px`（global 124..156，卡面上沿之上；font-size:32px）；`#v-reveal` 改 `top:122px; padding-top:34px; z-index:46`（卡面仍在 global 156，rect `[60,156,600,824]` 与动画落定帧重合；不拦截顶栏/导航点击）（ERRORS W27/W29）。
+- **核验**：`verify-online.mjs` 新增/更新：duringAnim（fxTop=122、fxW=720、画布 720×1280、topBottom=65/navBottom=122、elementFromPoint 命中 nav `tank`）；揭示页 `fxOn && fxAmbient && fxBg && pointerEvents:none && badgeOn:false`；ambient hash 两次取样 h 不同且 t 递增（背景动效持续）；点「收好卡片」后 `afterCollect` 校验 fx 清理 + stopped；图鉴 `cols===4` + `.dx` 背景 rgba(0,0,0,0)/border 0/padding 0；零卡包场景 `switchStop`（揭晓页直接切导航 → fx 清理 + stopped）；按钮配色断言改 `rgb(10,49,86)` / `rgb(30,95,148)`；`audit-online.mjs` 新增 `fx`/`dex4`/ambient 标记与新海蓝 palette、禁止旧金/海蓝/青绿。本地预演与线上均 `ok:true`、fails `[]`、errs `[]`。
+  - 线上实测：uiDuringAnim fxTop 122 / navHit tank；ambient t 3.933→4.633、h 变化；afterCollect stopped true；reveal rect `[60,156,600,824]` badgeOn false；dex cols 4 / 透明 / owned 5；桌面 1366×768 揭晓 rect `[503,94,360,494]`；零卡包 reveal packN 4、switchStop stopped true。
 
 ---
 

@@ -9,14 +9,14 @@
 
 | 项 | 现状 | 建议动作 |
 |---|---|---|
-| `ui-tank/` 未闭合指标 | round 多轮后 `flat 65% vs 22%`（水体静区偏大）仍差；字体修复后只跑了 round 4（新计时 min 1/45），**未重拍状态总表、未重新 `--handover`** | 若继续该路线：重跑一轮 round → 更新 `ui_states.png` 等 → `--handover`；若按 M4 用卡面 v14 语言重写，则冻结为历史验证产物（保留 DECISIONS/LOG 可追溯）。 |
+| `ui-tank/` 未闭合指标 | round 多轮后 `flat 65% vs 22%`（水体静区偏大）仍差；字体修复后只跑了 round 4（新计时 min 1/45），**未重拍状态总表、未重新 `--handover`** | 若继续该路线：重跑一轮 round → 更新 `ui_states.png` 等 → `--handover`；若按 M4 用卡面 v15 语言重写，则冻结为历史验证产物（保留 DECISIONS/LOG 可追溯）。 |
 | 无自动化回归测试 | 朝向类 bug 回归过两次；**卡面侧已有断言**（`shot_cards.mjs`：total=14、缺字 `missing=[]`、文字越界 `fit=[]`、12 步键盘/点击交互）；`web/` 仍靠 `verify*.mjs` 关键字段 + 截图 | 可把 `verify.mjs` 关键状态字段断言纳入提交前检查；主站 UI 四态/布局仍靠截图。 |
 | 14/16px 中文缺位 | Zpix 仅 12px 网格有效；14/16px 覆盖率分数发糊 → 现全部改 12px / 24px | 若确实需要中间字号：换用带 16px 点阵的字库（需评估一致性/体积）或整屏采用 12/24 两档（当前已如此）。 |
 | 三套 UI 资产路径未合流 | `web/`（pixelcore 原型，10 鱼）、`ui-tank/`（720×1280 抽卡细像素）、`docs/card-faces/`（360×640 卡面设计稿）。**内部画布口径已定：360×640 像素方格网格**（一格=1 美术像素） | M4 把卡面语言按 360×640 内部网格扩三屏，确定与 `web/`（pixelcore / 720×1280 渲染面）的接入方式（整数倍放大输出）。 |
 | 发布部署流程未脚本化 | 线上曾落后 1 个版本（`setFace(dir)`/缺 `bindCardWobble`）；现线上版本状态未核对 | 发布前 diff + 拉取线上核验关键标记；后续加版本号/构建戳 | 
-| 内容量 | 主站接入 10 种（`web/data.js`、`web/fish/`）；参考素材与卡面 14 种（`assets/ref/`、`docs/card-faces/fish/`）；源数据 755 条；MVP 规划 60–100 种 | 抓取/转绘管线已有（`fetch_peekfish_refs.py` / `unify_fish_spec.py` / `pixelate_fish_cards.py`），但逐种抠图/转绘/验收是人工成本瓶颈。 |
+| 内容量 | 主站接入 10 种（`web/data.js`、`web/fish/`）；参考素材与卡面 **24 种**（`assets/ref/`、`docs/card-faces/fish/`）；源数据 755 条；MVP 规划 60–100 种 | 抓取/转绘管线已有（`fetch_peekfish_refs.py` / `unify_fish_spec.py` / `pixelate_fish_cards.py`），但逐种抠图/转绘/验收是人工成本瓶颈。 |
 | 背景偏色 | 源图 G=127 > B=99，渲染后饱和度约 -25%；用户此前要求暂缓 | 需要时再做通道校正；当前不改。 |
-| 工具脚本历史包袱 | `tools/` 36 个脚本（含新增 `fetch_peekfish_refs.py`、`build_cards_preview.py`），多个背景量化/重绘脚本来自被否路线，无弃用标注 | 建 `tools/README` 或在文件头标 `[历史/勿用]`，防止误用旧管线覆盖现行资源。 |
+| 工具脚本历史包袱 | `tools/` 39 个脚本（含新增 `fetch_peekfish_refs.py`、`build_cards_preview.py`、`build_gacha_data.py`、`shot_gacha.mjs`、`build_gacha_preview.py`），多个背景量化/重绘脚本来自被否路线，无弃用标注 | 建 `tools/README` 或在文件头标 `[历史/勿用]`，防止误用旧管线覆盖现行资源。 |
 | 移动端真机性能未测 | 只在桌面 headless Chrome / swiftshader 测过（60fps 为桌面软件渲染实测） | 发布前在目标手机 WebView 实测 4 视图帧率、内存、context 数；Canvas2D 降级路径也要覆盖。 |
 
 ---
@@ -25,10 +25,11 @@
 
 | 问题 | 级别 | 备注 |
 |---|---|---|
-| M4 是否直接以卡面 v14 为唯一样式重写抽卡/图鉴/水族箱三屏，并替换 `ui-tank` 抽卡屏？ | L1 | 内部画布已定 360×640 像素方格网格（2026-12-15）；仍需用户确认进入 M4 的范围与是否保留 `ui-tank` 为历史产物。 |
+| M4 是否直接以卡面 v15 为唯一样式重写抽卡/图鉴/水族箱三屏，并替换 `ui-tank` 抽卡屏？ | L1 | 内部画布已定 360×640 像素方格网格（2026-12-15）；仍需用户确认进入 M4 的范围与是否保留 `ui-tank` 为历史产物。 |
+| 抽卡动画两方案（`docs/gacha-anim/`）是否并入主站抽卡流程？选 A 还是 B，还是按稀有度混用（如 R/SR 用 A、SSR/UR 用 B）？ | L1 | 目前为独立演示页（pixelcore 引擎）；主站 `web/` 现有抽卡舞台是 `packstage.js`（WebGL 精灵）+ `cardshine.js`，接入需确定替换范围。 |
 | 线上站点当前状态（是否需同步更新或下线）与发布入口？ | L2 | 没查证前不要对外宣称线上已更新。 |
 | 下一批鱼种优先级 / 目标数量（60–100 中先做哪些）？ | L1 | 涉及 `assets/ref` 抓取与转绘排期。 |
-| 卡面独占的 4 种新鱼（斑马鱼 / 孔雀鱼 / 地图鱼 / 七彩神仙）是否要同步进主站 `web/data.js`、`web/fish/`（84×52 FISH_SPEC）？ | L1 | 目前仅卡面有（v13 新增 10 种 = 主站 10 中的 6 种 + 这 4 种）；同步需补玩法字段与精灵规格转换。 |
+| 卡面独占的 14 种新鱼（斑马鱼/孔雀鱼/地图鱼/七彩神仙/白云金丝/三角灯/柠檬灯/月光鱼/珍珠马甲/丽丽鱼/荷兰凤凰/三间鼠/神仙鱼/红尾鲶）是否要同步进主站 `web/data.js`、`web/fish/`（84×52 FISH_SPEC）？ | L1 | 目前仅卡面与动画演示有（主站仍 10 种）；同步需补玩法字段与精灵规格转换。 |
 
 ---
 
@@ -37,17 +38,18 @@
 | 议题 | 结论 | 依据 |
 |---|---|---|
 | **内部画布尺寸** | **360×640**，指排列像素方格的**网格尺寸**（360 列 × 640 行，一格 = 1 美术像素），不是物理分辨率；显示按整数倍最近邻放大（2× 输出即 720×1280 像素）。与 `ui-tank` 的 720×1280 内部 + unit 2 是同一 360×640 网格。 | 用户 2026-12-15 确认（M4 决策）；`LEARNINGS.md` §2.1 |
-| **卡面预览流程** | `node tools/shot_cards.mjs` 已整合 `tools/build_cards_preview.py`（截图成功后自动合成 `cards-big1 / big4 / thumbs / pager / all / textproof`），并在截图前自动断言 14 张 / 无缺字 / 无文字越界 / 12 步交互；脚本可单独运行。 | 2026-12-15 落地并验证（v14 下 `[]` 通过） |
-| **卡面边框语言（v14，当前）** | 以 v9 厚浮雕层叠外框为基线（`rimPaint` 9px 高光边 + UR 6px 彩虹 + 3px 内暗线 + 斜光底板 + 1px 亮饰线；2px 方格分层菱形钉；宝石徽章/圆徽；翼耳名牌；SSR 金色画窗、RARITY/BADGE_FILL/UR 镭射、Zpix 8× 超采样、名称投影均保留）；**四角 = v9 纹样**（菱形主钉 r5 + 副钉 r2 + 像素藤蔓卷须 `vineStem/vineCurl`，块状 2px 阶梯）；**无内部波浪线/画窗水纹**，分隔线为 1px 细直线 + 菱形组。v10–v12 的 HUD 线框边框与 v13 的 HUD 几何角饰（方形节点芯片 / 阶梯方点 / 菱形环饰 / 双灯方点）均已作废删除。 | 用户 2026-12-15 三轮确认：回退 v9（与 `a702369:shots/cards-1x.png` 逐像素一致）→ v13 删波浪线、换四角 HUD 纹样 → v14「四角还是太丑了，回退到之前的四角纹样」；`LEARNINGS.md` §2.4、`ERRORS.md` C2 / C12 / C13 / C14 |
+| **卡面预览流程** | `node tools/shot_cards.mjs` 已整合 `tools/build_cards_preview.py`（截图成功后自动合成 `cards-big1 / big4 / thumbs / pager / all / textproof`），并在截图前自动断言 24 张 / 6 页 / 无缺字 / 无文字越界 / 约 20 步交互；脚本可单独运行。 | 2026-12-15 落地并验证（v15 下 `[]` 通过） |
+| **抽卡动画预览流程** | `node tools/shot_gacha.mjs`：暂停+单步驱动命中测试（切方案/稀有度/点卡包/重播）→ 2 方案 × 4 稀有度 × 8 关键帧 + 2 条 UR GIF 帧（用 `renderer.captureDataURL('final', scale)` + `captureSettle=false`，软件 WebGL 整页截图 3–12s/张太慢）→ `build_gacha_preview.py` 合成对照表与 GIF；单文件由 pixelcore `build-single.mjs` 生成。 | 2026-12-15 验证 |
+| **卡面边框语言（v15，当前）** | 以 v9 厚浮雕层叠外框为基线（`rimPaint` 9px 高光边 + UR 6px 彩虹 + 3px 内暗线 + 斜光底板 + 1px 亮饰线；2px 方格分层菱形钉；宝石徽章/圆徽；翼耳名牌；SSR 金色画窗、RARITY/BADGE_FILL/UR 镭射、Zpix 8× 超采样、名称投影均保留）；**四角 = 分层 2px 方格菱形主钉 r5 + 副钉 r2，无藤蔓**（v15 去除藤蔓线）；**无内部波浪线/画窗水纹**，分隔线为 1px 细直线 + 菱形组。v10–v12 HUD 线框边框、v13 HUD 几何角饰、v14 曾恢复的藤蔓卷须均已作废删除。 | 用户 2026-12-15 四轮确认：回退 v9 → v13 换四角 HUD 纹样 → v14 回退 v9 四角 → v15「去除藤蔓线」；`LEARNINGS.md` §2.4、`ERRORS.md` C2 / C12–C15 |
 | **RotSprite** | 可实现，但对「照片/设计图光栅化」无益且与 pixelcore 法则 2/3/1/9 冲突（搬运像素、不计算光）；只适合离线生成精灵的旋转帧（Scale2x/EPX 放大 8× → 8× 下最近邻旋转 → 按块降采样）。**不进主链路**。 | 2026-12-15 对话结论 |
 | 软件 WebGL 点光源 | 全屏点光（半径 210 / 130，soft 与否）会让页面 60s 无响应 → 删本地灯，用反照率 ramp 阶差做光晕。 | `ui-tank/DECISIONS.md`、`ERRORS.md` R2 |
 | Zpix 用法 | 12px 原生网格直接渲染 + alpha 二值化必粘连；必须 96px 8× 超采样后按 8×8 块覆盖率 ≥0.5 取 1-bit；14/16px 非网格必糊；`m/w` 需自建 5×7 覆盖；`℃` 用单字。 | `ERRORS.md` F2–F5、`docs/card-faces/cards.js` |
 | 参考图与贴图 | 参考图只能量尺寸/比例/密度/色彩情绪，不能当贴图；量化照片、AI 图降采样、直接当底图、描图、flood-fill 抠贴图五条路线全部被否。 | `docs/pipeline-audit.md` |
-| 已被否的美术路线 | 代码手绘整场景；分材质切带；剪影多边形简化+内部三阶；在已有底图上叠程序化草叶；CSS 渐变伪造材质；高饱和卡通；全灰暗板岩；v8 堆叠装饰；v10–v12 的 HUD 线框边框（细线 / 粗像素 / 单圈粗描边均被否，已回退 v9；勿再以 HUD 线框替换 v9 外框）；v13 后勿再加回正弦波浪线 / 画窗水纹；v13 的 HUD 几何角饰也被否（v14 回退 v9 四角菱钉 + 藤蔓卷须），勿再替换四角纹样。 | `ERRORS.md` C1–C2 / C12 / C13 / C14 / P8、`LEARNINGS.md` §2.4 / §3 |
+| 已被否的美术路线 | 代码手绘整场景；分材质切带；剪影多边形简化+内部三阶；在已有底图上叠程序化草叶；CSS 渐变伪造材质；高饱和卡通；全灰暗板岩；v8 堆叠装饰；v10–v12 的 HUD 线框边框（细线 / 粗像素 / 单圈粗描边均被否，已回退 v9；勿再以 HUD 线框替换 v9 外框）；v13 后勿再加回正弦波浪线 / 画窗水纹；v13 的 HUD 几何角饰、v14 的藤蔓卷须均被否（v15 四角只留菱形钉），勿再替换四角纹样。 | `ERRORS.md` C1–C2 / C12–C15 / P8、`LEARNINGS.md` §2.4 / §3 |
 | Remotion | 需 React + bundler，会破坏「双击即开」零构建静态站 → 改原生确定性 frame→state 时间轴 + WebGL2 精灵堆叠（效果等价）。如坚持 Remotion 需另做打包版。 | 12-12 日志第 2 轮 |
 | 性能定论 | 6 次抽卡后卡顿主因是 WebGL context 泄漏（上限约 16）；离开水族箱掉 0.2fps 因旧 canvas 仍参与合成 → 丢 context + 换节点恢复 60fps；软光栅瓶颈是填充率不是特效开关。 | 12-12 日志第九轮 |
 | PixelCore 定位 | 已 vendored 到 `web/engine` 与官方 v0.2.0 一致；本地技能装在 `C:/Users/jianpeiyan/.workbuddy/skills/pixelcore`；调研阶段曾判「不进主链路」，后续作为 UI 验证管线（`ui-tank/`）使用并完成交接。 | 12-12 日志第十二轮、`docs/调研报告…` §4.1、`docs/pipeline-audit.md` |
-| 鱼图规格 | `web/fish` 用 FISH_SPEC v1（84×52，10 种）；`docs/card-faces/fish` 用卡面转绘规格（14 种：big 宽 76–196 高 ≤136 / thumb 宽 20–46 高 ≤34）。两套用途不同，不可互替。 | `web/fish/sizes.json`、`tools/pixelate_fish_cards.py` |
+| 鱼图规格 | `web/fish` 用 FISH_SPEC v1（84×52，10 种）；`docs/card-faces/fish` 用卡面转绘规格（24 种：big 宽 76–196 高 ≤136 / thumb 宽 20–46 高 ≤34）。两套用途不同，不可互替。动画演示用 `docs/gacha-anim/fishdata.js` 的 4 色遮罩版（来源同为卡面鱼图，不直接读 PNG）。 | `web/fish/sizes.json`、`tools/pixelate_fish_cards.py`、`tools/build_gacha_data.py` |
 | 技术栈选择 | 调研推荐 Vite+TS，但实际落地选择**零构建静态站**（双击可开、file:// 可跑）；`verify_pack.mjs` 直接 file:// 验证。 | `web/` 现状、12-09/12-12 日志 |
 
 ---

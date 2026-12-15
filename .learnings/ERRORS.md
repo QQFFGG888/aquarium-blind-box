@@ -1,7 +1,7 @@
 # 踩坑档案 ERRORS
 
 > 更新：2026-12-15　用法：先按分类/症状关键词定位，再读「根因 → 修复」；编号在日志与提交信息中可回引。
-> 分类：`E-RENDER` 渲染与 WebGL ｜ `E-FONT` 像素字体 ｜ `E-CARD` 卡面与像素图元 ｜ `E-PY` Python 图像/数据管线 ｜ `E-WEB` 前端原型 ｜ `E-PROC` 工具与流程
+> 分类：`E-RENDER` 渲染与 WebGL ｜ `E-FONT` 像素字体 ｜ `E-CARD` 卡面与像素图元 ｜ `E-ANIM` 抽卡动画（pixelcore） ｜ `E-PY` Python 图像/数据管线 ｜ `E-WEB` 前端原型 ｜ `E-PROC` 工具与流程
 
 ---
 
@@ -52,10 +52,22 @@
 | C8 | 标签体系跑偏（阵营签、底部稀有度、单独拉丁/体长标签） | v4 定稿：信息项只留 水温 / 寿命 / 水层 / 原产地；拉丁名原文直接写在鱼名正下方（斜体，无标签盒）；体长右对齐在名称右侧 + 双箭头符号；去掉阵营与底部稀有度；稀有度只在右上；缩略卡只显示 鱼图 / 稀有度 / 名称。 |
 | C9 | 某些分隔线颜色不对/串色 | 旧 `dotLine` 用 `th.dot`（THEMES 无此键）→ `fillStyle = undefined` 被忽略而沿用上一次颜色，不报错。**像素函数颜色参数必须是真实色值**；现行分隔线用 `th.mark` 等显式颜色。 |
 | C10 | 预览合成图没更新 / 与卡面不同步 | 派生产物 `cards-big1 / big4 / thumbs / pager / all / textproof` 由 `tools/build_cards_preview.py` 生成，`shot_cards.mjs` 截图成功后会自动调用它（失败写入错误数组）；若只手动替换了部分截图，需单独重跑 `python tools/build_cards_preview.py`。2× 截图中大卡区换算 `(60+2x, 36+2y)`；**`canvas_crop` 是大卡局部坐标（自动 +30,+18），整页区域（缩略卡/分页条/提示）必须用 `page_crop`**——曾误用 `canvas_crop` 裁分页条导致整体偏移 30/18px、条带顶部与左侧被裁。`shot_cards.mjs` stdout 必须是 `[]`。 |
-| C11 | 文件内混用多套尺寸口径 | 卡面预览固定 360×640：大卡 300×412 @(30,18)；缩略卡 68×92 @y=460（按当前页张数居中：4 张 `[26,106,186,266]`、3 张 `[66,146,226]`）；分页条 y=560..580；提示 y=592；画窗 (20,20) 260×168（标本区 244×136 + 标尺 16）；面板 (20,192) 260×204。改版先对坐标表。 |
+| C11 | 文件内混用多套尺寸口径 | 卡面预览固定 360×640：大卡 300×412 @(30,18)；缩略卡 68×92 @y=460（4 张页 `[26,106,186,266]`，按张数居中 `thumbXs`）；分页条 y=560..580（◀▶ + 页签）；页码点 y=584..589（6 个 5×5）；提示 y=597；画窗 (20,20) 260×168（标本区 244×136 + 标尺 16）；面板 (20,192) 260×204。改版先对坐标表。 |
 | C12 | 卡面边框 v10–v12 HUD 改造回退记录 | v10 细线 HUD、v11 粗像素 HUD、v12 单圈粗描边三版边框均被否；用户以截图指定回退版本，经比对与 `a702369:shots/cards-1x.png` 逐像素一致 → `git checkout a702369 -- docs/card-faces/cards.js docs/card-faces/index.html` 并重出预览。**v9 边框要点**：`rimPaint` 9px 高光边 + UR 6px 彩虹 + `rring` 3px 内暗线 + 斜光底板 + 1px 亮饰线；四角菱形钉 + 藤蔓卷须 + 副钉 r2；边中点 `dstud` r4；分隔线 `waveLine` + 菱形组（y=265 / 386）；画窗底部两条水纹（**波浪线/水纹随后在 v13 被删除；藤蔓在 v13 删除后于 v14 恢复；见 C13 / C14**）；v10–v12 的 `hud*` 字段与函数已不存在。 |
 | C13 | v13：去波浪线 + 四角改 HUD 几何纹样 + 14 种鱼分页 | 用户要求「删去四角藤蔓卷须和内部的波浪线条；四角改为参考 HUD 图角饰的纹样并与当前配色协调」。v13 删除了 `waveLine` 及画窗两条水纹（**保留结论**）、`ornLine` 改 1px 直线 + 菱形组（**保留结论**）；四角改为 `cBox / cardCorner` 几何纹样（方形节点芯片 + 45° 阶梯方点 + 1px 菱形环饰 + 双灯方点）——**该角饰在 v14 被否并移除，见 C14**。另新增 14 鱼 4 页分页。 |
 | C14 | v14：四角回退 v9 纹样（菱钉 + 藤蔓卷须），v13 HUD 角饰被否 | 用户反馈「边框四角还是太丑了。回退到之前的四角纹样。突出像素质感。」→ 删除 `cBox` 与 v13 `cardCorner`；从 `a702369` 恢复 `vineCurl / vineStem / cardCorner`（`dstud` r5 @(16,16) + r2 @(60,8)/(8,60) + 藤茎 `[24,8→31,8→38,10]` + 卷须 (44.5,10) r6.4→2.6）。保留 v13 的直线分隔（无正弦波纹）、画窗无水纹、分页与 `short`。验证：`shot_cards.mjs` → `[]`；与 `a702369:shots/cards-2x.png` 逐像素比对大卡左上/右上 64×64 diff=0（底角仅 y=386 分隔线因 v13 直线改动而不同）。**四角不要再换成 HUD 几何纹样**。 |
+| C15 | v15：去除藤蔓线 + 24 种鱼 6 页分页 | 用户要求「1. 去除藤蔓线 2. 继续新增 10 种鱼类 3. 用像素引擎做拆包抽卡动画」。卡面：删除 `vineCurl/vineStem`，`cardCorner` 只保留 3 颗 2px 方格菱形钉（r5 @16,16 + r2 @60,8 / 8,60）；`CARDS` 扩到 24 条（R8/SR8/SSR4/UR4），`PAGES` 6 页 × 4 张，`PAGE_GROUPS={R:[0,1],SR:[2,3],SSR:[4],UR:[5]}`；分页条新增 6 个页码点（`DOTS_Y=584`）与 `setTab` 同稀有度多页循环。拉丁名宽度断言上限由 246 放到 256（`Phractocephalus hemioliopterus` 实测 251）。 |
+
+---
+
+## E-ANIM 抽卡动画（`docs/gacha-anim/`，pixelcore）
+
+| # | 症状 / 关键词 | 根因 → 修复 / 防御 |
+|---|---|---|
+| A1 | 卡面整片变黑、文字消失，只有少数显式数值颜色可见 | `THE` 主题对象由十六进制字符串转换时 `conv()` 只处理字符串/数组、漏了普通对象 → `ui.rect(... '#4a74a2')` 里字符串按位运算得 0（黑）。修：`conv` 递归 `Object.fromEntries(Object.entries(v).map(([k,x])=>[k, conv(x)]))`。**给 UiBatch 的颜色必须是 0xRRGGBB 数字。** |
+| A2 | 动画帧率极低、截图一张要几秒到十几秒 | ① 放射星芒最初用 `polyFill` 三角形逐行扫描，r1≈350 时单帧上万次 `ui.rect`；改 **3px 阶梯块沿射线方向铺**（近粗远细 + 尖端 star4）→ 约 1.5k rect/帧。② 软件 WebGL 下整页 `page.screenshot`/CDP 抓 WebGL 合成帧慢且慢得不定；改用引擎读回 `renderer.captureDataURL('final', scale)` 且 `renderer.captureSettle = false`（关闭光照 settle 重渲染），配合 `__px.pause(true)` + `__px.step(1)` 确定性抓帧。 |
+| A3 | 暂停/单步状态下点击按钮或卡包没有反应 | 场景 `update()` 在 `STATE.frozen` 分支里调用了 `hits.update(app.input)` 但丢弃返回值 → `onHit` 不执行。修：先 `const id = hits.update(app.input); if (id) onHit(id);` 再处理 frozen 的时间冻结。 |
+| A4 | 卡面里的中文标签出现缺字方框 / console warning `ui font: no glyph for "温"` | `collectChars()` 只收集 `CARDS` 字段与 `UI_TEXT`，而卡面标签 `水温/寿命/水层/原产地` 是在 `drawCard` 里以字面量传给 `txt()` 的 → 未进字体栅格化集合。修：把这些字面量加进 `UI_TEXT`；`shot_gacha.mjs` 断言 console warning 中不含 `no glyph`。 |
 
 ---
 

@@ -2,6 +2,7 @@
 """卡面用鱼图：从 assets/ref/*.s.png（淡水鱼网站实拍抠图）重新转绘像素画，输出两档：
   docs/card-faces/fish/big_<id>.png   大卡画窗用（宽 76–196 px，高 ≤136 px 画窗）
   docs/card-faces/fish/thumb_<id>.png 缩略卡用（宽 20–46 px，高 ≤34 px 画窗）
+当前 24 种鱼（R 8 / SR 8 / SSR 4 / UR 4），表按卡面顺序排列。
 步骤：按 alpha 裁实体 → LANCZOS 降采样到目标像素 → alpha 二值保留鳍形 + 半透明边吸附邻近实色
      → 有限调色板量化（无抖动）→ 大图轻度锐化。"""
 import os
@@ -15,16 +16,26 @@ FISH = {
     'danio-rerio': {'big': 156, 'thumb': 36},                # R   斑马鱼
     'poecilia-reticulata': {'big': 140, 'thumb': 36},        # R   孔雀鱼
     'hoplisoma-panda': {'big': 130, 'thumb': 34},            # R   熊猫鼠
+    'tanichthys-albonubes': {'big': 142, 'thumb': 36},       # R   白云金丝
+    'trigonostigma-heteromorpha': {'big': 138, 'thumb': 36}, # R   三角灯
+    'hyphessobrycon-pulchripinnis': {'big': 138, 'thumb': 36},  # R 柠檬灯
+    'xiphophorus-maculatus': {'big': 142, 'thumb': 36},      # R   月光鱼
     'betta-splendens': {'big': 134, 'thumb': 38},            # SR  暹罗斗鱼
     'paracheirodon-axelrodi': {'big': 132, 'thumb': 34},     # SR  宝莲灯
     'carinotetraodon-travancoricus': {'big': 140, 'thumb': 36},  # SR 巧克力娃娃
     'carassius-auratus': {'big': 144, 'thumb': 36},          # SR  金鱼
+    'trichopodus-leerii': {'big': 148, 'thumb': 40},         # SR  珍珠马甲
+    'trichogaster-lalius': {'big': 140, 'thumb': 38},        # SR  丽丽鱼
+    'mikrogeophagus-ramirezi': {'big': 140, 'thumb': 38},    # SR  荷兰凤凰
+    'chromobotia-macracanthus': {'big': 152, 'thumb': 40},   # SR  三间鼠
     'amphilophus-citrinellus': {'big': 152, 'thumb': 42},    # SSR 红魔鬼
     'astronotus-ocellatus': {'big': 168, 'thumb': 42},       # SSR 地图鱼
     'hypancistrus-zebra': {'big': 140, 'thumb': 36},         # SSR 斑马异型
+    'pterophyllum-scalare': {'big': 118, 'thumb': 30},       # SSR 神仙鱼（高身：控高 ≤136）
     'scleropages-formosus': {'big': 196, 'thumb': 46},       # UR  亚洲龙鱼
     'potamotrygon-leopoldi': {'big': 76, 'thumb': 20},       # UR  黑白魟（竖图：盘体近圆，尾细长）
     'symphysodon-aequifasciatus': {'big': 132, 'thumb': 30}, # UR  七彩神仙（近方形，控高 ≤136）
+    'phractocephalus-hemioliopterus': {'big': 180, 'thumb': 44},  # UR 红尾鲶（大型鲶鱼）
 }
 
 

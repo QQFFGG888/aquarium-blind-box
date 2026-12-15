@@ -1,6 +1,6 @@
 # 未决问题与知识缺口 KNOWLEDGE_GAPS
 
-> 更新：2026-12-15 23:20　用法：排期/接手前看 §1–2；提出新方案前先查 §3，避免重复调研或重走被否路线。
+> 更新：2026-12-16 00:50　用法：排期/接手前看 §1–2；提出新方案前先查 §3，避免重复调研或重走被否路线。
 > 置信度分级：L1 需查项目细节 ｜ L2 需查外部来源 ｜ L3 完全不知道，需研究。
 
 ---
@@ -10,7 +10,7 @@
 | 项 | 现状 | 建议动作 |
 |---|---|---|
 | `ui-tank/` 未闭合指标 | round 多轮后 `flat 65% vs 22%`（水体静区偏大）仍差；字体修复后只跑了 round 4（新计时 min 1/45），**未重拍状态总表、未重新 `--handover`** | 若继续该路线：重跑一轮 round → 更新 `ui_states.png` 等 → `--handover`；若按 M4 用卡面 v15 语言重写，则冻结为历史验证产物（保留 DECISIONS/LOG 可追溯）。 |
-| 无自动化回归测试 | 朝向类 bug 回归过两次；**卡面侧已有断言**（`shot_cards.mjs`：total=24、缺字 `missing=[]`、文字越界 `fit=[]`、约 20 步键盘/点击交互）；**线上已有** `audit-online.mjs` + `verify-online.mjs`（v15 卡面 / 方案 A / 24 图鉴 / 水族箱全流程断言）；本地 `web/` 主导航与浮卡弹层仍主要靠截图目检 | 可把 `verify.mjs` 关键状态字段与浮卡弹层点击纳入本地断言；三屏改版前补一套本地 `verify-web-v15`。 |
+| 无自动化回归测试 | 朝向类 bug 回归过两次；**卡面侧已有断言**（`shot_cards.mjs`：total=24、缺字 `missing=[]`、文字越界 `fit=[]`、约 20 步键盘/点击交互）；**线上已有** `audit-online.mjs` + `verify-online.mjs`（v15 卡面 / 方案 A / **旋转卡包舞台帧推进 / 卡包额度领取-冷却-到期刷新 / 零卡包老存档恢复** / 24 图鉴 / 水族箱 / 桌面 1366×768 适配）；本地 `web/` 浮卡弹层/详情仍靠截图目检 | 可把浮卡弹层与 `#sheet` 点击纳入本地断言；平台**真实 2 分钟等待**未自动跑（验证用把 `S.qAt` 拨到过去模拟到期），发版前可做一次 2 分钟真实等待手测。 |
 | 14/16px 中文缺位 | Zpix 仅 12px 网格有效；14/16px 覆盖率分数发糊 → 现全部改 12px / 24px | 若确实需要中间字号：换用带 16px 点阵的字库（需评估一致性/体积）或整屏采用 12/24 两档（当前已如此）。 |
 | 三套 UI 资产路径合流中 | `web/` 已接入 v15 卡面大卡/缩略卡与方案 A 动画（卡面/图鉴/揭示用 v15 PNG；抽卡舞台待机、水族箱、底栏仍是 pixelcore WebGL 与 84×52 精灵；顶栏/导航/按钮仍是 `web/` 原型 CSS）。`ui-tank/` 为 720×1280 抽卡细像素历史产物；`docs/card-faces/` 为 360×640 卡面设计真源 | M4 把三屏 UI 外壳（顶栏/导航/按钮/水族箱框）统一到 v15 卡面语言（360×640 像素方格网格）；`web/` 现有 `packstage.js`/`cardshine.js` 的旧卡面路径可在替换后清理 |
 | 发布部署流程 | **发布**：内置工具 `workbuddy_sites_deploy` 覆盖同一应用（链接不变）；**发布后核验已脚本化**：`node tools/audit-online.mjs` + `node tools/verify-online.mjs`（2026-12-15 线上与本地同步，均通过）；无版本号/构建戳，回滚只能重发旧目录 | 可加 `?v=` 构建戳或 `version.json` 并在 `verify-online` 里断言；保留上一版 `web/` 快照以便回滚（git 历史可 checkout 旧 commit 重新发布） |
@@ -48,6 +48,7 @@
 | 性能定论 | 6 次抽卡后卡顿主因是 WebGL context 泄漏（上限约 16）；离开水族箱掉 0.2fps 因旧 canvas 仍参与合成 → 丢 context + 换节点恢复 60fps；软光栅瓶颈是填充率不是特效开关。 | 12-12 日志第九轮 |
 | PixelCore 定位 | 已 vendored 到 `web/engine` 与官方 v0.2.0 一致；本地技能装在 `C:/Users/jianpeiyan/.workbuddy/skills/pixelcore`；调研阶段曾判「不进主链路」，后续作为 UI 验证管线（`ui-tank/`）使用并完成交接。 | 12-12 日志第十二轮、`docs/调研报告…` §4.1、`docs/pipeline-audit.md` |
 | 主站接入与发布（2026-12-15 定） | 主站 `web/` = v15 卡面 PNG（`assets/cards` 300×412、`assets/thumbs` 68×92，`export_web_cards.mjs` 导出）+ 24 种鱼（`data.js` 24 条、`fish/` 84×52 24 张）+ **方案 A 爆裂开包**内嵌（`web/gacha-stage.html?embed=1` iframe，`gacha-ready → gacha-play(fx:'A', rar, fish) → gacha-done`，点击画面跳过）；公开链接不变：`https://aquarium-blind-box.app.workbuddy.host/?sharecode=X6JFOVOWX3`（appId `wbapp_qqDcHXzuQFKgt4rSzOXSWZ`，发布目录 `web/`），发布后必须跑 `audit-online.mjs` + `verify-online.mjs`（均 exit 0）。 | 用户 2026-12-15「采用第一种爆裂开包方案。将本地更新内容并入公开链接」；`LEARNINGS.md` §2.7、`ERRORS.md` W11–W14 |
+| 待机舞台与卡包额度（2026-12-16 定） | 抽卡页待机 = **精灵堆叠 3D 旋转卡包**：15 层切片精灵（背封面/金箔边芯+立体金珠/正封面）× 24 视角（15° 步进、俯仰 13°）→ `web/assets/pack/pack_spin.png`（6×4 帧 240×240，由 `tools/gen_pack_spin.py` 生成），`web/packstage.js` 改用 Canvas2D 8fps 播放（旧 WebGL 玻璃缸/抄网图集与 `TANK_ATLAS` 已删）。**卡包额度**：`QUOTA_MAX=5`、`QUOTA_MS=2min`，领取后进入 2:00 冷却、到期自动回满；零卡包时置灰开包按钮 + 高亮「领取 ×5」+ toast 引导；移除旧自动补 1 包兜底（保留新鱼 +1）。 | 用户 2026-12-16 要求；`LEARNINGS.md` §2.8/§2.9、`ERRORS.md` W17–W19/P10 |
 | 鱼图规格 | `web/fish` 用 FISH_SPEC v1（84×52，**24 种**）；`docs/card-faces/fish` 用卡面转绘规格（24 种：big 宽 76–196 高 ≤136 / thumb 宽 20–46 高 ≤34）；`web/assets/cards|thumbs` 是 v15 像素卡成品 PNG。用途不同，不可互替。动画演示用 `docs/gacha-anim/fishdata.js` 的 4 色遮罩版（来源同为卡面鱼图，不直接读 PNG）。 | `web/fish/sizes.json`、`tools/pixelate_fish_cards.py`、`tools/build_gacha_data.py`、`tools/export_web_cards.mjs` |
 | 技术栈选择 | 调研推荐 Vite+TS，但实际落地选择**零构建静态站**（双击可开、file:// 可跑）；`verify_pack.mjs` 直接 file:// 验证。 | `web/` 现状、12-09/12-12 日志 |
 

@@ -331,7 +331,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .packbtn:active { transform: translateY(calc(var(--u) * 2)); filter: brightness(.95); }
 .packbtn.busy { pointer-events: none; filter: saturate(.6) brightness(.92); }
-.packbtn.disabled { opacity: .5; pointer-events: none; }
+.packbtn.disabled { opacity: .6; filter: saturate(.45) brightness(.9); }
+.packbtn.pulse { animation: pbPulse .45s steps(3); }
+@keyframes pbPulse { 0%, 100% { filter: none; } 50% { filter: brightness(1.16); } }
 .packbtn .pb-ico {
   width: calc(var(--u) * 14); height: calc(var(--u) * 14);
   background: #6a4a12;
@@ -1198,3 +1200,53 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .dx.lock .th15 img { filter: grayscale(1) brightness(.42) contrast(1.05) opacity(.62) drop-shadow(2px 3px 0 rgba(4, 10, 22, .4)); }
 .dx .nm, .dx .lt { max-width: 100%; text-align: center; }
+
+/* ═══════════ 卡包额度条（每 2 分钟可领取 5 个 · 领取后刷新） ═══════════ */
+.quota {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  width: 420px; padding: 10px 14px; box-sizing: border-box;
+  background-color: #0f2746;
+  background-image: radial-gradient(#0b1e36 1px, transparent 1px);
+  background-size: 9px 9px;
+  border: 2px solid #2c5f84;
+  box-shadow: inset 0 2px 0 rgba(144, 202, 179, .28), inset 0 -2px 0 rgba(4, 10, 22, .6), 0 3px 0 rgba(6, 14, 26, .5);
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px);
+}
+.q-l { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto; }
+.q-head { display: flex; align-items: center; gap: 8px; }
+.q-label { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: #f0ecdf; text-shadow: 1px 1px 0 #0a1830; line-height: 1; }
+.q-pips { display: inline-flex; align-items: center; gap: 4px; }
+.q-pips i {
+  display: block; width: 13px; height: 16px; box-sizing: border-box;
+  background-color: #132a45; border: 2px solid #294a68;
+  box-shadow: inset 0 0 0 1px #0c1e33;
+}
+.q-pips i.on {
+  background-color: #2892a6; border-color: #f3bd22;
+  box-shadow: inset 0 0 0 1px #b07600, inset 0 0 0 2px #1a6f8b, 0 1px 0 #06101e;
+}
+.q-sub { font-size: 10px; letter-spacing: .3px; color: #90cab3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.q-prog { display: none; height: 6px; box-sizing: border-box; background-color: #081a30; border: 1px solid #24506f; }
+.q-prog.on { display: block; }
+.q-prog i { display: block; height: 100%; width: 0; background-color: #4cb9c9; transition: width .25s linear; }
+.q-btn {
+  position: relative; flex: 0 0 auto; min-width: 104px; padding: 9px 10px; box-sizing: border-box;
+  font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: 1px; line-height: 1; color: #2c1b05;
+  background-color: #f3bd22;
+  background-image: radial-gradient(#f3bd22 1px, transparent 1px);
+  background-size: 8px 8px;
+  border: 2px solid #7a4f08;
+  box-shadow: inset 0 2px 0 #fbdc4a, inset 0 -2px 0 #b07600, inset 2px 0 0 #fbdc4a, inset -2px 0 0 #d99e12, 0 3px 0 rgba(6, 14, 26, .55);
+  cursor: pointer;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 2px 4px, 2px 2px, 4px 2px);
+  text-shadow: 1px 1px 0 rgba(255, 246, 224, .65);
+}
+.q-btn span { pointer-events: none; }
+.q-btn:active { transform: translateY(2px); filter: brightness(.95); }
+.q-btn.cooling { filter: grayscale(.8) brightness(.62); cursor: default; }
+.q-btn.cooling:active { transform: none; }
+.q-btn.pop { animation: qPop .45s steps(3); }
+@keyframes qPop { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.quota.need .q-btn.ready { animation: qPulse 1s steps(4) infinite; }
+@keyframes qPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.2); } }

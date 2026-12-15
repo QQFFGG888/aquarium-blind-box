@@ -32,12 +32,68 @@ function stopShines() {
 
 /* ═══════════ 存档 ═══════════ */
 const SAVE_KEY = 'aquarium-blind-box:v1';
+const QUOTA_MAX = 5;                 // 每轮可领取的卡包额度：5 个
+const QUOTA_MS = 2 * 60 * 1000;      // 额度刷新周期：每 2 分钟可领取一次
 function load() {
   try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (o && o.v === 1) return o; } catch (e) {}
   return { v: 1, packs: 3, opened: 0, owned: {}, tank: {} };
 }
 const S = load();
+// 额度字段迁移（旧存档无 qLeft/qAt → 直接给满额 5，可立即领取）
+if (typeof S.qLeft !== 'number' || S.qLeft < 0 || S.qLeft > QUOTA_MAX) S.qLeft = QUOTA_MAX;
+if (typeof S.qAt !== 'number' || S.qAt < 0) S.qAt = 0;
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+
+/* ═══════════ 卡包额度：每 2 分钟可领取 5 个 · 领取后刷新，2 分钟后可再次领取 ═══════════ */
+function fmtWait(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+/** 当前额度状态（到点自动刷新并落盘）：{ left, total, waitMs, ready } */
+function quotaState(now) {
+  now = now || Date.now();
+  if (S.qLeft <= 0 && (!S.qAt || now >= S.qAt)) { S.qLeft = QUOTA_MAX; S.qAt = 0; save(); }
+  const waitMs = S.qLeft > 0 ? 0 : Math.max(0, (S.qAt || now) - now);
+  return { left: S.qLeft, total: QUOTA_MAX, waitMs, ready: S.qLeft > 0 };
+}
+let shownQuotaLeft = -1;
+function pulseClass(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+/** 领取当前额度（一次领完剩余额度），随后进入 2:00 刷新冷却 */
+function claimQuota() {
+  const q = quotaState();
+  if (!q.ready) { toast('卡包额度冷却中 · ' + fmtWait(q.waitMs) + ' 后可再次领取'); return; }
+  const n = q.left;
+  S.packs += n; S.qLeft = 0; S.qAt = Date.now() + QUOTA_MS;
+  save();
+  refreshHud();
+  toast('领取成功 · 卡包 +' + n);
+  pulseClass($('packBtn'), 'pulse');
+}
+/** 渲染额度条：5 格额度图标 + 文案（就绪/倒计时）+ 进度条 + 按钮 */
+function renderQuota(announce) {
+  const q = quotaState();
+  if (announce && shownQuotaLeft === 0 && q.left > 0) {
+    toast('卡包额度已刷新 · 可领取 ' + q.left + ' 个');
+    pulseClass($('qBtn'), 'pop');
+  }
+  shownQuotaLeft = q.left;
+  const pips = document.querySelectorAll('#qPips i');
+  for (let i = 0; i < pips.length; i++) pips[i].classList.toggle('on', i < q.left);
+  const btn = $('qBtn'), sub = $('qSub'), prog = $('qProg'), fill = $('qProgFill'), txt = $('qBtnTxt');
+  if (btn) { btn.disabled = !q.ready; btn.classList.toggle('ready', q.ready); btn.classList.toggle('cooling', !q.ready); }
+  if (txt) txt.textContent = '领取 ×' + (q.ready ? q.left : QUOTA_MAX);
+  if (q.ready) {
+    if (sub) sub.textContent = '每 2 分钟可领取 ' + QUOTA_MAX + ' 个 · 领取后重新计时';
+    if (prog) prog.classList.remove('on');
+    if (fill) fill.style.width = '0%';
+  } else {
+    if (sub) sub.textContent = '冷却中 · ' + fmtWait(q.waitMs) + ' 后可再次领取';
+    if (prog) prog.classList.add('on');
+    if (fill) fill.style.width = Math.max(0, Math.min(100, (1 - q.waitMs / QUOTA_MS) * 100)).toFixed(1) + '%';
+  }
+  const quota = $('quota');
+  if (quota) quota.classList.toggle('need', S.packs <= 0 && q.ready);
+}
 
 /* ═══════════ 工具 ═══════════ */
 const $ = (id) => document.getElementById(id);
@@ -135,7 +191,12 @@ function playGachaAnim(f) {
 
 async function openPack() {
   if (opening) return;
-  if (S.packs <= 0) { toast('卡包已用完'); return; }
+  if (S.packs <= 0) {
+    const q = quotaState();
+    if (q.ready) toast('卡包用完了 · 点上方「领取 ×' + q.left + '」补充');
+    else toast('卡包用完了 · ' + fmtWait(q.waitMs) + ' 后可领取额度');
+    return;
+  }
   opening = true;
   S.packs--; save(); refreshHud();
   $('packBtn').classList.add('busy');
@@ -149,25 +210,15 @@ async function openPack() {
   opening = false;
 }
 
-/* ═══════════ 初始化抽卡舞台 ═══════════ */
-// 图集精灵坐标（与 tools/gen_pack_assets.py 保持一致）。内联避免 file:// 下 fetch 被拦。
-const TANK_ATLAS = (() => {
-  const s = {};
-  for (let i = 0; i < 24; i++) { const col = i % 6, row = Math.floor(i / 6); s['tank' + i] = [col * 160, row * 160, 160, 160]; }
-  s.net = [0, 648, 140, 140];
-  s.ripple = [150, 648, 128, 128];
-  s.white = [300, 648, 8, 8];
-  return s;
-})();
-
+/* ═══════════ 初始化抽卡舞台（精灵堆叠旋转卡包 · 240×240 帧） ═══════════ */
+const STAGE_W = 240, STAGE_H = 240;
 async function initStage() {
   const cv = /** @type {HTMLCanvasElement|null} */ ($('packCanvas'));
   if (!cv) return;
-  const W = 238, H = 238;
   try {
-    stage = await createPackStage(cv, { sprites: TANK_ATLAS, W, H });
-    fitPackCanvas(cv, W, H);
-    addEventListener('resize', () => fitPackCanvas(cv, W, H));
+    stage = await createPackStage(cv, { W: STAGE_W, H: STAGE_H });
+    fitPackCanvas(cv, STAGE_W, STAGE_H);
+    addEventListener('resize', () => fitPackCanvas(cv, STAGE_W, STAGE_H));
     stage.start(); stage.idle();
   } catch (e) {
     console.warn('[pack] 舞台初始化失败：', e);
@@ -384,7 +435,7 @@ function showView(v) {
   if (v !== 'reveal') stopShines();
   if (v === 'pack') {
     refreshHud();
-    if (stage) { stage.idle(); stage.start(); setTimeout(() => fitPackCanvas($('packCanvas'), 238, 238), 30); }
+    if (stage) { stage.idle(); stage.start(); setTimeout(() => fitPackCanvas($('packCanvas'), STAGE_W, STAGE_H), 30); }
   } else if (stage) {
     stage.stop();
   }
@@ -398,12 +449,14 @@ function refreshHud() {
   $('lvN').textContent = 1 + Math.floor(S.opened / 3);
   $('dexN').textContent = Object.keys(S.owned).length + '/' + FISH.length;
   const sub = $('packBtnSub');
-  if (sub) sub.textContent = S.packs > 0 ? ('剩余 ' + S.packs + ' 个卡包') : '卡包已用完';
+  if (sub) sub.textContent = S.packs > 0 ? ('剩余 ' + S.packs + ' 个卡包') : '卡包已用完 · 先领取额度';
   const btn = $('packBtn');
   if (btn) btn.classList.toggle('disabled', S.packs <= 0);
+  renderQuota(true);
 }
 
 /* ═══════════ 启动 ═══════════ */
+let quotaTimer = 0;
 export async function initUI(hooks = {}) {
   onView = hooks.onView || null;
   onTankChange = hooks.onTankChange || null;
@@ -412,15 +465,19 @@ export async function initUI(hooks = {}) {
   await initStage();
 
   $('packBtn').addEventListener('click', openPack);
+  const qBtn = $('qBtn');
+  if (qBtn) qBtn.addEventListener('click', claimQuota);
+  // 额度倒计时每 250ms 刷新一次（到点自动补满并提示；隐藏标签页不跑，回来按时间戳对齐）
+  clearInterval(quotaTimer);
+  quotaTimer = setInterval(() => { if (!document.hidden) renderQuota(true); }, 250);
 
   $('btnNext').onclick = () => {
     const f = queue[qi];
     const isNew = !S.owned[f.id];
     S.owned[f.id] = (S.owned[f.id] || 0) + 1; S.opened++;
     if (S.tank[f.id] === undefined) S.tank[f.id] = 1;      // 抽到即入缸
-    // 卡包补给：捕获新鱼返还 1 个；图鉴未满且卡包为 0 时保底 1 个（防永久死锁）
+    // 卡包补给：抽到新鱼种返还 1 个卡包；卡包不足由「卡包额度」每 2 分钟领取 5 个（不再无限兜底）
     if (isNew) S.packs += 1;
-    if (S.packs <= 0 && FISH.some((x) => !S.owned[x.id])) S.packs = 1;
     save(); refreshHud(); showView('pack');
   };
   $('btnPeek').onclick = () => openSheet(queue[qi]);
@@ -442,5 +499,5 @@ export async function initUI(hooks = {}) {
   }
   refreshHud();
   addEventListener('resize', fitTankCanvas);
-  return { PIX, S, showView, renderTankBar, fitTankCanvas };
+  return { PIX, S, showView, renderTankBar, fitTankCanvas, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS } };
 }

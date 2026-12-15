@@ -1,0 +1,15 @@
+{
+ "file": "pack_spin.png",
+ "frame": 240,
+ "cols": 6,
+ "rows": 4,
+ "count": 24,
+ "fps": 8,
+ "pitchDeg": 13,
+ "thickness": 15,
+ "slice": [
+  104,
+  148
+ ],
+ "source": "tools/gen_pack_spin.py (sprite stacking: 15 slices x 24 yaw views)"
+}

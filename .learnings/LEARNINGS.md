@@ -104,6 +104,29 @@
   - **桌面小窗口回归（§6）**：另开 1366×768@1 页面，断言 `#scaler` 完整在视口内、`elementFromPoint(#packBtn 中心) === packBtn`、点击开包→跳过→`v-reveal.on` 且 v15 卡面（缩放后 360 宽）完整在屏内；截图 `shots/online-desktop-reveal.png`。
 - **视口适配与开包兜底（2026-12-15 线上修复）**：`index.html` 的 `fit()` 原 `k = Math.max(1, Math.floor(unit))` 会在笔记本窗口（unit<1）按 1:1 溢出，把「开启卡包」裁到屏外（用户只看到舞台待机玻璃缸）→ 改 `k = unit >= 2 ? Math.floor(unit) : unit`（每画布像素 ≥2 设备像素才取整数倍；其余等比适配，任何视口整页可见）；`playGachaAnim` 加 `gacha-ready` 6s 看门狗 + `frame.onerror` → 动画页不可用/超慢时直接进入揭晓页（ERRORS W15/W16）。
 
+### 2.8 抽卡舞台待机：精灵堆叠 3D 旋转卡包（2026-12-16）
+
+- **需求**：抽卡页卡包舞台的待机动画改为「自主旋转的 3D 效果卡包」；用**精灵堆叠**绘制多张像素画视图并堆叠，组合成旋转像素动画。
+- **模型（精灵堆叠切片）**：卡包 = 15 层沿厚度（z）叠放的像素切片精灵，切片 104×148（卡面矩形 104×136 居中，上留 6px 给金珠）：
+  - `z=0` 背封面、`z=14` 正封面：用与 `docs/gacha-anim/main.js` `drawPack` 同一套图元与配色（GOLD/SEA 同一色板）在 1px 分辨率重绘——金框 4 层（deep→mid→hi2→海蓝底）、竖褶条纹（SEA 混色不透明）、内金环、顶部烫金封边 + 5 颗金珠、中央徽章（金环 + 深海圆盘 + 金鱼）、四角星芒、底部金标 3 菱形钉。背封面底/内面更深（SEA[1]/SEA[0]）以便区分正反。
+  - `z=1..13` 金箔边芯：圆角矩形填充金属渐变（`edge_color`：距中心 <0.34→hi、<0.68→mid、否则 lo → 侧视时 暗-中-亮-中-暗 的箔边受光）；`|z-7|<=2` 的 5 片顶部再画 5 个圆截面（半径 4→3→2→3→4 按 hi2/hi/mid 着色）→ 真正由切片堆叠出的立体金珠。
+- **旋转视图渲染（`tools/gen_pack_spin.py`，numpy）**：24 个偏航角（15° 步进，0°→345°）+ 俯仰 13° 正交投影；每片绕 Y 轴：`Xr=X·cosθ+Z·sinθ, Zr=−X·sinθ+Z·cosθ`；屏幕 `sx=120+Xr, sy=118+Y·cosφ+Zr·sinφ`，深度 `depth=Zr·cosφ−Y·sinφ`；前向映射 + z-buffer（同像素按深度升序写入、近者覆盖；**必须全局 z 比较**，否则转到背面时前后片遮挡颠倒）；先画地面阴影（椭圆 `rx=12+32|cosθ|, ry=6, cy=191`，深蓝 alpha `104−9|dy|`，随旋转变宽窄）；每帧补洞（孤立空点：4 邻域 ≥3 不透明则填众数色，24 帧共约 100 点）；输出 240×240 帧（1 帧像素 = 1 画布像素 = 2 设计像素），图集 **6×4 = 1440×960** `web/assets/pack/pack_spin.png`（约 51KB，RGBA）+ `pack_spin.json`；预览 `shots/pack-spin-sheet.png`、`shots/pack-spin.gif`。
+- **舞台渲染（`web/packstage.js` 重写为 Canvas2D）**：`createPackStage(canvas,{W:240,H:240})` 加载 `assets/pack/pack_spin.png`，`imageSmoothingEnabled=false`；`clock` 驱动 24 帧 8fps（3s/圈）+ 上下浮动 `round(sin(t·1.15)·2)`px + 三层阶梯椭圆背光（呼吸 alpha）+ 4 颗与 gacha 同形 `pixelStar4` 星芒（相位闪烁）+ 4 颗 2px 上浮水尘；rAF 节流 ~30fps 重绘；`visibilitychange` 暂停/恢复；`idle()/start()/stop()` 兼容旧接口（`setFish/play` 空实现）；暴露 `window.__packStage.debug()` → `{frame,frames:24,fps:8,running,clock}` 供核验。
+- **清理**：旧玻璃缸待机图集（`assets/pack/atlas.png`/`tank/*`/`net`/`ripple`/`box_*`/`_preview_tank.png`）与 `ui.js` 的 `TANK_ATLAS` 已删除；`tools/gen_pack_assets.py` 头部标 `[历史/勿用]`。新舞台不依赖 WebGL（手机/旧浏览器更稳）。
+
+### 2.9 卡包额度刷新机制（2026-12-16：每 2 分钟可领取 5 个 · 领取后刷新）
+
+- **规则**：`QUOTA_MAX = 5`，`QUOTA_MS = 2 * 60 * 1000`。存档新增 `qLeft`（剩余可领取额度 0..5）、`qAt`（本轮冷却结束时间戳 ms，0 = 无冷却）；旧存档无字段（或非法）→ 迁移为 `qLeft=5, qAt=0`（立即可领）。
+  - 领取 `claimQuota()`：一次领完当前额度 `S.packs += qLeft; S.qLeft = 0; S.qAt = now + 2min; save()` → toast「领取成功 · 卡包 +N」→ 进入 02:00 冷却；**领取后刷新 = 重新计时 2 分钟**。
+  - 到期 `quotaState()`：`qLeft<=0 && now>=qAt` → `qLeft=5, qAt=0, save()`；`renderQuota(true)` 检测 `shownQuotaLeft: 0→>0` → toast「卡包额度已刷新 · 可领取 5 个」+ 按钮 `pop` 动画。
+  - 移除旧「卡包 0 且图鉴未满自动补 1 包」的无限兜底（会让额度形同虚设）；保留「抽到新鱼返还 1 包」。
+- **UI（`#v-pack` 内，`#stage` 与 `#packBtn` 之间）**：`#quota` 横条（420px 宽、金/海蓝配色、像素切角）：
+  - 左：`卡包额度` + 5 格迷你卡包 `#qPips i`（`.on` 金框 #f3bd22 + 海蓝 #2892a6；空态灰暗）→ 下方 `#qSub` 文案（就绪「每 2 分钟可领取 5 个 · 领取后重新计时」/ 冷却「冷却中 · mm:ss 后可再次领取」）→ 冷却时显示 `#qProg` 进度条（宽度 = 已过时间占比，`width .25s linear`）。
+  - 右：金色 `#qBtn`「领取 ×5」（就绪可点；冷却 `disabled` + `.cooling` 置灰）。
+  - 零卡包引导：`refreshHud` 给 `#quota` 加 `.need`（领取按钮 1s 脉冲）；`#packBtn` 置灰（`.disabled` 保留可点）副文案「卡包已用完 · 先领取额度」；点开包时 toast「卡包用完了 · 点上方「领取 ×5」补充」/ 冷却中「…mm:ss 后可领取额度」。
+  - 计时：`setInterval(() => { if (!document.hidden) renderQuota(true); }, 250)`；隐藏时跳过，回来自动按 `Date.now()` 对齐。调试：`window.__ui.quota = {state,claim,render,MAX,MS}`。
+- **核验**：`verify-online.mjs` §2（舞台就绪/画布已绘制 240×240/帧推进/额度初始 5 格可领）、§2.5（领取 3→8、清空、冷却 02:00、倒计时/进度推进、模拟到期自动回满 + toast + 卡包不变）、§3–5（揭晓/图鉴/水族箱：8→7，新鱼返 1 = 8）、§6（桌面 1366×768 含额度条可见可点）、§7（零卡包老存档：迁移满额 → 置灰+高亮引导 → 点开包 toast → 领取 0→5 → 开包揭晓 5→4）；`VERIFY_URL` 环境变量可把脚本指向本地 `http://127.0.0.1:8899/index.html` 预演。
+
 ---
 
 ## 3. 卡面迭代史（被否方向与定稿依据）

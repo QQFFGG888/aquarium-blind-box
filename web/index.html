@@ -63,6 +63,18 @@
       <div id="stage">
         <canvas id="packCanvas"></canvas>
       </div>
+      <!-- 卡包额度：每 2 分钟可领取 5 个 · 领取后刷新（2 分钟后可再次领取） -->
+      <div id="quota" class="quota">
+        <div class="q-l">
+          <div class="q-head">
+            <span class="q-label">卡包额度</span>
+            <span class="q-pips" id="qPips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </div>
+          <div class="q-sub" id="qSub">每 2 分钟可领取 5 个 · 领取后重新计时</div>
+          <div class="q-prog" id="qProg"><i id="qProgFill"></i></div>
+        </div>
+        <button id="qBtn" class="q-btn" type="button"><span id="qBtnTxt">领取 ×5</span></button>
+      </div>
       <button id="packBtn" class="packbtn">
         <span class="pb-ico"></span>
         <span class="pb-txt">开 启 卡 包</span>

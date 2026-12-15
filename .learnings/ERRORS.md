@@ -83,6 +83,7 @@
 | P6 | 光柱变棋盘纱窗 / 草毯露蓝点 / 前景硬线 | 平滑 fade 做阈值 → 实心平涂 + 1px 抖动边；草毯孔洞只补 **<60px** 小洞（否则吞掉砂路）；前景压暗用抖动过渡替代硬阈值。 |
 | P7 | 装了库但 import 失败 | 中文 Windows 下 `pip` 与 `python` 可能不是同一解释器 → 用 `python -m pip`。已装：opencv-python-headless 5.1 / scipy 1.18 / scikit-image 0.26。 |
 | P8 | 反复翻车的路线（勿重走） | 代码手绘整场景（石头像水晶、砂路像石头）；分材质竖向切带（材质一错整幅迷彩）；剪影多边形简化 + 内部三阶（通道错 + 近景全黑）；在已有底图上叠程序化草叶（竖排点阵噪点）；给像素画用 CSS/代码渐变。 |
+| P10 | 精灵堆叠（sprite stacking）旋转视图出现破洞 / 背面遮挡颠倒 / 太慢 | ① **必须全局 z-buffer**：逐片按 z 顺序直接覆盖，转到背面（θ≈180°）时前后片遮挡关系颠倒 → 每片算 `depth=Zr·cosφ−Y·sinφ`，与 zbuf 比较后写；② numpy 向量化：每片取非透明像素 → 旋转/投影 `rint` → `np.argsort(depth)` 后按序 fancy-index 写入（同像素后写者=更近者胜），24 帧 × 15 片 < 2s；③ 前向映射只会压缩不会拉伸（|cosθ|≤1、cosφ≤1，相邻切片 x 偏移 sinθ≤1），所以基本无洞，残余孤立空点用「≥3 个 4 邻域不透明 → 填众数色」补一次（实测 24 帧约 100 点）；④ 输出帧 240×240（1 帧像素=1 画布像素），不要先大图再缩放。 |
 | P9 | 旧资源 404 / 叠层噪点 | `web/assets/bg8` 8 层资源与加载代码已失效（4 个 404）→ 连同 `drawWeeds`、`drawFallbackBg` 的 `createLinearGradient` 一并清理（平涂替代）。 |
 
 ---
@@ -107,6 +108,9 @@
 | W14 | 线上核验脚本直接 `fetch('data.js')` 全 403；在 `gacha-stage.html` 里 grep 不到 `gacha-ready`/`embed` | ① 公开域名需分享链接会话：先 GET `?sharecode=…` 取 `set-cookie`，后续请求带 Cookie（浏览器里 `page.evaluate(fetch)` 自动带）；② pixelcore 单文件是 importmap + `data:text/javascript;base64,…` 内联模块，标记须先 base64 解码再查（`audit-online.mjs` 的 `gachaSrc`）。 |
 | W15 | **桌面/笔记本打开线上页面「无法进入」，一直只看到旋转水族箱待机画面**（「开启卡包」按钮点不到）；手机画面偏小 | `fit()` 原逻辑 `k = Math.max(1, Math.floor(min(iw*dpr/720, ih*dpr/1280)))` 强制最小 1 倍：1366×768 / 1440×900 / 1280×720 / 1536×864@1.25 等窗口 unit<1 仍按 1:1 显示 720×1280，flex 居中后上下各溢出（`#screen` overflow:hidden 不能滚）→ 底部按钮 y=864~930 落在屏外，可见区域只剩中间的舞台玻璃缸待机动画（`packstage.js` idle 旋转）；手机 390×844@3 unit=1.625 被 floor 成 1 → 只占 62% 宽。修：`k = unit >= 2 ? Math.floor(unit) : unit`（大屏整数设备像素比保像素块整齐；其余按视口等比适配）。实测 9 种视口 `fullyIn=true / btnInVp=true / fill=1`（1366×768 缩放 0.6 → 432×768、390×844@3 缩放 0.542 → 390×693、2560×1440@1 缩放 1.125）。防御：`tools/verify-online.mjs` §6 加 1366×768 回归（整页在屏内、`elementFromPoint` 命中 `#packBtn`、点击跳过 → 揭晓卡面在屏内）。 |
 | W16 | 内嵌动画页加载失败/极慢（旧 WebView 不支持 importmap、弱网下载 4.27MB）→ 点开包后长时间停在深蓝遮罩 | 原来只有 `ms + 9000` 兜底（iframe 一直在加载、模块不执行时最长 12s+ 空白）。修：`playGachaAnim` 加握手看门狗 `readyTimer = setTimeout(finish, 6000)`（收到 `gacha-ready` 即清除）+ `frame.onerror = finish` → 最多 6s 直接进揭晓页（少一段动画但绝不卡在开包）。实测拦截 `gacha-stage.html` 请求后 6.5s 进入 `v-reveal`，卡面正常、`packN=2`、无报错。 |
+| W17 | **「抽卡没有额度」永久卡在待机页**：`S.packs=0` 后点「开启卡包」只弹旧 toast「卡包已用完」无任何补充途径 | 旧流程在点击开包时立即 `packs--` 并落盘，若玩家在揭示页刷新/离开未点「收好卡片」，存档就停在 `packs=0`；旧防死锁「图鉴未满自动补 1 包」只在收好卡片时触发 → 永远补不回来。修：新增**卡包额度**（每 2 分钟可领 5 个；领取后 2:00 倒计时；到期自动回满，旧存档迁移为满额）+ 零卡包时置灰开包按钮/高亮领取按钮/toast 引导；删除旧的自动补 1 包无限兜底（LEARNINGS §2.9）。回归：`verify-online.mjs` §7 用 `addInitScript` 写入 `packs:0` 老存档验证全链路。 |
+| W18 | 旧待机 `/抄网开包` 舞台资产不再需要；`TANK_ATLAS` 残留会误导 | 待机改为 Canvas2D 旋转卡包后，`web/assets/pack/atlas.png`、`tank/*`、`net/ripple/box_*` 与 `ui.js` 的 `TANK_ATLAS` 全部移除；`packstage.js` 不再用 `sprites` 参数与 WebGL；旧 `tools/gen_pack_assets.py` 头部标 `[历史/勿用]`。新画布尺寸 `STAGE_W=STAGE_H=240`（与图集帧 1:1），`fitPackCanvas` 按容器算整数 k 显示。 |
+| W19 | 线上核验零卡包场景 `shown:false`，随后截图却发现已进入揭晓页 | 线上加载 4.27MB iframe + 软件渲染下轮询握手慢：固定 `sleep(1400)` 后点击跳过会落在 iframe 尚未就绪时被吞掉，动画自动播完超过 15s 等待 → 超时判失败（实际只是晚到）。修：与 §3 同款「轮询 iframe `__gacha.state().phase==='play'` 再点击跳过」，`waitForSelector('#v-reveal.on')` 放宽到 25s。教训：**内嵌 iframe 相关步骤一律轮询状态，不要用固定 sleep 后盲点**。 |
 
 ---
 

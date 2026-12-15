@@ -1,13 +1,13 @@
 # 项目状态追踪 STATE_TRACKING
 
-> 更新：2026-12-15 23:20　版本控制：git 仓库已初始化（基线 commit `08515f6`，655 files，见文末 Git 基线记录）
+> 更新：2026-12-16 00:45　版本控制：git 仓库已初始化（基线 commit `08515f6`，655 files，见文末 Git 基线记录）
 > 项目目标见 `README.md`（保持原样，未在审计中改变）。每次任务收工后更新本文件的状态与时间戳。
 
 ## 1. 目录地图
 
 | 路径 | 角色 | 状态 |
 |---|---|---|
-| `web/` | 可运行主站（抽卡 / 揭示 / 图鉴 / 水族箱 4 视图 `v-pack` `v-reveal` `v-dex` `v-tank`）；**v15 卡面 PNG + 24 种鱼 + 方案 A 爆裂开包动画内嵌（`gacha-stage.html` iframe）**；线上 https://aquarium-blind-box.app.workbuddy.host/?sharecode=X6JFOVOWX3 （appId `wbapp_qqDcHXzuQFKgt4rSzOXSWZ`） | 可运行；**24 种鱼**；WebGL2 pixelcore + Canvas2D 降级；**已发布并线上核验通过（2026-12-15）** |
+| `web/` | 可运行主站（抽卡 / 揭示 / 图鉴 / 水族箱 4 视图 `v-pack` `v-reveal` `v-dex` `v-tank`）；**v15 卡面 PNG + 24 种鱼 + 方案 A 爆裂开包动画内嵌（`gacha-stage.html` iframe）**；**抽卡页待机 = 精灵堆叠 3D 旋转卡包（`packstage.js` Canvas2D + `assets/pack/pack_spin.png`）**；**卡包额度条（每 2 分钟可领取 5 个 · 领取后刷新）**；线上 https://aquarium-blind-box.app.workbuddy.host/?sharecode=X6JFOVOWX3 （appId `wbapp_qqDcHXzuQFKgt4rSzOXSWZ`） | 可运行；**24 种鱼**；WebGL2 pixelcore + Canvas2D 降级；**已发布并线上核验通过（2026-12-16 00:40 含新舞台 + 额度机制）** |
 | `ui-tank/` | pixelcore 管线的抽卡单屏（720×1280 内部 / 360×640 unit，46 色板） | 已交接（round 3，88%）；存在未闭合项与字体后未重交接 |
 | `docs/card-faces/` | **卡面设计 v15**（v9 厚框基线 + 四角分层 2px 方格菱形钉（无藤蔓）+ 直线分隔无波浪线/水纹；**24 种鱼 R8/SR8/SSR4/UR4 分 6 页 × 4 张**；内部画布 360×640 像素方格网格，含 `cards.js`、`index.html`、`zpix_b64.js`、`fish/` 48 张） | 当前活跃设计真源；预览 `cards-1x/2x/big1/big4/thumbs/pager/all/textproof` 全部重出并自检通过 |
 | `docs/gacha-anim/` | **拆包抽卡动画演示**（pixelcore 引擎 360×640）：`index.html`、`main.js`（含 `?embed=1` 内嵌模式）、`fishdata.js`（24 鱼 4 色遮罩，由 `tools/build_gacha_data.py` 生成）、`zpix_b64.js`、`dist/gacha-anim.html`（build-single 单文件，`web/gacha-stage.html` 即其副本） | 2 种开包方案（A 爆裂撕包 / B 星环翻牌）× 4 档稀有度动效强度；**方案 A 已并入主站抽卡流程**；`node tools/shot_gacha.mjs` 验证并通过；`docs/gacha-anim/DECISIONS.md` 记规格 |
@@ -16,9 +16,9 @@
 | `data/` | 源数据：`fish.json`（755 条）、`fish_clean.json`、`fish_fields.json`、`og.json`、`ref_b64.json`、`cache/*.html` | 静态数据 |
 | `assets/ref/` | **24 种**鱼实拍参考素材（`.webp` 原图 + 256 宽透明底抠图 `.s.png`）：主站 10 种 + 卡面扩充 14 种（斑马鱼、孔雀鱼、地图鱼、七彩神仙、白云金丝、三角灯、柠檬灯、月光鱼、珍珠马甲、丽丽鱼、荷兰凤凰、三间鼠、神仙鱼、红尾鲶） | 卡面/主站鱼图的源头（`tools/fetch_peekfish_refs.py` 抓取） |
 | `web/fish/` | **24 张** 84×52 精灵 + `sizes.json`（FISH_SPEC v1） | 主站用（卡面 24 种已全量同步） |
-| `web/assets/` | 背景 `tank_bg.png`、`card_bg.png`、`pack_bg.png`、`palette.json`、`fonts/zpix.woff2`；**`cards/<id>.png`（24 张 v15 大卡 300×412）、`thumbs/<id>.png`（24 张 v15 缩略卡 68×92）** | 主站用（卡面/缩略由 `tools/export_web_cards.mjs` 导出） |
-| `tools/` | 41 个文件（40 个脚本 + `new_frag.glsl`：素材抓取 `fetch_peekfish_refs.py`、鱼图像素化 `pixelate_fish_cards.py`、卡面截图 `shot_cards.mjs`、预览合成 `build_cards_preview.py`、抽卡动画数据 `build_gacha_data.py`、动画截图 `shot_gacha.mjs`、动画预览合成 `build_gacha_preview.py`、**主站卡面导出 `export_web_cards.mjs`**、**线上审计 `audit-online.mjs` / 线上交互核验 `verify-online.mjs`**、背景量化、精灵/资产生成、验证） | 混有旧管线历史脚本，见 `KNOWLEDGE_GAPS.md` |
-| `shots/` | 验证与交付截图（`cards-*.png`、`gacha-*.png/gif`、`pack-*.png`、`bg-*`、**线上核验 `online-pack/anim/reveal/dex/tank.png`** 等） | 约 22MB；`_*.png` 临时图（含 `_card00..23.png`、`_gacc_*`、`_ggif_*`）已 ignore |
+| `web/assets/` | 背景 `tank_bg.png`、`card_bg.png`、`pack_bg.png`、`palette.json`、`fonts/zpix.woff2`；**`cards/<id>.png`（24 张 v15 大卡 300×412）、`thumbs/<id>.png`（24 张 v15 缩略卡 68×92）**；**`pack/pack_spin.png`（6×4 帧旋转卡包图集 1440×960）+ `pack_spin.json`**（旧 `atlas.png`/`tank/*`/`net`/`ripple`/`box_*` 已删） | 主站用（卡面由 `export_web_cards.mjs` 导出；卡包图集由 `tools/gen_pack_spin.py` 生成） |
+| `tools/` | 42 个文件（41 个脚本 + `new_frag.glsl`：**旋转卡包精灵图集 `gen_pack_spin.py`**、素材抓取 `fetch_peekfish_refs.py`、鱼图像素化 `pixelate_fish_cards.py`、卡面截图 `shot_cards.mjs`、预览合成 `build_cards_preview.py`、抽卡动画数据 `build_gacha_data.py`、动画截图 `shot_gacha.mjs`、动画预览合成 `build_gacha_preview.py`、**主站卡面导出 `export_web_cards.mjs`**、**线上审计 `audit-online.mjs` / 线上交互核验 `verify-online.mjs`**、背景量化、精灵/资产生成、验证；`gen_pack_assets.py` 已标 `[历史/勿用]`） | 混有旧管线历史脚本，见 `KNOWLEDGE_GAPS.md` |
+| `shots/` | 验证与交付截图（`cards-*.png`、`gacha-*.png/gif`、`pack-*.png`、`bg-*`、**`pack-spin-sheet.png` / `pack-spin.gif`**、**线上核验 `online-{pack,anim,reveal,dex,tank,quota-cooling,zero-claimed,zero-reveal,desktop-reveal}.png`** 等） | 约 22MB；`_*.png` 临时图（含 `_card00..23.png`、`_gacc_*`、`_ggif_*`）已 ignore |
 | `verify.mjs`、`verify_pack.mjs` | 主站冒烟验证（Playwright） | 可用 |
 | `.workbuddy/memory/` | 按日工作日志（12-09 ~ 12-15，6 篇，append-only） | 原始时间线 |
 | `.learnings/` | 本次审计产出的主题知识库（README / ERRORS / LEARNINGS / STATE_TRACKING / KNOWLEDGE_GAPS） | 新增 |
@@ -29,7 +29,7 @@
 |---|---|---|
 | **卡面设计 v15**（活跃） | **内部画布 360×640 像素方格网格（一格=1 美术像素）**；**24 张卡**（R8/SR8/SSR4/UR4）：R 红绿灯/斑马鱼/孔雀鱼/熊猫鼠/白云金丝/三角灯/柠檬灯/月光鱼；SR 暹罗斗鱼/宝莲灯/巧克力娃娃/金鱼/珍珠马甲/丽丽鱼/荷兰凤凰/三间鼠；SSR 红魔鬼/地图鱼/斑马异型/神仙鱼；UR 亚洲龙鱼/七彩神仙/黑白魟/红尾鲶；大卡 300×412 + 缩略卡 **6 页 × 4 张**（`PAGES` / `PAGE_GROUPS`：R 页0-1、SR 页2-3、SSR 页4、UR 页5）+ 分页条（◀▶ + R/SR/SSR/UR 页签（同稀有度多页循环）+ 6 个页码点；←→ 逐张自动翻页、1–4 跳稀有度首页、点击可选）；字体 Zpix 12px 8× 超采样；鱼名 24px 描边+投影；**外框=v9 厚浮雕层叠外框**（rimPaint 9px 高光边 + UR 内 6px 彩虹 + 3px 内暗线 + 斜光底板 + 1px 亮饰线）；**四角=分层 2px 方格菱形主钉 r5 + 副钉 r2（无藤蔓，v15 去除）**；分隔线=1px 细直线 + 菱形组；**无波浪线、画窗无水纹**；SSR 画窗金色；R/SR/SSR 牌填充提亮（`BADGE_FILL`）；UR 镭射；5 字名 `short`（巧克力娃娃→巧克力） | `node tools/shot_cards.mjs` → `[]`（自动断言 24 张/6 页/无缺字/无越界 + 约 20 步交互，合成全部预览）；预览：`cards-2x.png`、`cards-r2-2x.png`、`cards-{sr,sr2,ssr,ur}-2x.png`、`cards-1x.png`、`cards-big1.png`、`cards-big4.png`、`cards-thumbs.png`（1360×688）、`cards-pager.png`（2056×696，六页 3×2）、`cards-all.png`（1936×1736，24 卡 6×4）、`cards-textproof.png`（1000×1372） |
 | **抽卡动画 docs/gacha-anim/** | pixelcore 引擎 360×640：`createApp` + `UiBatch` 整数像素图元 + 自有 Zpix 8× 超采样字体 + 4 色鱼图遮罩；两方案 **A 爆裂撕包**（蓄力→撕口光核/卡包两半飞出→爆闪震屏+光柱+旋转星芒+冲击环→卡面扫光升卡→结果） / **B 星环翻牌**（卡包内吸→光环+卡背展开→横向翻牌→落定）；稀有度 R/SR/SSR/UR → lv1-4（时长、星芒 5/8/12/16、火花 7/13/22/36、冲击环 1/1/2/3、闪白 0.25/0.45/0.70/0.90、震屏 1/2/3/4px、轨道星 0/2/4/6、UR 彩纸雨、SSR/UR 二次闪） | `node tools/shot_gacha.mjs` → `[]`（命中测试 + 2×4×8 关键帧 + 2 条 UR GIF）；产物 `shots/gacha-idle.png`、`gacha-{A,B}-sheet.png`、`gacha-{A,B}-UR.gif`、`gacha-hero-{A,B}.png`；单文件 `docs/gacha-anim/dist/gacha-anim.html` |
-| **主站 web/**（已并入 v15 + 方案 A） | 4 视图可切换；**24 种鱼**（`data.js` 24 条 + `fish/` 24 精灵）；**抽卡：点「开启卡包」→ `#gachaFx` 内 iframe 播方案 A 爆裂开包（`gacha-ready` 握手 → `gacha-play` fx'A'+rar+fish → `gacha-done`）→ 揭示页显示 v15 大卡 600×824（`assets/cards`）**；**图鉴 3 列 24 格 v15 缩略卡（`assets/thumbs`，未获得灰度暗化剪影）**；浮卡弹层用 v15 大卡；水族箱/底栏仍用 84×52 精灵 canvas；卡包补给防死锁；单例 shine；离开水族箱释放 context；软渲染走 Canvas2D；`#screen` 改 flex 居中修复 360×640 下画布被压扁 | `node tools/audit-online.mjs`（线上文本/资源审计，exit 0）+ `node tools/verify-online.mjs`（线上交互全流程，约 35s，exit 0；截图 `shots/online-{pack,anim,reveal,dex,tank}.png`）；本地 `node verify.mjs` / `node verify_pack.mjs` |
+| **主站 web/**（v15 + 方案 A + 旋转卡包待机 + 额度机制） | 4 视图可切换；**24 种鱼**；**抽卡待机：`packstage.js`（Canvas2D，240×240）播放 `assets/pack/pack_spin.png` 24 帧 8fps 自转（3s/圈，精灵堆叠 15 切片×24 视角）+ 上下浮动 + 阶梯椭圆背光 + 星芒/水尘**；**卡包额度条 `#quota`：每 2 分钟可领取 5 个（`QUOTA_MAX=5, QUOTA_MS=2min`），领取后 2:00 冷却倒计时 + 进度条，到期自动回满并提示；旧存档迁移满额；零卡包时高亮领取按钮 + 置灰开包按钮 + toast 引导；移除旧自动补 1 包兜底（保留新鱼 +1）**；点「开启卡包」→ `#gachaFx` iframe 播方案 A（`gacha-ready` 握手 / 6s 看门狗）→ 揭示页 v15 大卡 600×824；图鉴 3 列 24 格 v15 缩略卡；浮卡弹层 v15 大卡；水族箱/底栏 84×52 精灵；离开水族箱释放 context；`#screen` flex 居中 + 视口自适应（`unit>=2` 取整，其余等比） | `node tools/audit-online.mjs`（exit 0）+ `node tools/verify-online.mjs`（约 70s，exit 0；覆盖资源/首屏/舞台帧推进/额度领取-冷却-刷新/开包/图鉴/水族箱/桌面 1366×768/零卡包老存档；`VERIFY_URL` 可指向本地）；本地 `node verify.mjs` / `node verify_pack.mjs` |
 | **公开链接（线上）** | https://aquarium-blind-box.app.workbuddy.host/?sharecode=X6JFOVOWX3 （appId `wbapp_qqDcHXzuQFKgt4rSzOXSWZ`，发布目录 `web/`，`.wbapp_*.genie` 标记）；2026-12-15 23:07 重新发布覆盖（`verified: true`） | 线上核验通过：24 鱼数据 + 24×(card/thumb/fish) 资源全 200；`AQUARIUM · 24 种` / `4/24` / `爆裂开包`；抽中 UR 红尾鲶 `fx A · dur 1.95 · lv4` → 揭示 `card-v15` 600×824 `phractocephalus-hemioliopterus.png`；图鉴 24 格/3 列/owned 5 → `5/24`、新鱼返还卡包 3；水族箱正常；0 console/page/HTTP 错误。**23:35 线上修复**：桌面小窗口只看到待机玻璃缸（"开启卡包"被裁到屏外，ERRORS W15）→ `fit()` 改为 `unit>=2` 取整数倍、其余等比适配 + 开包握手 6s 看门狗（W16），重新发布并复测通过（含 1366×768 桌面回归） |
 | **pixelcore 抽卡屏 ui-tank/** | 世界层 bake（水体圆顶法线+三条光柱；金框/卷草/徽章/卡包/概率面板）→ UI 层 `drawUi` 四态；字体已改 8× 超采样 Zpix（`cjkfont.js`）。3 轮 round 后 `HANDOVER: OK at 88 % (min 40/45)`（round 3）。之后字体修复 + round 4（新计时 min 1/45，lone-px 0.0%，flat 65% 未闭合），**未重拍状态总表、未重新 `--handover`** | `ui-tank/DECISIONS.md`、`ui-tank/shots/LOG.md`、`shots/rounds/r03/sheet.png`、`fix1_textproof.png` |
 | **数据/资产** | 源数据 755 条；**主站接入 24 种鱼**（与卡面 24 条一一对应，R8/SR8/SSR4/UR4；统一短名 宝莲灯 / 斑马异型 / 巧克力娃娃）；卡面 24 种；参考素材 24 种；三套鱼图（卡面 fish / 主站 fish 84×52 / 主站 assets/cards+thumbs，见 `LEARNINGS.md` §2.5） | `web/data.js`（24 条完整玩法字段）、`web/fish/sizes.json`（24）、`web/assets/cards|thumbs`（24+24，`tools/export_web_cards.mjs` 导出）、`assets/ref/`、`docs/card-faces/fish/`、`docs/gacha-anim/fishdata.js` |
@@ -50,7 +50,8 @@
 | 主站精灵同步 | `python tools/unify_fish_spec.py` | 读 `web/data.js` 的 24 种 → 写 `web/fish/<id>.png`（84×52）+ `sizes.json`；`BODY_CM` 表在脚本顶部 |
 | 主站验证（本地） | `node verify.mjs`（可加 `?q=` 参数，环境变量 `Q`）；`node verify_pack.mjs` | 0 console/pageerror；关键状态字段通过 |
 | 线上审计（文本/资源） | `node tools/audit-online.mjs` | exit 0；先访问分享链接取 Cookie，再拉 index/data/ui/css/gacha-stage（base64 解码）核 24 鱼/14 新鱼/短名/内嵌协议/卡面与缩略标记 |
-| 线上交互核验（Playwright） | `node tools/verify-online.mjs` | swiftshader；主流程视口 360×640 dsf2 + **桌面回归 1366×768@1**；约 50s（建议后台跑）；exit 0 且 `ok:true`；依次核首屏/开包动画（`fx A` + `state()`）/点击跳过揭示 v15 卡/收好卡片→图鉴 24 格 3 列→水族箱→**桌面 1366×768 整页在屏内、`#packBtn` 可点、开包揭晓卡面在屏内**；写 `shots/online-{pack,anim,reveal,dex,tank,desktop-reveal}.png` |
+| 线上交互核验（Playwright） | `node tools/verify-online.mjs`（可加 `VERIFY_URL=http://127.0.0.1:8899/index.html` 本地预演） | swiftshader；主流程 360×640@2 + 桌面回归 1366×768@1 + 零卡包老存档场景；约 70s（建议后台跑）；exit 0 且 `ok:true`；§1 资源（含 packstage/pack_spin）→§2 首屏+旋转舞台就绪/已绘制/帧推进+额度初始→§2.5 领取 3→8、冷却、到期自动回满→§3 开包动画→§4 图鉴→§5 水族箱→§6 桌面（含额度条可点）→§7 零卡包老存档恢复→开包揭晓；写 `shots/online-{pack,anim,reveal,dex,tank,quota-cooling,zero-claimed,zero-reveal,desktop-reveal}.png` |
+| 旋转卡包图集生成 | `python tools/gen_pack_spin.py` | 15 层切片 × 24 视角 → `web/assets/pack/pack_spin.png`（1440×960，6×4 帧，240×240/帧）+ `pack_spin.json`；预览 `shots/pack-spin-sheet.png`、`shots/pack-spin.gif`；stdout 打印 atlas/帧数/补洞数/字节数 |
 | 发布到公开链接 | 内置发布工具 `workbuddy_sites_deploy`（`directory = …/水族箱盲盒/web`，`userAskedToPublish: true`，`domainPrefix: aquarium-blind-box`，`entryHtml: index.html`） | 覆盖同一应用（链接不变）；返回 `verified:true`；发布前确保 `web/` 全部落盘，发布后必须跑上面两条线上核验 |
 | pixelcore 抽卡屏 round | `CHROME="C:/Users/jianpeiyan/AppData/Local/ms-playwright/chromium-1255/chrome-win64/chrome.exe" PX_PORT=<port> PX_GPU=swiftshader node ~/.workbuddy/skills/pixelcore/scripts/round.mjs …`（`--start --budget 45 --kind ui`；交接用 `--handover`） | 软件渲染约 3.3 min/轮，**前台运行**；刚改过代码需先补跑 round 再 handover |
 | 其它工具 | `tools/*.mjs`（`check_albedo`、`check_v09`、`audit-online`、`verify-online`、`verify-two`、`shot_*` 等） | 多数为某一轮专用，先读文件头再决定是否复用 |
@@ -58,7 +59,7 @@
 ## 4. 验证门禁（DoD）
 
 - **改卡面**：`shot_cards.mjs` 错误 `[]`（含 total/fit/missing/交互断言）→ 重合成预览 → 读 1× `cards-1x.png` + 2× 单卡/四卡对比 + `cards-pager.png`（分页条与 3 张页居中）+ `cards-all.png`（24 卡总览）+ 文字 proof（鱼名/标签/原产地/℃/拉丁名）→ 检查四稀有度主题色、装饰不压字/不出界、投影与缩略卡一致。
-- **改主站**：`verify.mjs`、`verify_pack.mjs` 无报错 → 检查视图切换、卡包计数守恒、朝向/布局回归 → 看关键截图；**若发布：发布后 `node tools/audit-online.mjs` 与 `node tools/verify-online.mjs` 均 exit 0，并目检 `shots/online-*.png`（首屏居中 / 动画进行中 / v15 大卡 / 图鉴 24 格第一排完整 / 水族箱）**。
+- **改主站**：`verify.mjs`、`verify_pack.mjs` 无报错 → 检查视图切换、卡包计数守恒、朝向/布局回归 → 看关键截图；**若发布：发布后 `node tools/audit-online.mjs` 与 `node tools/verify-online.mjs` 均 exit 0，并目检 `shots/online-*.png`（首屏含旋转卡包与额度条 / 动画进行中 / v15 大卡 / 图鉴 / 水族箱 / 冷却态 / 零卡包领取态）**；改舞台或额度逻辑后先本地 `VERIFY_URL=http://127.0.0.1:8899/index.html node tools/verify-online.mjs` 预演。
 - **改卡面并同步主站**：`shot_cards.mjs` `[]` → `python tools/build_gacha_data.py`（如需动画数据）→ `node tools/export_web_cards.mjs` `[]` →（若改动画 `main.js`）重建单文件并复制 `web/gacha-stage.html` → 本地冒烟 → 发布 → 线上核验两条。
 - **改 ui-tank**：跑 round → `lone-px ≤ 1%`、regions ok、0 console/GL error → 再 `--handover`；改动 `main.js` 后必须补跑一轮。
 - **通用**：不猜（L1/L2/L3）→ 改完必验证 → 交付写文件路径 + 结果 + 遗留 → 更新 `STATE_TRACKING.md` 与当日 memory 日志。
@@ -70,8 +71,8 @@
 3. **M2 管线验证**（12-15）：`ui-tank/` 抽卡单屏按 pixelcore 规格→round→交接（88%）；未闭合 `flat 65%`；字体修复待重交接。
 4. **M3 卡面定稿**（12-15）：`docs/card-faces/` 最终定为 **v15**（v9 厚浮雕层叠外框 + 2px 方格菱形 + 宝石/圆徽 + 翼耳名牌 + 字体 8× 超采样/名称投影/SSR 金背景/牌提亮；四角只留分层 2px 方格菱形主钉 r5 + 副钉 r2（藤蔓线在 v15 去除）；内部波浪线/画窗水纹已删且分隔线为 1px 直线 + 菱形组；鱼种 **24 种** R8/SR8/SSR4/UR4 分 6 页 × 4 张 + 分页条/页码点；v10–v12 HUD 线框边框、v13 HUD 几何角饰均被否）；预览合成已脚本化并带自动自检（`shot_cards.mjs` 断言 total/pages/fit/missing/交互 + `build_cards_preview.py` 6 张合成图）。
 5. **M3.5 抽卡动画试验**（12-15）：`docs/gacha-anim/` 用 pixelcore 引擎做拆包抽卡动画 **2 种方案**（A 爆裂撕包 / B 星环翻牌），R/SR/SSR/UR 四档动效强度；`tools/shot_gacha.mjs` 自动验证 + 对照表 + GIF；build-single 产出单文件 HTML。**用户选定方案 A，并已并入主站抽卡流程**（`?embed=1` iframe + postMessage 握手）。
-6. **M4 主站换装 + 线上同步**（12-15 完成第一版）：主站 `web/` 接入 v15 卡面 PNG（大卡 + 图鉴缩略卡）、24 种鱼、方案 A 爆裂开包动画，并**重新发布到公开链接**（同一链接覆盖）。下一步三屏统一（**内部画布 360×640 像素方格网格**，一格 = 1 美术像素）仍待做：抽卡/图鉴/水族箱逐步从 `web/` 原型样式迁到 v15 卡面语言（`ui-tank/` 为历史产物）。
-7. **M5 内容扩容**：卡面 24 种 = 主站 24 种 → MVP 60–100 种（源数据 755 条）；每次发布前核对线上版本（`audit-online` + `verify-online`）。
+6. **M4 主站换装 + 线上同步**（12-15 完成第一版；12-16 追加待机动画重做 + 额度机制）：主站 `web/` 接入 v15 卡面 PNG（大卡 + 图鉴缩略卡）、24 种鱼、方案 A 爆裂开包动画，并**重新发布到公开链接**（同一链接覆盖）。下一步三屏统一（**内部画布 360×640 像素方格网格**，一格 = 1 美术像素）仍待做：抽卡/图鉴/水族箱逐步从 `web/` 原型样式迁到 v15 卡面语言（`ui-tank/` 为历史产物）。
+7. **M5 内容扩容**：卡面 24 种 = 主站 24 种 → MVP 60–100 种（源数据 755 条）；每次发布前核对线上版本（`audit-online` + `verify-online`）。**12-16 已上线**：抽卡待机改为精灵堆叠 3D 旋转卡包（`gen_pack_spin.py` + Canvas2D `packstage.js`）；卡包额度每 2 分钟可领 5 个（领取后 2:00 冷却、到期自动回满、零卡包引导）。
 
 ## 6. Git 基线记录
 

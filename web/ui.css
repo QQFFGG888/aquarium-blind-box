@@ -16,15 +16,15 @@
   /* ═══ 全局调色板（38 色）—— 由 tools/palette.py 生成，界面只许用这些颜色 ═══ */
   --neutral-0: #0a0812; --neutral-1: #1c1928; --neutral-2: #3a3550;
   --neutral-3: #756f92; --neutral-4: #f0ecdf;
-  --water-0: #0b2e50; --water-1: #1d5469; --water-2: #1e7d83;
-  --water-3: #5da39b; --water-4: #90cab3;
+  --water-0: #0b2e50; --water-1: #1d5469; --water-2: #1e5f94;
+  --water-3: #5da39b; --water-4: #7fb9df;
   --stone-0: #2a2b4a; --stone-1: #44515f; --stone-2: #5c7a75;
-  --stone-3: #87a18f; --stone-4: #b4caaa;
+  --stone-3: #8fb6d4; --stone-4: #b4caaa;
   --plant-0: #262b26; --plant-1: #364e28; --plant-2: #3e7421;
   --plant-3: #669639; --plant-4: #8eb953;
   --sand-0: #4e3542; --sand-1: #8c7b62; --sand-2: #d3c58b; --sand-3: #ecde95;
   --surf-0: #a8d6bd; --surf-1: #dcefe0;
-  --warm-0: #43141f; --warm-1: #86202e; --warm-2: #c9473a; --warm-3: #ef8a4c; --warm-4: #f6c98c;
+  --warm-0: #43141f; --warm-1: #86202e; --warm-2: #c9473a; --warm-3: #ef8a4c; --warm-4: #ffb29a;
   --cool-0: #0f2649; --cool-1: #1d4d84; --cool-2: #3d8ac2; --cool-3: #7cc3e0;
   --gold-0: #6a4a12; --gold-1: #a87d28; --gold-2: #dfb045;
 
@@ -137,7 +137,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .mark {
   position: relative; width: calc(var(--u) * 13); height: calc(var(--u) * 13);
   flex: 0 0 auto;
-  background-color: #1e7d83;
+  background-color: #1e5f94;
   border: 2px solid #dcefe0;
   box-shadow: inset 0 0 0 1px #0f2649;
   clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, 100% 2px,
@@ -147,12 +147,12 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .mark i {   /* 水面 */
   position: absolute; left: 0; right: 0; top: 0; height: 38%;
-  background-color: #90cab3;
+  background-color: #7fb9df;
   box-shadow: 0 1px 0 rgba(0,0,0,.28);
 }
 .mark b {   /* 小鱼剪影 */
   position: absolute; left: 30%; top: 58%; width: 46%; height: 22%;
-  background-color: #f6c98c;
+  background-color: #ffb29a;
   clip-path: polygon(18% 0, 100% 0, 100% 100%, 18% 100%, 0 50%);
 }
 .brand-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -162,7 +162,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   white-space: nowrap;
 }
 .sub {
-  font-size: 9px; letter-spacing: 1px; color: #87a18f;
+  font-size: 9px; letter-spacing: 1px; color: #8fb6d4;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
@@ -172,11 +172,11 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   display: flex; align-items: center; gap: calc(var(--u) * 2);
   padding: calc(var(--u) * 2) calc(var(--u) * 3);
   background-color: #1c1928;
-  border: 1px solid #1e7d83;
+  border: 1px solid #1e5f94;
   box-shadow: inset 0 2px 0 rgba(116,182,221,.14), inset 0 -2px 0 rgba(0,0,0,.42);
   white-space: nowrap;
 }
-.stat .k { font-size: 9px; letter-spacing: 1px; color: #87a18f; }
+.stat .k { font-size: 9px; letter-spacing: 1px; color: #8fb6d4; }
 .stat .v { font-size: 13px; font-weight: 700; color: #f0ecdf; line-height: 1; }
 /* 图标：纯色像素块拼出的小图形 */
 .stat .ico { position: relative; width: calc(var(--u) * 6); height: calc(var(--u) * 6); flex: 0 0 auto; }
@@ -191,7 +191,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   box-shadow: inset 0 2px 0 #a8d6bd, inset 0 -2px 0 #3d8ac2;
 }
 .ico-lv {
-  background-color: #f6c98c;
+  background-color: #ffb29a;
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 
@@ -216,7 +216,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #nav button.on { background: rgba(11, 46, 80, .92); color: var(--paper); }
 #nav button.on::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: 0;
-  height: calc(var(--u) * 2); background: var(--water-hi);
+  height: calc(var(--u) * 2); background: #4aa0d2;
 }
 
 /* ───────── 视图 ───────── */
@@ -274,7 +274,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #v-pack {
   flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 7);
   padding-bottom: calc(var(--u) * 4);
-  background-color: #041a1d;
+  background-color: #04162a;
 }
 
 #stage {
@@ -282,20 +282,20 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   display: flex; align-items: center; justify-content: center;
   overflow: hidden;
   background:
-    radial-gradient(120% 80% at 50% 18%, #0d4a4c 0%, #072f33 44%, #041a1d 100%);
+    radial-gradient(120% 80% at 50% 18%, #0f3d60 0%, #082640 44%, #04162a 100%);
 }
 /* 舞台内的稀疏光尘（纯 CSS 像素点，静态） */
 #stage::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
   background-image:
-    radial-gradient(circle, rgba(143,232,210,.5) 1px, transparent 1px),
-    radial-gradient(circle, rgba(54,176,158,.34) 1px, transparent 1px);
+    radial-gradient(circle, rgba(168,220,245,.5) 1px, transparent 1px),
+    radial-gradient(circle, rgba(74,160,210,.34) 1px, transparent 1px);
   background-size: 64px 64px, 96px 96px;
   background-position: 8px 12px, 40px 44px;
 }
 #packCanvas { display: block; image-rendering: pixelated; position: relative; z-index: 1; margin-top: 56px; }
 
-/* ───────── 开启卡包按钮：枕形软包同款 —— 上下奶白锯齿封口 + 青绿浮雕框 + 奶白竖褶面板 ───────── */
+/* ───────── 开启卡包按钮：枕形软包同款 —— 上下奶白锯齿封口 + 海蓝浮雕框 + 奶白竖褶面板 ───────── */
 .packbtn {
   position: relative; z-index: 2; display: block;
   width: 480px; height: 138px; padding: 0; border: 0; background: none; cursor: pointer;
@@ -303,7 +303,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   filter: drop-shadow(0 7px 0 rgba(2, 12, 14, .66));
   transition: transform .1s steps(2), filter .1s;
 }
-/* 枕形主体：三层框（深青描边 → 青绿暗框 → 亮青绿浮雕）+ 奶白面板；上下各让出 10px 给封口压边 */
+/* 枕形主体：三层框（深蓝描边 → 海蓝暗框 → 亮海蓝浮雕）+ 奶白面板；上下各让出 10px 给封口压边 */
 .packbtn .pb-l { position: absolute; display: block; pointer-events: none; }
 .packbtn .pb-l, .packbtn .pb-field {
   clip-path: polygon(
@@ -330,18 +330,18 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
     2px calc(100% - 12px), 0 calc(100% - 12px),
     0 12px, 2px 12px, 2px 10px, 4px 10px, 4px 8px, 6px 8px, 6px 6px, 8px 6px, 8px 4px, 10px 4px, 10px 2px, 12px 2px);
 }
-.packbtn .pb-deep { top: 10px; bottom: 10px; left: 0; right: 0; background: #072a2e; }
-.packbtn .pb-mid { top: 13px; bottom: 13px; left: 3px; right: 3px; background: #0d4244; box-shadow: inset 0 0 0 2px #36b09e; }
+.packbtn .pb-deep { top: 10px; bottom: 10px; left: 0; right: 0; background: #082236; }
+.packbtn .pb-mid { top: 13px; bottom: 13px; left: 3px; right: 3px; background: #0d2c4d; box-shadow: inset 0 0 0 2px #4aa0d2; }
 .packbtn .pb-hi {
-  top: 16px; bottom: 16px; left: 6px; right: 6px; background: #36b09e;
-  box-shadow: inset 0 5px 0 #8fe8d2, inset 0 -6px 0 #1d7a78, inset 3px 0 0 rgba(143, 232, 210, .55), inset -3px 0 0 rgba(13, 66, 68, .55);
+  top: 16px; bottom: 16px; left: 6px; right: 6px; background: #4aa0d2;
+  box-shadow: inset 0 5px 0 #a8dcf5, inset 0 -6px 0 #1e5f94, inset 3px 0 0 rgba(168, 220, 245, .55), inset -3px 0 0 rgba(13, 44, 77, .55);
 }
 .packbtn .pb-field {
   position: absolute; top: 20px; bottom: 20px; left: 10px; right: 10px; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
   background-color: #fff9e8;
   background-image: repeating-linear-gradient(90deg, #fff9e8 0 10px, #f0e3c4 10px 20px);
-  box-shadow: inset 0 0 0 2px #bea97c, inset 0 0 0 3px #0d4244, inset 0 5px 0 0 rgba(7, 42, 46, .16), inset 0 -4px 0 0 rgba(255, 249, 232, .35);
+  box-shadow: inset 0 0 0 2px #bea97c, inset 0 0 0 3px #0d2c4d, inset 0 5px 0 0 rgba(8, 34, 54, .16), inset 0 -4px 0 0 rgba(255, 249, 232, .35);
   pointer-events: none;
 }
 /* 上下奶白锯齿封口（压边盖在枕形主体上下沿，比主体略窄，两侧露出圆肩） */
@@ -357,7 +357,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .packbtn .pb-zig-top i { bottom: 4px; background: #d8c79c; box-shadow: 0 2px 0 #bea97c; }
 .packbtn .pb-zig-bot i { top: 4px; background: #d8c79c; box-shadow: 0 -2px 0 #bea97c; }
 .packbtn .pb-row { position: relative; display: flex; align-items: center; gap: 14px; }
-/* 迷你软包徽：奶白锯齿外沿 + 青绿枕形身 + 珊瑚橙菱徽 */
+/* 迷你软包徽：奶白锯齿外沿 + 海蓝枕形身 + 珊瑚橙菱徽 */
 .packbtn .pb-ico {
   position: relative; display: block; width: 34px; height: 46px; flex: 0 0 auto;
   background-color: #f0e3c4;
@@ -368,20 +368,20 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .packbtn .pb-ico::before {
   content: ""; position: absolute; left: 0; right: 0; top: 8px; bottom: 8px;
-  background-color: #1d7a78;
-  background-image: linear-gradient(180deg, #36b09e 0%, #1d7a78 46%, #146662 100%);
-  box-shadow: inset 0 2px 0 #8fe8d2, inset 0 -2px 0 #0d4244, inset 2px 0 0 rgba(143, 232, 210, .4), inset -2px 0 0 rgba(7, 42, 46, .4);
+  background-color: #1e5f94;
+  background-image: linear-gradient(180deg, #4aa0d2 0%, #1e5f94 46%, #164a78 100%);
+  box-shadow: inset 0 2px 0 #a8dcf5, inset 0 -2px 0 #0d2c4d, inset 2px 0 0 rgba(168, 220, 245, .4), inset -2px 0 0 rgba(8, 34, 54, .4);
 }
 .packbtn .pb-ico::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px;
-  background: #fc7f60; box-shadow: 0 0 0 2px #072a2e, inset 2px 2px 0 #ffb29a, inset -2px -2px 0 #ce4a34;
+  background: #fc7f60; box-shadow: 0 0 0 2px #082236, inset 2px 2px 0 #ffb29a, inset -2px -2px 0 #ce4a34;
   transform: rotate(45deg);
 }
 .packbtn .pb-txt {
-  font-size: 28px; font-weight: 700; letter-spacing: 5px; line-height: 1; color: #0b3b3d;
-  text-shadow: 0 3px 0 #9fe3cf, 1px 0 0 rgba(255, 249, 232, .9), -1px 0 0 rgba(255, 249, 232, .9), 0 -1px 0 rgba(255, 249, 232, .9);
+  font-size: 28px; font-weight: 700; letter-spacing: 5px; line-height: 1; color: #0a3156;
+  text-shadow: 0 3px 0 #9bd2ee, 1px 0 0 rgba(255, 249, 232, .9), -1px 0 0 rgba(255, 249, 232, .9), 0 -1px 0 rgba(255, 249, 232, .9);
 }
-.packbtn .pb-sub { font-size: 11px; letter-spacing: 1px; line-height: 1.2; color: #1f6f68; text-shadow: 0 1px 0 rgba(255, 249, 232, .75); }
+.packbtn .pb-sub { font-size: 11px; letter-spacing: 1px; line-height: 1.2; color: #1d5780; text-shadow: 0 1px 0 rgba(255, 249, 232, .75); }
 .packbtn:active { transform: translateY(4px); filter: drop-shadow(0 3px 0 rgba(2, 12, 14, .66)); }
 .packbtn.busy { pointer-events: none; }
 .packbtn.busy .pb-field { filter: brightness(.93) saturate(.92); }
@@ -389,42 +389,47 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .packbtn.pulse { animation: pbPulse .45s steps(3); }
 @keyframes pbPulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
-#hint { position: relative; z-index: 2; font-size: 10px; letter-spacing: 1px; color: #9fd6c6; }
+#hint { position: relative; z-index: 2; font-size: 10px; letter-spacing: 1px; color: #9fcbe4; }
 
 /* ═══════════ 开卡结果：观鱼盒 ═══════════ */
 #v-reveal {
-  /* 卡面顶边 = 156px：与六镜动画落定帧（600×824 @ (60,156)）逐像素重合，切换无跳动、无二次入场 */
+  /* 视图从顶栏+导航下方开始（top:122），卡面顶边 = 122 + 34 = 156px：
+     既与六镜动画落定帧（600×824 @ (60,156)）逐像素重合，也不遮挡顶栏/导航、不拦截它们的点击 */
+  top: 122px; z-index: 46;
   flex-direction: column; align-items: center; justify-content: flex-start; gap: calc(var(--u) * 7);
-  padding-top: 156px;
-  background-color: #072a2e;
-  background-image: radial-gradient(#0a393d 1px, transparent 1px);
+  padding-top: 34px;
+  background-color: #082236;
+  background-image: radial-gradient(#0b2e48 1px, transparent 1px);
   background-size: 12px 12px;
 }
+/* 开包动画落定后：背景动效继续在揭示页背后播放 → 揭示页背景透明，露出 #gachaFx 画布 */
+#v-reveal.fx-bg { background-color: transparent; background-image: none; }
+#v-reveal.fx-bg::before { display: none; }
 #v-reveal::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background-image:
-    radial-gradient(circle, rgba(143,232,210,.4) 1px, transparent 1px);
+    radial-gradient(circle, rgba(168,220,245,.4) 1px, transparent 1px);
   background-size: 72px 72px; opacity: .32;
 }
 #v-reveal > * { position: relative; z-index: 1; }
 
-/* 收好卡片：放大为主操作按钮（青绿浮雕 + 奶白字 + 珊瑚底线 + 奶白顶光），与软包卡包同语言 */
+/* 收好卡片：放大为主操作按钮（海蓝浮雕 + 奶白字 + 珊瑚底线 + 奶白顶光），与软包卡包同语言 */
 #btnNext {
   height: calc(var(--u) * 30);
   min-width: 420px; padding: 0 calc(var(--u) * 22);
   font-size: 24px; letter-spacing: 8px; line-height: 1; color: #fff9e8;
-  background-color: #1d7a78;
+  background-color: #1e5f94;
   background-image:
     linear-gradient(180deg, transparent calc(100% - 20px), #fc7f60 calc(100% - 20px) calc(100% - 16px), transparent calc(100% - 16px)),
-    linear-gradient(180deg, rgba(143, 232, 210, .28), transparent 45%),
-    repeating-linear-gradient(90deg, #228a84 0 12px, #1a6f6d 12px 24px);
+    linear-gradient(180deg, rgba(168, 220, 245, .28), transparent 45%),
+    repeating-linear-gradient(90deg, #2468a0 0 12px, #1a5486 12px 24px);
   background-size: auto;
-  border: 4px solid #072a2e;
+  border: 4px solid #082236;
   box-shadow:
-    inset 0 5px 0 #4cc4ae,
-    inset 0 -9px 0 #0d4244,
-    inset 3px 0 0 rgba(143, 232, 210, .40),
-    inset -3px 0 0 rgba(13, 66, 68, .55);
+    inset 0 5px 0 #6ec0e8,
+    inset 0 -9px 0 #0d2c4d,
+    inset 3px 0 0 rgba(168, 220, 245, .40),
+    inset -3px 0 0 rgba(13, 44, 77, .55);
   clip-path: polygon(
     12px 0, calc(100% - 12px) 0,
     calc(100% - 12px) 2px, calc(100% - 10px) 2px,
@@ -448,7 +453,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
     4px calc(100% - 10px), 2px calc(100% - 10px),
     2px calc(100% - 12px), 0 calc(100% - 12px),
     0 12px, 2px 12px, 2px 10px, 4px 10px, 4px 8px, 6px 8px, 6px 6px, 8px 6px, 8px 4px, 10px 4px, 10px 2px, 12px 2px);;
-  text-shadow: 0 3px 0 #072a2e, 2px 2px 0 #072a2e, -2px 0 0 #072a2e, 0 -2px 0 #072a2e, 2px 0 0 #072a2e;
+  text-shadow: 0 3px 0 #082236, 2px 2px 0 #082236, -2px 0 0 #082236, 0 -2px 0 #082236, 2px 0 0 #082236;
   filter: drop-shadow(0 6px 0 rgba(2, 12, 14, .66));
 }
 #btnNext::before {
@@ -467,7 +472,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   --cbezel: #3d8ac2;   /* 外框（稀有度色） */
   --cbezel2: #1d5469;  /* 外框暗阶 */
   --cbg: #1d5469;      /* 卡底 */
-  --cbg-2: #1e7d83;    /* 噪点亮 */
+  --cbg-2: #1e5f94;    /* 噪点亮 */
   --cink: #f0ecdf;     /* 主文字 */
   --cink-2: #a8d6bd;   /* 次文字 */
   --cline: #0f2649;    /* 内描边 */
@@ -538,13 +543,13 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* SR · 银：亮银外框 + 双层内亮线 */
 .card[data-r="2"] {
   --rc: var(--shine);
-  --cbezel: #dcefe0; --cbezel2: #87a18f;
+  --cbezel: #dcefe0; --cbezel2: #8fb6d4;
   --cbg: #5c7a75; --cbg-2: #756f92; --cbg-3: #44515f;
   --cink: #f0ecdf; --cink-2: #dcefe0; --cline: #2a2b4a;
   background-color: #dcefe0;
 }
 .card[data-r="2"] .card-inner {
-  box-shadow: inset 0 0 0 1px #87a18f, inset 0 2px 0 rgba(255,255,255,.22), inset 0 -2px 0 rgba(0,0,0,.24);
+  box-shadow: inset 0 0 0 1px #8fb6d4, inset 0 2px 0 rgba(255,255,255,.22), inset 0 -2px 0 rgba(0,0,0,.24);
 }
 /* SSR · 金：提亮提饱和的金色点阵框 */
 .card[data-r="3"] {
@@ -789,7 +794,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .tankbox[data-r="4"] .tb-rar {
   color: #1c1928; border-color: rgba(20,8,32,.65);
   background-image: repeating-linear-gradient(90deg,
-    #f6c98c 0 4px, #f6c98c 4px 8px, #ecde95 8px 12px,
+    #ffb29a 0 4px, #ffb29a 4px 8px, #ecde95 8px 12px,
     #b4caaa 12px 16px, #7cc3e0 16px 20px, #7cc3e0 20px 24px);
   background-size: 24px 100%;
   background-repeat: repeat;
@@ -910,7 +915,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* 稀有度主题色 → 观察盒描边与角标 */
 .dx[data-r="1"] { --rc: #7cc3e0; }
 .dx[data-r="2"] { --rc: #dcefe0; }
-.dx[data-r="3"] { --rc: #f6c98c; }
+.dx[data-r="3"] { --rc: #ffb29a; }
 .dx[data-r="4"] { --rc: #7cc3e0; }
 .dx:hover { transform: translateY(-2px); filter: brightness(1.08); }
 .dx:active { transform: translateY(0); }
@@ -965,7 +970,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .dx[data-r="4"] .th { box-shadow: 0 0 0 1px rgba(200,150,255,.65), 0 0 12px rgba(200,150,255,.5); }
 
 .dx .nm { font-size: 11px; font-weight: 700; color: #f0ecdf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dx .lt { font-size: 9px; color: #90cab3; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dx .lt { font-size: 9px; color: #7fb9df; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dx.lock { opacity: .55; filter: grayscale(.85); cursor: default; }
 .dx.lock:hover { transform: none; filter: grayscale(.85); }
 
@@ -1045,8 +1050,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   box-shadow: inset 0 2px 0 rgba(116,182,221,.18);
   overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
 }
-.bar-hint { font-size: 10px; color: #87a18f; letter-spacing: 1px; align-self: center; padding: 0 calc(var(--u) * 2); }
-#tankBar .cnt { margin-left: auto; align-self: center; font-size: 10px; color: #87a18f; letter-spacing: 1px; white-space: nowrap; }
+.bar-hint { font-size: 10px; color: #8fb6d4; letter-spacing: 1px; align-self: center; padding: 0 calc(var(--u) * 2); }
+#tankBar .cnt { margin-left: auto; align-self: center; font-size: 10px; color: #8fb6d4; letter-spacing: 1px; white-space: nowrap; }
 
 .fishchip {
   --rc: #7cc3e0;
@@ -1062,7 +1067,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .fishchip[data-r="1"] { --rc: #7cc3e0; }
 .fishchip[data-r="2"] { --rc: #dcefe0; }
-.fishchip[data-r="3"] { --rc: #f6c98c; }
+.fishchip[data-r="3"] { --rc: #ffb29a; }
 .fishchip[data-r="4"] { --rc: #7cc3e0; }
 .fishchip:active { transform: translateY(1px); }
 /* 缩略图：小观察盒 */
@@ -1094,7 +1099,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   transform: rotate(45deg) scale(.5); opacity: 0;
 }
 .fishchip .nm {
-  max-width: 100%; font-size: 10px; color: #90cab3;
+  max-width: 100%; font-size: 10px; color: #7fb9df;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 /* 选中入缸：主题色粗边 + 顶部高亮条 + 对勾 */
@@ -1160,7 +1165,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 #toast.on { opacity: 1; }
 
-#err { position: fixed; left: 8px; bottom: 8px; color: #f6c98c; opacity: 0.85; font: 11px/1.4 monospace; white-space: pre-wrap; z-index: 40; }
+#err { position: fixed; left: 8px; bottom: 8px; color: #ffb29a; opacity: 0.85; font: 11px/1.4 monospace; white-space: pre-wrap; z-index: 40; }
 
 /* ═══════════ 加载界面（像素风，与游戏同配色） ═══════════ */
 #loading {
@@ -1180,7 +1185,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   position: relative; width: 124px; height: 104px;
   background-color: #5da39b;
   border: 6px solid #dcefe0;
-  box-shadow: inset 0 0 0 2px #1e7d83, 0 4px 0 rgba(0,0,0,.45);
+  box-shadow: inset 0 0 0 2px #1e5f94, 0 4px 0 rgba(0,0,0,.45);
   clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 4px, 100% 4px,
     100% calc(100% - 4px), calc(100% - 6px) calc(100% - 4px), calc(100% - 6px) 100%,
     6px 100%, 6px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 6px 4px);
@@ -1189,8 +1194,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* 水位：纯色块，上下起伏（steps 保持像素跳变） */
 .ld-water {
   position: absolute; left: 0; right: 0; top: 0; height: 42%;
-  background-color: #90cab3;
-  box-shadow: 0 2px 0 #1e7d83;
+  background-color: #7fb9df;
+  box-shadow: 0 2px 0 #1e5f94;
   animation: ldWater 2.4s steps(8) infinite;
 }
 @keyframes ldWater { 0%,100% { height: 38%; } 50% { height: 48%; } }
@@ -1221,7 +1226,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .ld-fish::after {    /* 尾鳍 */
   content: ""; position: absolute;
-  left: 0; top: 2px; width: 10px; height: 16px; background-color: #f6c98c;
+  left: 0; top: 2px; width: 10px; height: 16px; background-color: #ffb29a;
   clip-path: polygon(100% 0, 100% 100%, 0 50%);
 }
 /* 眼睛：独立像素点，落在鱼头前端 */
@@ -1245,7 +1250,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* 进度条：硬边分段像素格 */
 .ld-bar {
   width: 168px; height: 10px; padding: 2px;
-  background-color: #0f2649; border: 2px solid #1e7d83;
+  background-color: #0f2649; border: 2px solid #1e5f94;
 }
 .ld-bar i {
   display: block; height: 100%; width: 0;
@@ -1253,7 +1258,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   image-rendering: pixelated;
   transition: width .25s steps(8);
 }
-.ld-hint { font-size: 10px; letter-spacing: 1px; color: #87a18f; }
+.ld-hint { font-size: 10px; letter-spacing: 1px; color: #8fb6d4; }
 
 /* ═══════════ v15 卡面（pixelcore / docs/card-faces 像素卡）+ 爆裂开包动画 ═══════════ */
 #cardSlot { width: 600px; }
@@ -1275,25 +1280,29 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .cm-stage > .card.card-v15 { width: 600px; }
 .cm-stage > .card.card-v15 .face { width: 600px; height: 824px; }
 
-/* 爆裂开包动画覆盖层：720×1280 画布内的 pixelcore 单文件 iframe */
+/* 开包动画层：只覆盖主内容区（y=122 以下），顶栏/导航始终可见、可点，不被动画遮挡 */
 #gachaFx {
-  position: absolute; inset: 0; z-index: 45; display: none;
-  background-color: #072a2e;
-  background-image: radial-gradient(#0a393d 1px, transparent 1px);
-  background-size: 12px 12px;
+  position: absolute; left: 0; right: 0; top: 122px; bottom: 0; z-index: 45; display: none;
+  background-color: #082236;
   overflow: hidden;
 }
 #gachaFx.on { display: block; }
+#gachaFx.ambient { pointer-events: none; }   /* 落定待机：背景继续流动，但不拦截揭示页/导航点击 */
+#gachaFx.ambient .ga-badge { display: none; }
 /* 开包动画层内容见文末 .gacha-canvas / .ga-badge（Canvas2D 六镜） */
 
-/* 图鉴：v15 缩略卡 3 列网格（136×184 = 68×92 的 2× 像素块）；视图从顶栏+导航下方开始（65+57=122） */
+/* 图鉴：v15 缩略卡 4 列裸卡网格（136×184 = 68×92 的 2× 像素块）；
+   不垫底色块/边框，卡与卡之间直接留间距相邻排列；视图从顶栏+导航下方开始（65+57=122） */
 #v-dex { top: 122px; }
-#dex { grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 14px; }
-.dx {
-  padding: 10px 6px 12px; align-items: center; gap: 4px;
-  background-color: #143a5c; border: 2px solid #0c1c33;
-  background-image: none;
+#dex {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 24px; padding: 18px 36px 28px;
 }
+.dx {
+  padding: 0; align-items: center; gap: 3px;
+  background: none; border: 0; box-shadow: none; background-image: none;
+}
+.dx:hover { transform: translateY(-2px); filter: none; }
 .dx .th15 { width: 136px; height: 184px; display: flex; align-items: center; justify-content: center; }
 .dx .th15 img {
   display: block; width: 136px; height: 184px;
@@ -1301,37 +1310,39 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   filter: drop-shadow(2px 3px 0 rgba(4, 10, 22, .55));
 }
 .dx.lock .th15 img { filter: grayscale(1) brightness(.42) contrast(1.05) opacity(.62) drop-shadow(2px 3px 0 rgba(4, 10, 22, .4)); }
-.dx .nm, .dx .lt { max-width: 100%; text-align: center; }
+.dx .nm, .dx .lt { max-width: 136px; text-align: center; }
+.dx .nm { font-size: 11px; font-weight: 700; color: #dceefb; }
+.dx .lt { font-size: 9px; color: #8fbcd8; }
 
 /* ═══════════ 卡包额度条（每 2 分钟可领取 5 个 · 领取后刷新） ═══════════ */
 .quota {
   position: relative; z-index: 2;
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
   width: 420px; padding: 10px 14px; box-sizing: border-box;
-  background-color: #082e32;
-  background-image: radial-gradient(#062024 1px, transparent 1px);
+  background-color: #07253c;
+  background-image: radial-gradient(#051624 1px, transparent 1px);
   background-size: 9px 9px;
   border: 2px solid #f0e3c4;
-  box-shadow: 0 0 0 2px #072a2e, inset 0 0 0 2px #bea97c, inset 0 0 0 3px #082e32, inset 0 2px 0 3px rgba(143, 232, 210, .12), 0 3px 0 2px rgba(2, 12, 14, .5);
+  box-shadow: 0 0 0 2px #082236, inset 0 0 0 2px #bea97c, inset 0 0 0 3px #07253c, inset 0 2px 0 3px rgba(168, 220, 245, .12), 0 3px 0 2px rgba(2, 12, 14, .5);
   clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px);
 }
 .q-l { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 auto; }
 .q-head { display: flex; align-items: center; gap: 8px; }
-.q-label { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: #fff9e8; text-shadow: 1px 1px 0 #031a1c; line-height: 1; }
+.q-label { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: #fff9e8; text-shadow: 1px 1px 0 #04121f; line-height: 1; }
 .q-pips { display: inline-flex; align-items: center; gap: 4px; }
 .q-pips i {
   display: block; width: 13px; height: 16px; box-sizing: border-box;
-  background-color: #0b3c40; border: 2px solid #1e5c5c;
-  box-shadow: inset 0 0 0 1px #062629;
+  background-color: #0b3454; border: 2px solid #1c4c72;
+  box-shadow: inset 0 0 0 1px #051a2c;
 }
 .q-pips i.on {
-  background-color: #36b09e; border-color: #f0e3c4;
-  box-shadow: inset 0 0 0 1px #0d4244, inset 0 0 0 2px #1d7a78, 0 1px 0 #03181a;
+  background-color: #4aa0d2; border-color: #f0e3c4;
+  box-shadow: inset 0 0 0 1px #0d2c4d, inset 0 0 0 2px #1e5f94, 0 1px 0 #03101f;
 }
-.q-sub { font-size: 10px; letter-spacing: .3px; color: #a9e2cf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
-.q-prog { display: none; height: 6px; box-sizing: border-box; background-color: #041a1d; border: 1px solid #1d5a5c; }
+.q-sub { font-size: 10px; letter-spacing: .3px; color: #a9d8ef; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.q-prog { display: none; height: 6px; box-sizing: border-box; background-color: #04162a; border: 1px solid #1b4f78; }
 .q-prog.on { display: block; }
-.q-prog i { display: block; height: 100%; width: 0; background-color: #4cc4ae; transition: width .25s linear; }
+.q-prog i { display: block; height: 100%; width: 0; background-color: #6ec0e8; transition: width .25s linear; }
 .q-btn {
   position: relative; flex: 0 0 auto; min-width: 104px; padding: 9px 10px; box-sizing: border-box;
   font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: 1px; line-height: 1; color: #2a0d07;
@@ -1353,29 +1364,29 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .quota.need .q-btn.ready { animation: qPulse 1s steps(4) infinite; }
 @keyframes qPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.2); } }
 
-/* ═══════════ 抽卡页 UI 统一（青绿 / 奶白 / 珊瑚橙 · 与枕形软包卡包同语言） ═══════════ */
-/* 卡池牌匾：奶白细框 + 深青底 + 珊瑚菱钉 + 数据条 */
+/* ═══════════ 抽卡页 UI 统一（海蓝 / 奶白 / 珊瑚橙 · 与枕形软包卡包同语言） ═══════════ */
+/* 卡池牌匾：奶白细框 + 深蓝底 + 珊瑚菱钉 + 数据条 */
 .pool-plaque {
   position: absolute; top: 136px; left: 50%; transform: translateX(-50%); z-index: 3;
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   width: 432px; height: 46px; padding: 0 20px; box-sizing: border-box;
-  background-color: #0a383b;
-  background-image: repeating-linear-gradient(90deg, rgba(54, 176, 158, .14) 0 5px, transparent 5px 16px);
+  background-color: #082d49;
+  background-image: repeating-linear-gradient(90deg, rgba(74, 160, 210, .14) 0 5px, transparent 5px 16px);
   border: 2px solid #f0e3c4;
-  box-shadow: 0 0 0 2px #072a2e, inset 0 0 0 2px #bea97c, inset 0 0 0 3px #0a383b, inset 0 2px 0 3px rgba(255, 249, 232, .14), 0 4px 0 2px rgba(2, 12, 14, .5);
+  box-shadow: 0 0 0 2px #082236, inset 0 0 0 2px #bea97c, inset 0 0 0 3px #082d49, inset 0 2px 0 3px rgba(255, 249, 232, .14), 0 4px 0 2px rgba(2, 12, 14, .5);
 }
 .pp-gem {
   flex: 0 0 auto; width: 12px; height: 12px; box-sizing: border-box;
-  background: #fc7f60; border: 2px solid #072a2e;
+  background: #fc7f60; border: 2px solid #082236;
   box-shadow: inset 2px 2px 0 #ffb29a, inset -2px -2px 0 #ce4a34;
   transform: rotate(45deg);
 }
 .pp-txt {
   font-size: 15px; font-weight: 700; letter-spacing: 2px; white-space: nowrap; color: #fff9e8;
-  text-shadow: 1px 1px 0 #031a1c, 2px 2px 0 rgba(2, 12, 14, .55);
+  text-shadow: 1px 1px 0 #04121f, 2px 2px 0 rgba(2, 12, 14, .55);
 }
 .pp-bars { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; }
-.pp-bars i { display: block; width: 4px; height: 7px; background: #36b09e; opacity: .8; }
+.pp-bars i { display: block; width: 4px; height: 7px; background: #4aa0d2; opacity: .8; }
 .pp-bars i:nth-child(2n) { height: 11px; background: #f0e3c4; opacity: .9; }
 .pp-bars i:nth-child(3) { height: 14px; background: #fc7f60; opacity: .95; }
 
@@ -1384,7 +1395,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #stage .stc::before { content: ""; position: absolute; inset: 0; }
 #stage .stc::after {
   content: ""; position: absolute; width: 10px; height: 10px; box-sizing: border-box;
-  background: #fc7f60; border: 2px solid #072a2e;
+  background: #fc7f60; border: 2px solid #082236;
   box-shadow: inset 2px 2px 0 #ffb29a, inset -2px -2px 0 #ce4a34;
   transform: rotate(45deg);
 }
@@ -1404,14 +1415,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* 额度条：奶白细框仪表条（与软包封口同色） */
 .quota {
   width: 480px; padding: 10px 16px; gap: 14px; box-sizing: border-box;
-  background-color: #082e32;
-  background-image: radial-gradient(#062024 1px, transparent 1px);
+  background-color: #07253c;
+  background-image: radial-gradient(#051624 1px, transparent 1px);
   background-size: 9px 9px;
   border: 2px solid #f0e3c4;
-  box-shadow: 0 0 0 2px #072a2e, inset 0 0 0 2px #bea97c, inset 0 0 0 3px #082e32, inset 0 2px 0 3px rgba(143, 232, 210, .10), 0 4px 0 2px rgba(2, 12, 14, .55);
+  box-shadow: 0 0 0 2px #082236, inset 0 0 0 2px #bea97c, inset 0 0 0 3px #07253c, inset 0 2px 0 3px rgba(168, 220, 245, .10), 0 4px 0 2px rgba(2, 12, 14, .55);
   clip-path: none;
 }
-/* 领取按钮：小号珊瑚橙浮雕牌（与青绿开启按钮形成主次对比） */
+/* 领取按钮：小号珊瑚橙浮雕牌（与海蓝开启按钮形成主次对比） */
 .q-btn {
   min-width: 108px; padding: 10px 12px; border: 2px solid #7a2a1c; box-sizing: border-box;
   background-color: #fc7f60; background-image: none;
@@ -1420,19 +1431,19 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .q-btn:active { transform: translateY(2px); filter: brightness(.95); }
 .q-btn.cooling {
-  border-color: #1d4b4d; background-color: #0f3a3d; color: #6f9d9a; text-shadow: none; filter: none;
-  box-shadow: 0 0 0 2px #061f21, inset 0 2px 0 rgba(143, 232, 210, .14), inset 0 -3px 0 rgba(2, 12, 14, .5);
+  border-color: #1b466b; background-color: #0d3050; color: #6c98b5; text-shadow: none; filter: none;
+  box-shadow: 0 0 0 2px #051624, inset 0 2px 0 rgba(168, 220, 245, .14), inset 0 -3px 0 rgba(2, 12, 14, .5);
 }
 .q-btn.cooling:active { transform: none; }
 .q-btn.pop { animation: qPop .45s steps(3); }
 .q-btn span { pointer-events: none; }
 
-/* 开包动画覆盖层：Canvas2D 六镜（720×1280 画布）+ 「获得新鱼」像素标签 */
-.gacha-canvas { display: block; width: 720px; height: 1280px; image-rendering: pixelated; image-rendering: crisp-edges; }
+/* 开包动画覆盖层：Canvas2D 六镜（720×1280 画布，容器自 y=122 起裁切）+ 「获得新鱼」像素标签 */
+.gacha-canvas { position: absolute; left: 0; top: -122px; display: block; width: 720px; height: 1280px; image-rendering: pixelated; image-rendering: crisp-edges; }
 .ga-badge {
-  position: absolute; left: 0; right: 0; top: 70px; z-index: 2; text-align: center; pointer-events: none;
-  font-size: 40px; font-weight: 700; letter-spacing: 6px; line-height: 1; color: #fff9e8;
-  text-shadow: 3px 3px 0 #062326, -2px 0 0 #062326, 0 -2px 0 #062326, 0 2px 0 #062326, 2px 0 0 #062326, 0 5px 0 #0d4244;
+  position: absolute; left: 0; right: 0; top: 2px; z-index: 2; text-align: center; pointer-events: none;
+  font-size: 32px; font-weight: 700; letter-spacing: 6px; line-height: 1; color: #fff9e8;
+  text-shadow: 3px 3px 0 #04162a, -2px 0 0 #04162a, 0 -2px 0 #04162a, 0 2px 0 #04162a, 2px 0 0 #04162a, 0 5px 0 #0d2c4d;
   opacity: 0; transform: scale(.55);
 }
 .ga-badge.on { opacity: 1; transform: none; animation: gaPop .26s steps(4) both; }

@@ -11,12 +11,12 @@
 const ATLAS_URL = 'assets/pack/pack_spin.png';
 const AW = 360, AH = 640, S = 2, CW = AW * S, CH = AH * S;
 
-// 新配色：青绿（海玻璃）/ 奶白（封口与网圈）/ 珊瑚橙（点缀、光核、星芒）；深青描边
+// 新配色：深海蓝（海蓝）/ 奶白（封口与网圈）/ 珊瑚橙（点缀、光核、星芒）；深蓝描边（去绿）
 const C = {
   deep: '#46341c', lo: '#bea97c', mid: '#bea97c', hi: '#f0e3c4', hi2: '#fc7f60', light: '#fff9e8', white: '#fff9e8',
-  sea0: '#072a2e', sea1: '#0d4244', sea2: '#146662', sea3: '#1d7a78', sea4: '#36b09e', sea5: '#8fe8d2',
-  ink: '#072a2e', bubble: '#d6f5ea', flash: '#fff8ea', plain: '#ffffff',
-  coral: '#fc7f60', coralLight: '#ffb29a', mint: '#b8f6e2',
+  sea0: '#082236', sea1: '#0d2c4d', sea2: '#164a78', sea3: '#1e5f94', sea4: '#4aa0d2', sea5: '#a8dcf5',
+  ink: '#082236', bubble: '#d6ecfa', flash: '#fff8ea', plain: '#ffffff',
+  coral: '#fc7f60', coralLight: '#ffb29a', mint: '#b8e2fb',
 };
 
 // 时间轴（秒）
@@ -68,7 +68,7 @@ function loadCard(id) { if (!cardCache.has(id)) cardCache.set(id, loadImg(`asset
 export async function playPackSequence(wrap, fish) {
   const [atlas, card] = await Promise.all([loadAtlas(), loadCard(fish.id)]);
   const meta = META[fish.rarity] || META[1];
-  if (!wrap.isConnected) return { promise: Promise.resolve(), skip() {} };
+  if (!wrap.isConnected) return { promise: Promise.resolve(), skip() {}, stop() {} };
 
   const canvas = document.createElement('canvas');
   canvas.className = 'gacha-canvas';
@@ -79,7 +79,7 @@ export async function playPackSequence(wrap, fish) {
   ctx.imageSmoothingEnabled = false;
   const badge = wrap.querySelector('.ga-badge');
 
-  let t = 0, frozen = false, done = false, raf = 0, start = performance.now(), resolveP = () => {};
+  let t = 0, frozen = false, raf = 0, start = performance.now(), resolveP = () => {};
   const promise = new Promise((r) => { resolveP = r; });
 
   // ── 像素图元（坐标均为美术像素，内部 ×2 落盘） ──
@@ -132,7 +132,7 @@ export async function playPackSequence(wrap, fish) {
 
   // ── 背景：深海四阶 + 缓动光柱 + 上浮微粒 ──
   function drawBackdrop(tt) {
-    const bands = ['#062326', '#072a2e', '#083034', '#0a383b'];
+    const bands = ['#051c30', '#082236', '#0a2a44', '#0c324f'];
     for (let i = 0; i < 4; i++) R(0, i * 160, AW, 160, bands[i]);
     // 舞台背光：中心阶梯椭圆（呼吸）
     const br = 1 + 0.05 * Math.sin(tt * 2.2);
@@ -145,7 +145,7 @@ export async function playPackSequence(wrap, fish) {
       for (let y = 0; y < AH; y += 4) {
         const cxk = off + y * 0.42 + s * 34, wd = 18 + s * 7;
         const xa = Math.max(0, Math.round(cxk - wd / 2 - y * 0.05)), xb = Math.min(AW, Math.round(cxk + wd / 2 - y * 0.02));
-        if (xb > xa) R(xa, y, xb - xa, 4, '#8fe8d2', 0.05 + s * 0.01);
+        if (xb > xa) R(xa, y, xb - xa, 4, '#a8dcf5', 0.05 + s * 0.01);
       }
     }
     // 上浮微粒
@@ -156,8 +156,8 @@ export async function playPackSequence(wrap, fish) {
       const sz = i % 5 === 0 ? 2 : 1;
       R(Math.round(x), Math.round(y), sz, sz, C.bubble, 0.14 + (i % 4) * 0.05);
     }
-    R(0, 0, AW, 8, '#031416', 0.35);
-    R(0, AH - 10, AW, 10, '#031416', 0.35);
+    R(0, 0, AW, 8, '#03101f', 0.35);
+    R(0, AH - 10, AW, 10, '#03101f', 0.35);
   }
 
   // ── 卡包：图集 6×4 帧（drawImage，最近邻） ──
@@ -401,12 +401,13 @@ export async function playPackSequence(wrap, fish) {
     }
   }
 
-  // ── 单帧渲染 ──
+  // ── 单帧渲染（tt 可大于 TOTAL：动画时间轴夹在 TOTAL，背景/放射光/星芒用实时时间持续流动） ──
   function render(tt) {
+    const live = tt;
     tt = Math.max(0, Math.min(TOTAL, tt));
     const ph = phaseOf(tt);
     ctx.clearRect(0, 0, CW, CH);
-    drawBackdrop(tt);
+    drawBackdrop(live);
 
     // 震屏（搅动渐强 / 高潮 / 弹出）
     let shake = 0;
@@ -524,52 +525,84 @@ export async function playPackSequence(wrap, fish) {
         ellipseDots(CARD_CX, CARD_CY, 130 + k * 60, 176 + k * 76, k < 0.5 ? C.plain : C.white, (1 - k) * 0.8, 3);
       }
       // 卡面背后的放射光（SSR/UR）与投影
-      if (sc > 0.55) drawRays(tt, clamp01((sc - 0.55) / 0.35));
+      if (sc > 0.55) drawRays(live, clamp01((sc - 0.55) / 0.35));
       ellipseFill(CARD_CX, CARD_CY + Math.round(206 * sc) + 8, Math.round(120 * sc), Math.round(12 * sc), '#04101f', 0.4);
       // 卡面（PNG 300×412 原生 → 按 scale 放大）
       const cw = 300 * sc, ch = 412 * sc;
       ctx.drawImage(card, Math.round(CARD_CX - cw / 2) * S, Math.round(CARD_CY - ch / 2) * S, Math.round(cw) * S, Math.round(ch) * S);
-      drawSparkles(tt, clamp01((tt - T.pop - 0.06) / 0.18));
-      drawConfetti(tt);
+      drawSparkles(live, clamp01((tt - T.pop - 0.06) / 0.18));
+      drawConfetti(live);
     }
     ctx.restore();
 
-    if (badge) badge.classList.toggle('on', tt >= T.pop - 0.02);
+    if (badge) badge.classList.toggle('on', tt >= T.pop - 0.02 && live < TOTAL && !ambient);
     return ph;
   }
 
-  // ── 时钟 / 循环 / 跳过 ──
+  // ── 时钟 / 循环 / 收尾待机 / 彻底停止 ──
+  // 落定后不立即结束：动画时间轴停在 TOTAL，背景光柱 / 微粒 / 背光 + 卡面放射光与星芒继续播放，
+  // 直到界面层调用 stop()（点击「收好卡片」或切换到其它视图）才停 —— 背景动效不会突然消失。
   let curPhase = 'idle';
-  function finish() {
-    if (done) return;
-    done = true;
+  let resolved = false, stopped = false, ambient = false, lastAmbient = 0;
+  const AMBIENT_MS = 33;                 // 收尾待机约 30fps（持续流动且省电）
+  function resolveOnce() { if (!resolved) { resolved = true; resolveP(); } }
+  function enterAmbient() {
+    if (ambient || stopped) return;
+    ambient = true;
+    if (badge) badge.classList.remove('on');
+    wrap.removeEventListener('pointerdown', onSkip);
+    wrap.classList.add('ambient');
+    resolveOnce();
+  }
+  function stop() {
+    if (stopped) return;
+    stopped = true;
     cancelAnimationFrame(raf);
     wrap.removeEventListener('pointerdown', onSkip);
     if (badge) badge.classList.remove('on');
-    resolveP();
+    wrap.classList.remove('ambient');
+    resolveOnce();
   }
-  function onSkip() { finish(); }
+  function onSkip() {
+    if (stopped) return;
+    // 点击画面跳过：直接落到落定帧并进入背景待机（继续播放，不突然消失）
+    frozen = false;
+    t = TOTAL;
+    curPhase = render(TOTAL);
+    enterAmbient();
+    start = performance.now() - TOTAL * 1000;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(frame);
+  }
   function frame(now) {
-    if (done) return;
-    if (!frozen) { t = (now - start) / 1000; }
-    curPhase = render(t);
-    if (t >= TOTAL) { finish(); return; }
+    if (stopped) return;
+    if (!ambient) {
+      if (!frozen) t = (now - start) / 1000;
+      curPhase = render(t);
+      if (t >= TOTAL) enterAmbient();
+    } else {
+      if (now - lastAmbient < AMBIENT_MS) { raf = requestAnimationFrame(frame); return; }
+      lastAmbient = now;
+      t = Math.max(TOTAL, (now - start) / 1000);   // 实时时间持续增长（rAF 时间戳可能略早于 skip 时刻，钳在 ≥TOTAL）
+      curPhase = render(t);
+    }
     raf = requestAnimationFrame(frame);
   }
   wrap.addEventListener('pointerdown', onSkip);
 
-  // 调试 / 验证接口：seek(t) 冻结时间轴渲染确定帧；skip() 立即结束
+  // 调试 / 验证接口：seek(t) 冻结时间轴渲染确定帧；skip() 跳到落定并进入背景待机；stop() 彻底停止（清理）
   // @ts-ignore
   window.__packAnim = {
     meta,
-    state() { return { t: +t.toFixed(3), phase: curPhase, done, total: TOTAL, fish: fish.id, rarity: fish.rarity }; },
+    state() { return { t: +t.toFixed(3), phase: curPhase, done: resolved, ambient, stopped, total: TOTAL, fish: fish.id, rarity: fish.rarity }; },
     seek(tt) { frozen = true; t = Math.max(0, Math.min(TOTAL, tt)); curPhase = render(t); return { t, phase: curPhase }; },
     resume() { frozen = false; start = performance.now() - t * 1000; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); },
-    skip() { finish(); },
+    skip() { onSkip(); },
+    stop,
   };
 
   curPhase = render(0);
   start = performance.now();
   raf = requestAnimationFrame(frame);
-  return { promise, skip: finish };
+  return { promise, skip: onSkip, stop };
 }

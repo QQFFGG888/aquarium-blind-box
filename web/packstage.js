@@ -108,7 +108,7 @@ export async function createPackStage(canvas, cfg = {}) {
       const a = 0.16 + 0.14 * Math.sin(t * 2.1 + ph);
       if (a > 0.05) {
         ctx.globalAlpha = a;
-        ctx.fillStyle = '#d6f5ea';
+        ctx.fillStyle = '#d6ecfa';
         ctx.fillRect(Math.round(x), Math.round(cy + y), 2, 2);
         ctx.globalAlpha = 1;
       }

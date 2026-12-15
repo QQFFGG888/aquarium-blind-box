@@ -144,11 +144,28 @@ function roll() {
   for (const f of FISH) { r -= RARITY[f.rarity].w; if (r <= 0) return f; }
   return FISH[0];
 }
+let gachaSeq = null;       // 当前开包动画句柄（落定后进入背景待机，直到收好卡片/切走才 stop）
+let openToken = 0;         // 开包流程令牌：用户在动画中途切走则作废本次结算流程
+
+/* 彻底停止开包动画层（落定待机 → 点「收好卡片」或切换到其它视图时调用） */
+function stopGachaFx() {
+  const wrap = $('gachaFx');
+  if (gachaSeq && typeof gachaSeq.stop === 'function') {
+    try { gachaSeq.stop(); } catch (e) { /* ignore */ }
+  }
+  gachaSeq = null;
+  if (wrap) { wrap.classList.remove('on', 'ambient'); wrap.innerHTML = ''; }
+  const rv = $('v-reveal');
+  if (rv) rv.classList.remove('fx-bg');
+}
+
 /* 开包动画：捞网 → 搅动 → 出卡（6 镜关键帧 · 2.8s + 落定停留 · Canvas2D 像素动画）
-   抽中的鱼按稀有度驱动动效强度；动画落定后切到卡面揭示页；点击画面可跳过。 */
+   抽中的鱼按稀有度驱动动效强度；动画落定后切到卡面揭示页；点击画面可跳过。
+   落定后背景动效继续在揭示页背后播放（不突然消失），直到 stopGachaFx() 才停。 */
 async function playGachaAnim(f) {
   const wrap = $('gachaFx');
-  if (!wrap) return;
+  if (!wrap) return null;
+  stopGachaFx();
   wrap.innerHTML = '';
   const badge = document.createElement('div');
   badge.className = 'ga-badge'; badge.setAttribute('aria-hidden', 'true'); badge.textContent = '获得新鱼';
@@ -156,11 +173,13 @@ async function playGachaAnim(f) {
   wrap.classList.add('on');
   try {
     const seq = await playPackSequence(wrap, f);
-    await seq.promise;
+    gachaSeq = seq;
+    await seq.promise;       // 落定即返回（进入背景待机）；背景动效继续播放
+    return seq;
   } catch (e) {
     console.warn('[pack] 动画失败', e);
-  } finally {
-    wrap.classList.remove('on'); wrap.innerHTML = '';
+    stopGachaFx();
+    return null;
   }
 }
 
@@ -173,14 +192,17 @@ async function openPack() {
     return;
   }
   opening = true;
+  const token = ++openToken;
   S.packs--; save(); refreshHud();
   $('packBtn').classList.add('busy');
   const f = roll();
   queue = [f]; qi = 0;
-  // 捞网 → 搅动 → 出卡：全屏像素开包动画（按抽中鱼的稀有度决定动效强度），结束后切到卡面揭示
-  try { await playGachaAnim(f); }
-  catch (e) { console.warn('[pack] 动画失败', e); }
+  // 捞网 → 搅动 → 出卡：像素开包动画（按抽中鱼的稀有度决定动效强度），落定后切到卡面揭示
+  const seq = await playGachaAnim(f);
+  if (token !== openToken) return;              // 动画途中已切走：不再抢回揭示页
   $('packBtn').classList.remove('busy');
+  const rv = $('v-reveal');
+  if (rv) rv.classList.toggle('fx-bg', !!seq); // 背景动效继续在揭示页背后播放（透明底）
   showView('reveal'); renderCard();
   opening = false;
 }
@@ -404,6 +426,15 @@ function fitTankCanvas() {
 /* ═══════════ 视图切换 ═══════════ */
 let onView = null;
 function showView(v) {
+  if (v !== 'reveal') {
+    // 离开揭示页/抽卡动画：结算流程作废并彻底停止背景动效（切到任意其它界面都适用）
+    if (opening) {
+      openToken++;
+      opening = false;
+      const pb = $('packBtn'); if (pb) pb.classList.remove('busy');
+    }
+    stopGachaFx();
+  }
   document.querySelectorAll('.view').forEach((s) => s.classList.remove('on'));
   $('v-' + v).classList.add('on');
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));

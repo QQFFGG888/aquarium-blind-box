@@ -11,33 +11,33 @@ img, i, b, em { display: block; }
 em { font-style: normal; }
 
 /* ───────── 页面容器（720×1280 设计画布） ───────── */
-.canvas { position: relative; width: 720px; height: 1280px; overflow: hidden; background: #072a2e; }
+.canvas { position: relative; width: 720px; height: 1280px; overflow: hidden; background: #082236; }
 .bgimg { position: absolute; left: 0; top: 122px; width: 720px; height: 1158px; image-rendering: pixelated; }
 
 /* ───────── 新顶部信息栏（高 122px，与旧顶栏+导航总高一致） ───────── */
 .tb { position: absolute; left: 0; top: 0; width: 720px; height: 122px; z-index: 5; }
 .tb-frame {
   position: absolute; left: 8px; top: 6px; width: 704px; height: 116px;
-  background: #041a1d;
+  background: #04162a;
   clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px);
   filter: drop-shadow(0 6px 0 rgba(2, 10, 12, .55));
 }
 .tb-l { position: absolute; pointer-events: none; }
 .tb-rim {
-  left: 2px; top: 2px; right: 2px; bottom: 2px; background: #2c9b8e;
-  box-shadow: inset 0 4px 0 #8fe8d2, inset 4px 0 0 #36b09e, inset 0 -4px 0 #0d4244, inset -4px 0 0 #0f4f4e;
+  left: 2px; top: 2px; right: 2px; bottom: 2px; background: #2f7fb4;
+  box-shadow: inset 0 4px 0 #a8dcf5, inset 4px 0 0 #4aa0d2, inset 0 -4px 0 #0d2c4d, inset -4px 0 0 #0f3558;
 }
-.tb-line { left: 6px; top: 6px; right: 6px; bottom: 6px; background: #072a2e; }
+.tb-line { left: 6px; top: 6px; right: 6px; bottom: 6px; background: #082236; }
 .tb-panel {
-  left: 8px; top: 8px; right: 8px; bottom: 8px; background-color: #0a3336;
+  left: 8px; top: 8px; right: 8px; bottom: 8px; background-color: #082a44;
   background-image:
     linear-gradient(118deg, transparent 0 38%, rgba(143, 232, 210, .065) 38% 45%, rgba(54, 176, 158, .10) 45% 50%, transparent 50% 100%),
     repeating-linear-gradient(135deg, rgba(143, 232, 210, .035) 0 2px, transparent 2px 10px);
-  box-shadow: inset 0 2px 0 #1a6a66, inset 0 -2px 0 #051f22;
+  box-shadow: inset 0 2px 0 #1a4f7a, inset 0 -2px 0 #06182a;
 }
 
 /* 菱形钉（2px 方格阶梯，对应卡面四角主钉） */
-.stud { position: absolute; width: 10px; height: 10px; background: #041a1d; clip-path: polygon(4px 0, 6px 0, 6px 2px, 8px 2px, 8px 4px, 10px 4px, 10px 6px, 8px 6px, 8px 8px, 6px 8px, 6px 10px, 4px 10px, 4px 8px, 2px 8px, 2px 6px, 0 6px, 0 4px, 2px 4px, 2px 2px, 4px 2px); }
+.stud { position: absolute; width: 10px; height: 10px; background: #04162a; clip-path: polygon(4px 0, 6px 0, 6px 2px, 8px 2px, 8px 4px, 10px 4px, 10px 6px, 8px 6px, 8px 8px, 6px 8px, 6px 10px, 4px 10px, 4px 8px, 2px 8px, 2px 6px, 0 6px, 0 4px, 2px 4px, 2px 2px, 4px 2px); }
 .stud::before { content: ""; position: absolute; left: 2px; top: 2px; width: 6px; height: 6px; background: #f0e3c4; clip-path: polygon(2px 0, 4px 0, 4px 2px, 6px 2px, 6px 4px, 4px 4px, 4px 6px, 2px 6px, 2px 4px, 0 4px, 0 2px, 2px 2px); }
 .stud::after { content: ""; position: absolute; left: 4px; top: 4px; width: 2px; height: 2px; background: #fff9e8; }
 .stud.tl { left: 15px; top: 15px; }
@@ -45,55 +45,55 @@ em { font-style: normal; }
 .stud.bl { left: 15px; top: 91px; }
 .stud.br { left: 679px; top: 91px; }
 
-/* 品牌徽章：青绿阶梯板 + 2px 方格珊瑚宝石（对应卡面画窗左上宝石徽章） */
+/* 品牌徽章：海蓝阶梯板 + 2px 方格珊瑚宝石（对应卡面画窗左上宝石徽章） */
 .crest {
   position: absolute; left: 32px; top: 17px; width: 36px; height: 36px;
-  background-color: #146662; border: 2px solid #041a1d;
+  background-color: #164a78; border: 2px solid #04162a;
   background-image: linear-gradient(118deg, transparent 0 48%, rgba(143, 232, 210, .16) 48% 64%, transparent 64% 100%);
-  box-shadow: inset 0 4px 0 #2c9b8e, inset 0 -4px 0 #0b4a4a, inset 4px 0 0 #1d8a80, inset -4px 0 0 #0f5452;
+  box-shadow: inset 0 4px 0 #2f7fb4, inset 0 -4px 0 #0b3558, inset 4px 0 0 #2070a6, inset -4px 0 0 #0e3c61;
   clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 2px 4px, 2px 2px, 4px 2px);
-  filter: drop-shadow(0 3px 0 #031416);
+  filter: drop-shadow(0 3px 0 #03101f);
 }
-.gem { position: absolute; left: 6px; top: 6px; width: 20px; height: 20px; background: #041a1d; clip-path: polygon(8px 0, 12px 0, 12px 2px, 14px 2px, 14px 4px, 16px 4px, 16px 6px, 18px 6px, 18px 8px, 20px 8px, 20px 12px, 18px 12px, 18px 14px, 16px 14px, 16px 16px, 14px 16px, 14px 18px, 12px 18px, 12px 20px, 8px 20px, 8px 18px, 6px 18px, 6px 16px, 4px 16px, 4px 14px, 2px 14px, 2px 12px, 0 12px, 0 8px, 2px 8px, 2px 6px, 4px 6px, 4px 4px, 6px 4px, 6px 2px, 8px 2px); }
+.gem { position: absolute; left: 6px; top: 6px; width: 20px; height: 20px; background: #04162a; clip-path: polygon(8px 0, 12px 0, 12px 2px, 14px 2px, 14px 4px, 16px 4px, 16px 6px, 18px 6px, 18px 8px, 20px 8px, 20px 12px, 18px 12px, 18px 14px, 16px 14px, 16px 16px, 14px 16px, 14px 18px, 12px 18px, 12px 20px, 8px 20px, 8px 18px, 6px 18px, 6px 16px, 4px 16px, 4px 14px, 2px 14px, 2px 12px, 0 12px, 0 8px, 2px 8px, 2px 6px, 4px 6px, 4px 4px, 6px 4px, 6px 2px, 8px 2px); }
 .gem i { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; background: linear-gradient(135deg, #ffd0bc 0 24%, #ffb29a 24% 38%, #fc7f60 38% 70%, #ce4a34 70% 100%); clip-path: polygon(6px 0, 10px 0, 10px 2px, 12px 2px, 12px 4px, 14px 4px, 14px 6px, 16px 6px, 16px 10px, 14px 10px, 14px 12px, 12px 12px, 12px 14px, 10px 14px, 10px 16px, 6px 16px, 6px 14px, 4px 14px, 4px 12px, 2px 12px, 2px 10px, 0 10px, 0 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px); }
 .gem i::after { content: ""; position: absolute; left: 6px; top: 6px; width: 4px; height: 4px; background: #fff9e8; }
 
-/* 标题名牌：翼耳名牌（对应卡面鱼名名牌）：青绿铭牌 + 左珊瑚色条 + 四角阶梯 + 右菱钉 */
+/* 标题名牌：翼耳名牌（对应卡面鱼名名牌）：海蓝铭牌 + 左珊瑚色条 + 四角阶梯 + 右菱钉 */
 .titleplate {
   position: absolute; left: 76px; top: 12px; width: 170px; height: 44px;
-  background-color: #146662; border: 2px solid #041a1d;
+  background-color: #164a78; border: 2px solid #04162a;
   background-image: linear-gradient(112deg, transparent 0 50%, rgba(143, 232, 210, .12) 50% 66%, transparent 66% 100%);
-  box-shadow: inset 0 4px 0 #2c9b8e, inset 0 -4px 0 #0b4a4a, inset 4px 0 0 #1d8a80, inset -4px 0 0 #0f5452;
+  box-shadow: inset 0 4px 0 #2f7fb4, inset 0 -4px 0 #0b3558, inset 4px 0 0 #2070a6, inset -4px 0 0 #0e3c61;
   clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 2px 4px, 2px 2px, 4px 2px);
-  filter: drop-shadow(0 3px 0 #031416);
+  filter: drop-shadow(0 3px 0 #03101f);
 }
 .tp-bar { position: absolute; left: 7px; top: 8px; width: 4px; height: 24px; background: #fc7f60; box-shadow: inset 2px 0 0 #ffb29a; }
 .tp-txt {
   position: absolute; left: 18px; top: 7px; font-size: 24px; line-height: 24px; letter-spacing: 3px; color: #fff9e8; white-space: nowrap;
-  text-shadow: 2px 0 0 #062326, -2px 0 0 #062326, 0 -2px 0 #062326, 0 2px 0 #062326, 2px 2px 0 #062326, -2px 2px 0 #062326, 2px -2px 0 #062326, -2px -2px 0 #062326, 0 4px 0 #031416;
+  text-shadow: 2px 0 0 #04162a, -2px 0 0 #04162a, 0 -2px 0 #04162a, 0 2px 0 #04162a, 2px 2px 0 #04162a, -2px 2px 0 #04162a, 2px -2px 0 #04162a, -2px -2px 0 #04162a, 0 4px 0 #03101f;
 }
 
 /* 竖向分隔饰线（对应卡面 1px 直线 + 菱形组） */
-.vorn { position: absolute; left: 274px; top: 13px; width: 2px; height: 44px; background: #1f7a74; }
-.vorn::before, .vorn::after { content: ""; position: absolute; left: -1px; width: 4px; height: 4px; background: #8fe8d2; clip-path: polygon(1px 0, 3px 0, 3px 1px, 4px 1px, 4px 3px, 3px 3px, 3px 4px, 1px 4px, 1px 3px, 0 3px, 0 1px, 1px 1px); }
+.vorn { position: absolute; left: 274px; top: 13px; width: 2px; height: 44px; background: #1f5a85; }
+.vorn::before, .vorn::after { content: ""; position: absolute; left: -1px; width: 4px; height: 4px; background: #a8dcf5; clip-path: polygon(1px 0, 3px 0, 3px 1px, 4px 1px, 4px 3px, 3px 3px, 3px 4px, 1px 4px, 1px 3px, 0 3px, 0 1px, 1px 1px); }
 .vorn::before { top: -4px; }
 .vorn::after { bottom: -4px; }
-.vd-gem { position: absolute; left: -4px; top: 17px; width: 10px; height: 10px; background: #041a1d; clip-path: polygon(4px 0, 6px 0, 6px 2px, 8px 2px, 8px 4px, 10px 4px, 10px 6px, 8px 6px, 8px 8px, 6px 8px, 6px 10px, 4px 10px, 4px 8px, 2px 8px, 2px 6px, 0 6px, 0 4px, 2px 4px, 2px 2px, 4px 2px); }
+.vd-gem { position: absolute; left: -4px; top: 17px; width: 10px; height: 10px; background: #04162a; clip-path: polygon(4px 0, 6px 0, 6px 2px, 8px 2px, 8px 4px, 10px 4px, 10px 6px, 8px 6px, 8px 8px, 6px 8px, 6px 10px, 4px 10px, 4px 8px, 2px 8px, 2px 6px, 0 6px, 0 4px, 2px 4px, 2px 2px, 4px 2px); }
 .vd-gem::before { content: ""; position: absolute; left: 2px; top: 2px; width: 6px; height: 6px; background: #fc7f60; clip-path: polygon(2px 0, 4px 0, 4px 2px, 6px 2px, 6px 4px, 4px 4px, 4px 6px, 2px 6px, 2px 4px, 0 4px, 0 2px, 2px 2px); }
 
 /* 信息盒（对应卡面 水温/寿命/水层 切角信息盒：右上 6px 阶梯切角 + 上亮边 + 下暗边） */
 .sbox {
-  position: absolute; top: 12px; height: 48px; background-color: #0f4648;
+  position: absolute; top: 12px; height: 48px; background-color: #0f3d62;
   background-image: linear-gradient(180deg, rgba(143, 232, 210, .08), transparent 46%);
-  border: 2px solid #041a1d;
-  box-shadow: inset 0 2px 0 #2c9b8e, inset 0 -2px 0 #062629, inset 2px 0 0 #1a6a66, inset -2px 0 0 #072a2e;
+  border: 2px solid #04162a;
+  box-shadow: inset 0 2px 0 #2f7fb4, inset 0 -2px 0 #051a2c, inset 2px 0 0 #1a4f7a, inset -2px 0 0 #082236;
   clip-path: polygon(0 0, calc(100% - 6px) 0, calc(100% - 6px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 6px, 100% 6px, 100% 100%, 0 100%);
   filter: drop-shadow(0 3px 0 rgba(3, 14, 16, .55));
 }
-.cutline { position: absolute; right: 2px; top: 4px; width: 9px; height: 2px; background: #36b09e; transform: rotate(45deg); opacity: .85; }
-.s-k { position: absolute; left: 12px; top: 3px; display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 12px; letter-spacing: 1px; color: #a9e2cf; text-shadow: 1px 1px 0 #03181b; white-space: nowrap; }
-.kd { width: 6px; height: 6px; background: #36b09e; clip-path: polygon(2px 0, 4px 0, 4px 2px, 6px 2px, 6px 4px, 4px 4px, 4px 6px, 2px 6px, 2px 4px, 0 4px, 0 2px, 2px 2px); flex: 0 0 auto; }
-.s-v { position: absolute; left: 12px; top: 15px; font-size: 24px; line-height: 24px; color: #fff9e8; white-space: nowrap; text-shadow: 0 2px 0 #03181b; }
+.cutline { position: absolute; right: 2px; top: 4px; width: 9px; height: 2px; background: #4aa0d2; transform: rotate(45deg); opacity: .85; }
+.s-k { position: absolute; left: 12px; top: 3px; display: flex; align-items: center; gap: 5px; font-size: 12px; line-height: 12px; letter-spacing: 1px; color: #a9d8ef; text-shadow: 1px 1px 0 #03101f; white-space: nowrap; }
+.kd { width: 6px; height: 6px; background: #4aa0d2; clip-path: polygon(2px 0, 4px 0, 4px 2px, 6px 2px, 6px 4px, 4px 4px, 4px 6px, 2px 6px, 2px 4px, 0 4px, 0 2px, 2px 2px); flex: 0 0 auto; }
+.s-v { position: absolute; left: 12px; top: 15px; font-size: 24px; line-height: 24px; color: #fff9e8; white-space: nowrap; text-shadow: 0 2px 0 #03101f; }
 .s-pack { left: 300px; width: 116px; }
 .s-dex { left: 424px; width: 136px; }
 .s-lv { left: 568px; width: 104px; }
@@ -102,12 +102,12 @@ em { font-style: normal; }
 .s-pack .kd { background: #fc7f60; }
 .dexv { display: flex; align-items: baseline; gap: 1px; }
 .dexv b { font-weight: 400; }
-.dexv em { font-size: 12px; line-height: 12px; color: #a9e2cf; text-shadow: 1px 1px 0 #03181b; }
-.pbar { position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; background: #03181b; }
-.pbar i { height: 100%; width: 16.7%; background: #36b09e; box-shadow: 1px 0 0 #8fe8d2; }
+.dexv em { font-size: 12px; line-height: 12px; color: #a9d8ef; text-shadow: 1px 1px 0 #03101f; }
+.pbar { position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; background: #03101f; }
+.pbar i { height: 100%; width: 16.7%; background: #4aa0d2; box-shadow: 1px 0 0 #a8dcf5; }
 .lvpips { position: absolute; right: 10px; top: 24px; display: flex; gap: 4px; }
-.lvpips i { width: 6px; height: 6px; background: #1e5f5c; clip-path: polygon(2px 0, 4px 0, 4px 2px, 6px 2px, 6px 4px, 4px 4px, 4px 6px, 2px 6px, 2px 4px, 0 4px, 0 2px, 2px 2px); }
-.lvpips i.on { background: #36b09e; }
+.lvpips i { width: 6px; height: 6px; background: #1c4c72; clip-path: polygon(2px 0, 4px 0, 4px 2px, 6px 2px, 6px 4px, 4px 4px, 4px 6px, 2px 6px, 2px 4px, 0 4px, 0 2px, 2px 2px); }
+.lvpips i.on { background: #4aa0d2; }
 
 /* 卡包 0 告警态 */
 .s-pack.alert { border-color: #ce4a34; box-shadow: inset 0 2px 0 #ffb29a, inset 0 -2px 0 #5c1d12, inset 2px 0 0 #fc7f60, inset -2px 0 0 #5c1d12; }
@@ -119,19 +119,19 @@ em { font-style: normal; }
 .tab {
   position: relative; width: 204px; height: 40px; display: flex; align-items: center; justify-content: center;
   font-family: inherit; font-size: 24px; line-height: 24px; letter-spacing: 4px; padding-left: 4px; cursor: pointer;
-  color: #9fd6c6; background: #072a2e; border: 2px solid #041a1d; text-shadow: 0 2px 0 #031416;
-  box-shadow: inset 0 2px 0 #031416, inset 0 -2px 0 #124f50, inset 2px 0 0 #051f22, inset -2px 0 0 #051f22;
+  color: #9fcbe4; background: #082236; border: 2px solid #04162a; text-shadow: 0 2px 0 #03101f;
+  box-shadow: inset 0 2px 0 #03101f, inset 0 -2px 0 #14466d, inset 2px 0 0 #06182a, inset -2px 0 0 #06182a;
   clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 2px 4px, 2px 2px, 4px 2px);
   outline: none;
 }
 .tab.on {
-  height: 42px; color: #fff9e8; background-color: #1d7a78;
+  height: 42px; color: #fff9e8; background-color: #1e5f94;
   background-image: linear-gradient(180deg, rgba(143, 232, 210, .22), transparent 45%);
-  box-shadow: inset 0 4px 0 #4cc4ae, inset 0 -4px 0 #0d4244, inset 3px 0 0 rgba(143, 232, 210, .40), inset -3px 0 0 rgba(13, 66, 68, .55);
-  text-shadow: 2px 0 0 #062326, -2px 0 0 #062326, 0 -2px 0 #062326, 0 2px 0 #062326, 2px 2px 0 #062326, -2px 2px 0 #062326, 2px -2px 0 #062326, -2px -2px 0 #062326, 0 4px 0 #031416;
+  box-shadow: inset 0 4px 0 #6ec0e8, inset 0 -4px 0 #0d2c4d, inset 3px 0 0 rgba(143, 232, 210, .40), inset -3px 0 0 rgba(13, 66, 68, .55);
+  text-shadow: 2px 0 0 #04162a, -2px 0 0 #04162a, 0 -2px 0 #04162a, 0 2px 0 #04162a, 2px 2px 0 #04162a, -2px 2px 0 #04162a, 2px -2px 0 #04162a, -2px -2px 0 #04162a, 0 4px 0 #03101f;
 }
 .tab.on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 2px; height: 4px; background: #fc7f60; box-shadow: inset 0 2px 0 #ffb29a; }
-.tstud { display: none; position: absolute; top: 15px; width: 8px; height: 8px; background: #041a1d; clip-path: polygon(2px 0, 6px 0, 6px 2px, 8px 2px, 8px 6px, 6px 6px, 6px 8px, 2px 8px, 2px 6px, 0 6px, 0 2px, 2px 2px); }
+.tstud { display: none; position: absolute; top: 15px; width: 8px; height: 8px; background: #04162a; clip-path: polygon(2px 0, 6px 0, 6px 2px, 8px 2px, 8px 6px, 6px 6px, 6px 8px, 2px 8px, 2px 6px, 0 6px, 0 2px, 2px 2px); }
 .tstud::before { content: ""; position: absolute; left: 2px; top: 2px; width: 4px; height: 4px; background: #f0e3c4; clip-path: polygon(1px 0, 3px 0, 3px 1px, 4px 1px, 4px 3px, 3px 3px, 3px 4px, 1px 4px, 1px 3px, 0 3px, 0 1px, 1px 1px); }
 .tstud.l { left: 10px; }
 .tstud.r { right: 10px; }
@@ -141,15 +141,15 @@ em { font-style: normal; }
 body.sheet { min-width: 720px; }
 .sheet { width: 720px; margin: 0 auto; padding: 20px 0 30px; background: #0b1518; }
 .sheet-head { padding: 0 28px 14px; }
-.sheet-head h1 { font-size: 24px; font-weight: 400; color: #fff9e8; letter-spacing: 2px; text-shadow: 0 2px 0 #031416; }
-.sheet-head p { margin-top: 6px; font-size: 12px; line-height: 18px; color: #a9e2cf; letter-spacing: 1px; }
+.sheet-head h1 { font-size: 24px; font-weight: 400; color: #fff9e8; letter-spacing: 2px; text-shadow: 0 2px 0 #03101f; }
+.sheet-head p { margin-top: 6px; font-size: 12px; line-height: 18px; color: #a9d8ef; letter-spacing: 1px; }
 .sheet-row { margin-top: 10px; }
-.sheet-cap { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 28px 6px; font-size: 12px; line-height: 14px; color: #8fc9bc; letter-spacing: 1px; }
+.sheet-cap { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 28px 6px; font-size: 12px; line-height: 14px; color: #8fbcd8; letter-spacing: 1px; }
 .sheet-cap b { font-weight: 400; color: #fff9e8; }
-.strip { position: relative; width: 720px; height: 146px; overflow: hidden; background: radial-gradient(120% 220% at 50% 0%, #0d4a4c 0%, #072f33 62%, #041a1d 100%); }
+.strip { position: relative; width: 720px; height: 146px; overflow: hidden; background: radial-gradient(120% 220% at 50% 0%, #0f3d60 0%, #082640 62%, #04162a 100%); }
 .strip .tb { left: 0; top: 0; }
-.strip .cutline-y { position: absolute; left: 0; right: 0; top: 122px; height: 24px; background: #041a1d; }
-.strip .cutline-y::before { content: "y=122 内容区起始线（保持原布局基准不变）"; position: absolute; right: 14px; top: 6px; font-size: 10px; line-height: 12px; color: #3d7d75; letter-spacing: 1px; }
+.strip .cutline-y { position: absolute; left: 0; right: 0; top: 122px; height: 24px; background: #04162a; }
+.strip .cutline-y::before { content: "y=122 内容区起始线（保持原布局基准不变）"; position: absolute; right: 14px; top: 6px; font-size: 10px; line-height: 12px; color: #3a6e91; letter-spacing: 1px; }
 </style>
 </head>
 <body>
@@ -220,7 +220,7 @@ if (q.get('sheet') === '1') {
   root.innerHTML = `<div class="sheet">
     <div class="sheet-head">
       <h1>顶部信息栏改版 · 四态对照（720 宽 · 1:1 像素稿）</h1>
-      <p>结构：卡框铭牌（标题+徽章）→ 分隔饰线 → 三个切角信息盒 → 第二行三枚分页条页签。总高保持 122px。</p>
+      <p>结构：卡框铭牌（标题+徽章）→ 分隔饰线 → 三个切角信息盒 → 第二行三枚分页条页签。总高保持 122px。配色：深海蓝 / 奶白 / 珊瑚橙。</p>
     </div>
     ${VARIANTS.map((s) => `
       <div class="sheet-row">

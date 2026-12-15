@@ -1,4 +1,4 @@
-// 线上核验（v15 卡面 + 枕形软包旋转卡包待机 + 卡包额度刷新 + 捞网搅动出卡六镜动画 + 青绿/奶白/珊瑚橙 UI）：公开链接的交互全流程。
+// 线上核验（v15 卡面 + 枕形软包旋转卡包待机 + 卡包额度刷新 + 捞网搅动出卡六镜动画 + 深海蓝/奶白/珊瑚橙 UI + 揭示页背景动效延续 + 图鉴 4 列裸卡）：公开链接的交互全流程。
 // 用法：node tools/verify-online.mjs（软件渲染较慢，建议后台运行；全部通过 exit 0）
 //       VERIFY_URL=http://127.0.0.1:8899/index.html node tools/verify-online.mjs 可指向本地预演。
 import { createRequire } from 'node:module';
@@ -122,7 +122,7 @@ check(boot.quota.exists && boot.quota.pipsTotal === 5 && boot.quota.pipsOn === 5
 // 开启卡包按钮：枕形软包同款结构（上下奶白锯齿封口 + 3 层青绿框 + 奶白面板 + 软包徽 + 深青标签 + 副文案），整按钮命中可点
 check(boot.btn.txt === '开启卡包' && boot.btn.sub === '消耗 1 个 · 剩余 3 个', '开启卡包按钮文案不符', boot.btn);
 check(boot.btn.zigs === 2 && boot.btn.zigTopH === 24 && boot.btn.layers === 3 && boot.btn.icoSize[0] >= 24, '开启卡包按钮结构（上下锯齿封口/青绿框层/软包徽）不完整', boot.btn);
-check(boot.btn.txtColor === 'rgb(11, 59, 61)' && boot.btn.fieldBg === 'rgb(255, 249, 232)', '开启卡包按钮应为深青字 + 奶白面板（新配色）', boot.btn);
+check(boot.btn.txtColor === 'rgb(10, 49, 86)' && boot.btn.fieldBg === 'rgb(255, 249, 232)', '开启卡包按钮应为深海蓝字 + 奶白面板（新配色）', boot.btn);
 check(boot.btn.rect[2] === 480 && boot.btn.rect[3] === 138 && boot.btn.txtInBtn && boot.btn.icoInField && boot.btn.hit === 'packBtn', '开启卡包按钮尺寸/内部布局/命中异常', boot.btn);
 // 旋转动画推进：约 0.75s 后帧号应变化、clock 递增
 const s1 = boot.stage;
@@ -181,6 +181,27 @@ check(qr.qAt === 0 && !qr.progOn, '刷新后冷却字段与进度条应清空', 
 // ── 3) 开启卡包 → 捞网 → 搅动 → 出卡六镜动画（Canvas2D） ──
 await page.click('#packBtn');
 await page.waitForSelector('#gachaFx.on canvas.gacha-canvas', { timeout: 8000 });
+// 动画播放时：游戏 UI（顶栏 + 导航）必须可见可点，动画层只覆盖 y=122 以下的主内容区
+const duringAnim = await page.evaluate(() => {
+  const sc = document.getElementById('scaler').getBoundingClientRect().width / 720;
+  const fx = document.getElementById('gachaFx').getBoundingClientRect();
+  const top = document.getElementById('top').getBoundingClientRect();
+  const nav = document.getElementById('nav').getBoundingClientRect();
+  const nb = document.querySelector('#nav button[data-v="tank"]').getBoundingClientRect();
+  const hit = document.elementFromPoint(nb.left + nb.width / 2, nb.top + nb.height / 2);
+  const cvs = document.querySelector('#gachaFx canvas.gacha-canvas');
+  return {
+    fxTop: Math.round(fx.top / sc), fxLeft: Math.round(fx.left / sc), fxW: Math.round(fx.width / sc),
+    topBottom: Math.round(top.bottom / sc), navBottom: Math.round(nav.bottom / sc),
+    topVisible: getComputedStyle(document.getElementById('top')).display !== 'none' && top.height > 20,
+    navVisible: getComputedStyle(document.getElementById('nav')).display !== 'none' && nav.height > 20,
+    navHit: hit ? (hit.closest('button') ? hit.closest('button').dataset.v : (hit.id || hit.tagName)) : null,
+    cv: cvs ? [cvs.width, cvs.height] : null,
+  };
+});
+out.uiDuringAnim = duringAnim;
+check(duringAnim.fxTop === 122 && duringAnim.fxLeft === 0 && duringAnim.fxW === 720 && duringAnim.cv && duringAnim.cv[0] === 720 && duringAnim.cv[1] === 1280, '动画层应只覆盖主内容区（y=122 以下）且画布仍为 720×1280', duringAnim);
+check(duringAnim.topVisible && duringAnim.navVisible && duringAnim.topBottom <= 122 && duringAnim.navBottom === 122 && duringAnim.navHit === 'tank', '抽卡动画播放时顶栏/导航应可见且可点（不被动画遮挡）', duringAnim);
 let animState = null;
 for (let i = 0; i < 90; i++) {
   animState = await page.evaluate(() => (window.__packAnim ? { ...window.__packAnim.state(), meta: window.__packAnim.meta } : null));
@@ -224,7 +245,11 @@ await page.screenshot({ path: 'shots/online-anim-pop.png' });
 // 跳过（skip 等价点击画面）→ 进入揭晓页
 await page.evaluate(() => window.__packAnim.skip());
 await page.waitForSelector('#v-reveal.on', { timeout: 8000 });
-await page.waitForFunction(() => !document.getElementById('gachaFx').classList.contains('on') && !document.querySelector('#gachaFx canvas'), null, { timeout: 5000 }).catch(() => {});
+await page.waitForFunction(() => {
+  const fx = document.getElementById('gachaFx');
+  const rv = document.getElementById('v-reveal');
+  return fx.classList.contains('on') && fx.classList.contains('ambient') && !!document.querySelector('#gachaFx canvas.gacha-canvas') && rv.classList.contains('fx-bg');
+}, null, { timeout: 5000 }).catch(() => {});
 await page.waitForFunction(() => {
   const img = document.querySelector('#v-reveal .card.card-v15 img.face');
   if (!img) return false;
@@ -243,6 +268,10 @@ const rev = await page.evaluate(() => {
   const bcs = btn ? getComputedStyle(btn) : null;
   return {
     view: v.classList.contains('on'), fxOn: document.getElementById('gachaFx').classList.contains('on'),
+    fxAmbient: document.getElementById('gachaFx').classList.contains('ambient'),
+    fxBg: v.classList.contains('fx-bg'),
+    fxPointer: getComputedStyle(document.getElementById('gachaFx')).pointerEvents,
+    badgeOn: (() => { const b = document.querySelector('#gachaFx .ga-badge'); return !!(b && b.classList.contains('on')); })(),
     cardCls: card?.className || '', rar: card?.dataset.r || '',
     alt: img ? img.getAttribute('alt') : '',
     src: img ? img.getAttribute('src') : '', nat: img ? [img.naturalWidth, img.naturalHeight] : null,
@@ -263,16 +292,39 @@ check(rev.rect && rev.rect[0] === 60 && rev.rect[1] === 156 && rev.rect[2] === 6
 check(rev.animName === 'none' && rev.cardTransform === 'none', '揭示卡面不应再次播放入场浮出动画（cardIn）', { animName: rev.animName, transform: rev.cardTransform });
 check(!rev.peek && rev.btnCount === 1, '揭示页应仅保留「收好卡片」按钮（查看卡片已删除）', { peek: rev.peek, btnCount: rev.btnCount });
 check(rev.btnRect && rev.btnRect[2] === 420 && rev.btnRect[3] === 90 && Math.abs(rev.btnRect[0] + rev.btnRect[2] / 2 - 360) <= 1 && rev.btnIn, '「收好卡片」按钮应放大并居中在屏内', { rect: rev.btnRect, in: rev.btnIn });
-check(rev.btnFs >= 22 && rev.btnColor === 'rgb(255, 249, 232)' && rev.btnBg === 'rgb(29, 122, 120)', '「收好卡片」按钮应为青绿底奶白大字', { fs: rev.btnFs, color: rev.btnColor, bg: rev.btnBg });
-check(!rev.fxOn, '动画层未清理', rev.fxOn);
+check(rev.btnFs >= 22 && rev.btnColor === 'rgb(255, 249, 232)' && rev.btnBg === 'rgb(30, 95, 148)', '「收好卡片」按钮应为海蓝底奶白大字', { fs: rev.btnFs, color: rev.btnColor, bg: rev.btnBg });
+check(rev.fxOn && rev.fxAmbient && rev.fxBg && rev.fxPointer === 'none' && !rev.badgeOn, '揭示页背后应继续播放背景动效：画布保留待机、透明底、不拦点击、标签已隐藏', { fxOn: rev.fxOn, fxAmbient: rev.fxAmbient, fxBg: rev.fxBg, fxPointer: rev.fxPointer, badgeOn: rev.badgeOn });
 check(rev.packN === '7', '开包后卡包数应减 1（领取后 8 → 7）', rev.packN);
 check(animState && rev.src.endsWith('/' + animState.fish + '.png') && rev.rar === String(animState.rarity), '揭晓卡面应与动画抽中的鱼一致', { fish: animState && animState.fish, rar: rev.rar, src: rev.src });
 check(animState && rev.alt === res.zh[animState.fish], '揭晓卡面中文名应与动画鱼一致', { alt: rev.alt, fish: animState && animState.fish });
 await page.screenshot({ path: 'shots/online-reveal.png' });
+// 落定后背景动效持续：待机中画布像素哈希继续变化、时间推进
+const ambHash = () => page.evaluate(() => {
+  const cv = document.querySelector('#gachaFx canvas.gacha-canvas');
+  const st = window.__packAnim ? window.__packAnim.state() : null;
+  let h = 0;
+  if (cv) { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; for (let i = 0; i < d.length; i += 4 * 53) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) >>> 0; }
+  return { h, t: st ? st.t : 0, ambient: st ? !!st.ambient : false, stopped: st ? !!st.stopped : null };
+});
+const ambA = await ambHash();
+await sleep(650);
+const ambB = await ambHash();
+out.ambient = { a: ambA, b: ambB };
+check(ambA.ambient && ambB.ambient && !ambA.stopped && !ambB.stopped && ambB.t > ambA.t && ambB.h !== ambA.h, '落定后背景动效应持续播放（待机中画布仍在变化，未突然消失）', out.ambient);
 
-// ── 4) 收好卡片 → 图鉴 24 格 ──
+// ── 4) 收好卡片 → 停止背景动效 / 图鉴 24 格 ──
 await page.click('#btnNext');
 await sleep(600);
+const afterCollect = await page.evaluate(() => ({
+  view: document.querySelector('.view.on')?.id || '',
+  fxOn: document.getElementById('gachaFx').classList.contains('on'),
+  fxCanvas: !!document.querySelector('#gachaFx canvas'),
+  fxAmbient: document.getElementById('gachaFx').classList.contains('ambient'),
+  revealFxBg: document.getElementById('v-reveal').classList.contains('fx-bg'),
+  stopped: window.__packAnim ? window.__packAnim.state().stopped : null,
+}));
+out.afterCollect = afterCollect;
+check(afterCollect.view === 'v-pack' && !afterCollect.fxOn && !afterCollect.fxCanvas && !afterCollect.fxAmbient && !afterCollect.revealFxBg && afterCollect.stopped === true, '点「收好卡片」后应停止并清理背景动效', afterCollect);
 await page.click('#nav button[data-v="dex"]');
 await sleep(900);
 const dex = await page.evaluate(() => {
@@ -288,6 +340,8 @@ const dex = await page.evaluate(() => {
     firstRect: r ? [Math.round(r.x / sc), Math.round(r.y / sc), Math.round(r.width / sc), Math.round(r.height / sc)] : null,
     cols: getComputedStyle(document.getElementById('dex')).gridTemplateColumns.split(' ').length,
     dxTop: Math.round(document.getElementById('v-dex').getBoundingClientRect().top / sc),
+    firstBg: first ? getComputedStyle(first).backgroundColor : '', firstBorder: first ? parseFloat(getComputedStyle(first).borderTopWidth) || 0 : null,
+    firstPadL: first ? parseFloat(getComputedStyle(first).paddingLeft) || 0 : null,
     hudDex: document.getElementById('dexN')?.textContent || '', hudPack: document.getElementById('packN')?.textContent || '',
   };
 });
@@ -300,7 +354,8 @@ check(dex.owned === bootOwned || dex.owned === bootOwned + 1, '收好卡片后�
 check(dex.hudDex === dex.owned + '/24', '顶栏图鉴计数应与图鉴已获得一致', { hud: dex.hudDex, owned: dex.owned });
 check(dex.hudPack === (dex.owned > bootOwned ? '8' : '7'), '卡包数应随「是否新鱼」结算（新鱼 8 / 重复 7）', { hudPack: dex.hudPack, newFish: dex.owned > bootOwned });
 check(/^assets\/thumbs\/[a-z-]+\.png$/.test(dex.firstSrc) && dex.firstNat[0] === 68 && dex.firstNat[1] === 92, '图鉴缩略应为 v15 68×92 PNG', dex);
-check(dex.cols === 3, '图鉴应为 3 列', dex.cols);
+check(dex.cols === 4, '图鉴应为 4 列', dex.cols);
+check(dex.firstBg === 'rgba(0, 0, 0, 0)' && dex.firstBorder === 0 && dex.firstPadL === 0, '图鉴卡片不应再垫底色块/边框/内边距（裸卡相邻排列）', { bg: dex.firstBg, border: dex.firstBorder, pad: dex.firstPadL });
 check(dex.dxTop >= 118, '图鉴首排不应被顶栏遮挡（顶部应 ≥ 122 设计像素）', dex.dxTop);
 check(dex.firstRect && dex.firstRect[2] === 136 && dex.firstRect[3] === 184, '图鉴缩略显示尺寸应为 136×184（2× 68×92）', dex.firstRect);
 await page.screenshot({ path: 'shots/online-dex.png' });
@@ -457,6 +512,18 @@ check(zRev.shown && zRev.inVp && /^assets\/cards\/[a-z-]+\.png$/.test(zRev.src |
 check(zRev.packN === '4', '零卡包场景开包后卡包应 5 → 4', zRev.packN);
 check(zerrs.length === 0, '零卡包场景存在页面错误', zerrs);
 await zpage.screenshot({ path: 'shots/online-zero-reveal.png' });
+// 揭晓页直接切换到其它界面 → 背景动效停止并清理
+await zpage.click('#nav button[data-v="pack"]');
+await sleep(450);
+const zStop = await zpage.evaluate(() => ({
+  view: document.querySelector('.view.on')?.id || '',
+  fxOn: document.getElementById('gachaFx').classList.contains('on'),
+  fxCanvas: !!document.querySelector('#gachaFx canvas'),
+  revealFxBg: document.getElementById('v-reveal').classList.contains('fx-bg'),
+  stopped: window.__packAnim ? window.__packAnim.state().stopped : null,
+}));
+out.zeroPack.switchStop = zStop;
+check(zStop.view === 'v-pack' && !zStop.fxOn && !zStop.fxCanvas && !zStop.revealFxBg && zStop.stopped === true, '切换到其它界面后应停止并清理背景动效', zStop);
 await zctx.close();
 
 out.errs = errs;

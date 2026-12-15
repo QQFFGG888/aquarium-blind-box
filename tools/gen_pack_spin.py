@@ -4,11 +4,11 @@
 设计（对应「不要复用之前的卡包样式；中间鼓起、鼓鼓囊囊、顶部底部为锯齿状封口的卡包」）：
   * 造型：枕形软包 —— 中段鼓起（厚度随 (x,y) 呈椭球鼓包，最厚 17 层（TMAX=8 → 2×8+1）），左右收腰，
     顶部与底部是奶白色锯齿封口（8px 周期三角齿 + 4px 压纹竖棱），封口处只有 3 层薄片。
-  * 配色：海玻璃青绿（TEAL）主体 + 奶白（CREAM）封口 + 珊瑚橙（CORAL）鱼徽/宝石点缀，
-    深青描边（彻底弃用旧「金框 + 海蓝」）。
+  * 配色：深海蓝（SEA）主体 + 奶白（CREAM）封口 + 珊瑚橙（CORAL）鱼徽/宝石点缀，
+    深蓝描边（彻底弃用旧「金框 + 海蓝」；也去掉上一版偏绿的青绿）。
   * 精灵堆叠：把鼓包软包切成 Z=17 层沿厚度方向（z）叠放的像素切片——
       外表面切片 = 正/背面印刷画（按该像素的鼓包厚度 frontZ/backZ 决定它出现在哪几层）
-      内部切片   = 侧边箔面（青绿渐变：中心亮边缘暗）或封口芯（奶白）
+      内部切片   = 侧边箔面（海蓝渐变：中心亮边缘暗）或封口芯（奶白）
     再按 24 个偏航角（15° 步进）绕 Y 轴旋转 + 俯视投影（pitch 13°），逐像素 z-buffer 合成
     3D 视图（240×240 美术像素，无 AA）→ 图集 web/assets/pack/pack_spin.png（6×4，1440×960）。
 
@@ -22,9 +22,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'web', 'assets', 'pack')
 SHOTS = os.path.join(ROOT, 'shots')
 
-# ── 新配色：青绿（海玻璃）/ 奶白（封口）/ 珊瑚橙（点缀）；深青描边 ──
-TEAL = dict(deep=(7, 38, 42), dark=(13, 66, 68), lo=(20, 102, 98), mid=(33, 142, 130),
-            hi=(54, 176, 158), light=(108, 220, 192), pale=(184, 246, 226), white=(232, 255, 246))
+# ── 新配色：深海蓝（海蓝）/ 奶白（封口）/ 珊瑚橙（点缀）；深蓝描边 ──
+SEA = dict(deep=(8, 22, 44), dark=(13, 42, 78), lo=(21, 66, 112), mid=(36, 102, 154),
+           hi=(62, 144, 196), light=(120, 196, 232), pale=(188, 228, 248), white=(236, 248, 255))
 CREAM = dict(deep=(70, 52, 28), dark=(134, 111, 72), lo=(190, 169, 124), mid=(216, 199, 156),
              hi=(240, 227, 196), light=(250, 241, 216), white=(255, 249, 232))
 CORAL = dict(deep=(100, 32, 22), dark=(160, 52, 36), lo=(206, 74, 52), mid=(228, 90, 64),
@@ -151,14 +151,14 @@ def paint_details(art, side):
     circle(art, 52, 74, 23, CREAM['hi'])
     circle(art, 52, 74, 21, CREAM['light'])
     circle(art, 52, 74, 19, CREAM['white'])
-    circle(art, 52, 74, 17, TEAL['deep'] if back else TEAL['dark'])
+    circle(art, 52, 74, 17, SEA['deep'] if back else SEA['dark'])
     # 内盘左上高光弧
     for y in range(58, 92):
         for x in range(36, 70):
             dx, dy = x - 52, y - 74
             rr = dx * dx + dy * dy
             if 14 * 14 >= rr >= 10 * 10 and (dx * 0.55 + dy * 0.85) < -5:
-                art[y, x] = TEAL['lo'] if not back else TEAL['dark']
+                art[y, x] = SEA['lo'] if not back else SEA['dark']
     # 小鱼（朝左）：尾鳍 → 背鳍 → 腹鳍 → 身体 → 鳃/眼/嘴
     for x in range(58, 70):
         lim = int((x - 58) * 0.80) + 2
@@ -194,7 +194,7 @@ def paint_details(art, side):
     # 眼（2×2 深青 + 1px 奶白高光）
     for yy in (73, 74):
         if 0 <= yy < SH:
-            art[yy, 44] = TEAL['deep']; art[yy, 45] = TEAL['deep']
+            art[yy, 44] = SEA['deep']; art[yy, 45] = SEA['deep']
     if 0 <= 73 < SH:
         art[73, 44] = CREAM['white']
     # ── 四角星芒（奶白；背面略暗） ──
@@ -219,7 +219,7 @@ def paint_details(art, side):
             diamond(art, 52 + dx, 117, rr, CORAL['mid'], CORAL['hi'])
     # ── 锯齿封口上的宝石点缀 ──
     diamond(art, 52, 11, 3, CORAL['hi'], CORAL['light'])      # 顶部封口：珊瑚菱形宝石
-    diamond(art, 52, 137, 2, TEAL['hi'], TEAL['light'])       # 底部封口：青绿小菱形
+    diamond(art, 52, 137, 2, SEA['hi'], SEA['light'])       # 底部封口：海蓝小菱形
 
 
 def build_art(mask, body, side):
@@ -254,12 +254,12 @@ def build_art(mask, body, side):
                     tone = 'lo'
                 else:
                     tone = 'dark'
-                c = TEAL[tone]
+                c = SEA[tone]
                 # 鼓包上下沿的横向压痕（软包褶）
                 if y in (25, 26, 120, 121) and tone in ('mid', 'hi', 'light'):
-                    c = TEAL['lo']
+                    c = SEA['lo']
                 elif y in (27, 119) and tone == 'mid':
-                    c = TEAL['hi']
+                    c = SEA['hi']
             else:
                 r = x % 4
                 if side == 'B':
@@ -280,7 +280,7 @@ def build_art(mask, body, side):
                     is_edge = True
                     break
             if is_edge:
-                art[y, x] = TEAL['deep']
+                art[y, x] = SEA['deep']
     return art
 
 
@@ -305,7 +305,7 @@ def build_slices():
                     c = CREAM['mid']          # 封口芯
                 else:
                     dz = abs(z - ZC)
-                    c = TEAL['hi'] if dz == 0 else (TEAL['mid'] if dz == 1 else (TEAL['lo'] if dz <= 3 else TEAL['dark']))
+                    c = SEA['hi'] if dz == 0 else (SEA['mid'] if dz == 1 else (SEA['lo'] if dz <= 3 else SEA['dark']))
                 vol[z, y, x, :3] = c
                 vol[z, y, x, 3] = 255
     return [vol[z] for z in range(ZN)]
@@ -417,7 +417,7 @@ def main():
     meta = {
         'file': 'pack_spin.png', 'frame': FRAME, 'cols': COLS, 'rows': ROWS, 'count': FRAME_COUNT,
         'fps': 8, 'pitchDeg': 13, 'thickness': ZN, 'slice': [SW, SH], 'style': 'pillow-pouch-v2',
-        'palette': 'teal-cream-coral',
+        'palette': 'ocean-cream-coral',
         'source': 'tools/gen_pack_spin.py (sprite stacking v2: bulging pillow pouch, 17 slices x 24 yaw views)',
     }
     with open(os.path.join(OUT, 'pack_spin.json'), 'w', encoding='utf-8') as fp:

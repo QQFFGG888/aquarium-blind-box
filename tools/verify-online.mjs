@@ -1,4 +1,4 @@
-// 线上核验（v15 卡面 + 精灵堆叠旋转卡包待机 + 卡包额度刷新 + 捞网搅动出卡六镜动画 + 抽卡页 UI 改版）：公开链接的交互全流程。
+// 线上核验（v15 卡面 + 枕形软包旋转卡包待机 + 卡包额度刷新 + 捞网搅动出卡六镜动画 + 青绿/奶白/珊瑚橙 UI）：公开链接的交互全流程。
 // 用法：node tools/verify-online.mjs（软件渲染较慢，建议后台运行；全部通过 exit 0）
 //       VERIFY_URL=http://127.0.0.1:8899/index.html node tools/verify-online.mjs 可指向本地预演。
 import { createRequire } from 'node:module';
@@ -68,6 +68,9 @@ check(Object.keys(res.cards).length === 0, '部分鱼资源缺失', res.cards);
 
 // ── 2) 首屏：标题/统计/牌匾/角饰/额度条/新按钮/旋转卡包舞台 ──
 await page.waitForFunction(() => window.__ready === true, null, { timeout: 30000 }).catch(() => {});
+// 等加载遮罩彻底收起（.done 带 pointer-events:none），避免 elementFromPoint 命中 #loading
+await page.waitForFunction(() => { const l = document.getElementById('loading'); return !l || l.classList.contains('done'); }, null, { timeout: 5000 }).catch(() => {});
+await sleep(120);
 const boot = await page.evaluate(() => ({
   ready: !!window.__ready,
   sub: document.querySelector('.brand .sub')?.textContent || '',
@@ -83,7 +86,7 @@ const boot = await page.evaluate(() => ({
   quota: (() => {
     const g = (id) => document.getElementById(id);
     const p = [...document.querySelectorAll('#qPips i')];
-    return { exists: !!g('quota'), pipsTotal: p.length, pipsOn: p.filter((e) => e.classList.contains('on')).length, btn: g('qBtnTxt')?.textContent || '', disabled: !!g('qBtn')?.disabled, sub: g('qSub')?.textContent || '' };
+    return { exists: !!g('quota'), pipsTotal: p.length, pipsOn: p.filter((e) => e.classList.contains('on')).length, btn: g('qBtnTxt')?.textContent || '', disabled: !!g('qBtn')?.disabled, sub: g('qSub')?.textContent || '', claimBg: getComputedStyle(g('qBtn')).backgroundColor };
   })(),
   btn: (() => {
     const g = (id) => document.getElementById(id);
@@ -94,7 +97,10 @@ const boot = await page.evaluate(() => ({
     const txt = F(document.querySelector('#packBtn .pb-txt')); const ico = F(document.querySelector('#packBtn .pb-ico')); const field = F(document.querySelector('#packBtn .pb-field')); const br = F(b);
     return {
       cls: b.className, txt: document.querySelector('#packBtn .pb-txt')?.textContent || '', sub: g('packBtnSub')?.textContent || '',
-      beads: document.querySelectorAll('#packBtn .pb-beads i').length, layers: document.querySelectorAll('#packBtn .pb-l').length,
+      zigs: document.querySelectorAll('#packBtn .pb-zig').length, zigTopH: Math.round(document.querySelector('#packBtn .pb-zig-top').getBoundingClientRect().height / sc),
+      layers: document.querySelectorAll('#packBtn .pb-l').length,
+      txtColor: getComputedStyle(document.querySelector('#packBtn .pb-txt')).color,
+      fieldBg: getComputedStyle(document.querySelector('#packBtn .pb-field')).backgroundColor,
       rect: [r.left, r.top, r.width, r.height].map((v) => Math.round(v / sc)), hit: hit ? (hit.id || hit.className || hit.tagName) : null,
       txtInBtn: txt.left >= br.left && txt.right <= br.right && txt.top >= br.top && txt.bottom <= br.bottom,
       icoInField: ico.left >= field.left && ico.right <= field.right && ico.top >= field.top && ico.bottom <= field.bottom,
@@ -112,10 +118,11 @@ check(boot.plaque.txt.includes('第 1 期卡池 · 淡水鱼') && boot.plaque.ge
 check(boot.corners === 4, '舞台四角角饰数量应为 4', boot.corners);
 check(boot.stage && boot.stage.frames === 24 && boot.stage.fps === 8 && boot.stage.running === true, '旋转卡包舞台未就绪', boot.stage);
 check(boot.cvPaint && boot.cvPaint.w === 240 && boot.cvPaint.h === 240 && boot.cvPaint.painted > 1500, '卡包画布未绘制（疑似图集未加载）', boot.cvPaint);
-check(boot.quota.exists && boot.quota.pipsTotal === 5 && boot.quota.pipsOn === 5 && !boot.quota.disabled && /^领取 ×5$/.test(boot.quota.btn), '卡包额度条初始状态异常', boot.quota);
-// 开启卡包按钮：金框海蓝双层结构（3 层框 + 5 金珠 + 迷你卡包徽 + 26px 标签 + 副文案），整按钮命中可点
+check(boot.quota.exists && boot.quota.pipsTotal === 5 && boot.quota.pipsOn === 5 && !boot.quota.disabled && /^领取 ×5$/.test(boot.quota.btn) && boot.quota.claimBg === 'rgb(252, 127, 96)', '卡包额度条初始状态异常（领取按钮应为珊瑚橙）', boot.quota);
+// 开启卡包按钮：枕形软包同款结构（上下奶白锯齿封口 + 3 层青绿框 + 奶白面板 + 软包徽 + 深青标签 + 副文案），整按钮命中可点
 check(boot.btn.txt === '开启卡包' && boot.btn.sub === '消耗 1 个 · 剩余 3 个', '开启卡包按钮文案不符', boot.btn);
-check(boot.btn.beads === 5 && boot.btn.layers === 3 && boot.btn.icoSize[0] >= 24, '开启卡包按钮结构（金珠/金框层/卡包徽）不完整', boot.btn);
+check(boot.btn.zigs === 2 && boot.btn.zigTopH === 24 && boot.btn.layers === 3 && boot.btn.icoSize[0] >= 24, '开启卡包按钮结构（上下锯齿封口/青绿框层/软包徽）不完整', boot.btn);
+check(boot.btn.txtColor === 'rgb(11, 59, 61)' && boot.btn.fieldBg === 'rgb(255, 249, 232)', '开启卡包按钮应为深青字 + 奶白面板（新配色）', boot.btn);
 check(boot.btn.rect[2] === 480 && boot.btn.rect[3] === 138 && boot.btn.txtInBtn && boot.btn.icoInField && boot.btn.hit === 'packBtn', '开启卡包按钮尺寸/内部布局/命中异常', boot.btn);
 // 旋转动画推进：约 0.75s 后帧号应变化、clock 递增
 const s1 = boot.stage;
@@ -227,14 +234,24 @@ await page.waitForFunction(() => {
 const rev = await page.evaluate(() => {
   const v = document.getElementById('v-reveal');
   const img = v.querySelector('.card.card-v15 img.face');
+  const card = v.querySelector('.card');
   const r = img ? img.getBoundingClientRect() : null;
   const sc = document.getElementById('scaler').getBoundingClientRect().width / 720;
+  const cardCs = card ? getComputedStyle(card) : null;
+  const btn = document.getElementById('btnNext');
+  const br = btn ? btn.getBoundingClientRect() : null;
+  const bcs = btn ? getComputedStyle(btn) : null;
   return {
     view: v.classList.contains('on'), fxOn: document.getElementById('gachaFx').classList.contains('on'),
-    cardCls: v.querySelector('.card')?.className || '', rar: v.querySelector('.card')?.dataset.r || '',
+    cardCls: card?.className || '', rar: card?.dataset.r || '',
     alt: img ? img.getAttribute('alt') : '',
     src: img ? img.getAttribute('src') : '', nat: img ? [img.naturalWidth, img.naturalHeight] : null,
     rect: r ? [Math.round(r.x / sc), Math.round(r.y / sc), Math.round(r.width / sc), Math.round(r.height / sc)] : null,
+    animName: cardCs ? cardCs.animationName : '', cardTransform: cardCs ? cardCs.transform : '',
+    btnRect: br ? [Math.round(br.x / sc), Math.round(br.y / sc), Math.round(br.width / sc), Math.round(br.height / sc)] : null,
+    btnIn: br ? br.top >= 0 && br.bottom <= innerHeight && br.left >= 0 && br.right <= innerWidth : false,
+    btnFs: bcs ? parseFloat(bcs.fontSize) : 0, btnColor: bcs ? bcs.color : '', btnBg: bcs ? bcs.backgroundColor : '',
+    btnCount: v.querySelectorAll('.btns .btn').length, peek: !!document.getElementById('btnPeek'),
     packN: document.getElementById('packN')?.textContent || '', dexN: document.getElementById('dexN')?.textContent || '',
   };
 });
@@ -242,7 +259,11 @@ out.reveal = rev;
 check(rev.view, '未切到 v-reveal', rev);
 check(/card-v15/.test(rev.cardCls) && /^assets\/cards\/[a-z-]+\.png$/.test(rev.src), '揭示卡面应为 v15 卡 PNG', rev);
 check(rev.nat && rev.nat[0] === 300 && rev.nat[1] === 412, '卡面图原始尺寸应为 300×412', rev.nat);
-check(rev.rect && rev.rect[2] === 600 && rev.rect[3] === 824, '卡面显示尺寸应为 600×824（设计像素，2× 放大）', rev.rect);
+check(rev.rect && rev.rect[0] === 60 && rev.rect[1] === 156 && rev.rect[2] === 600 && rev.rect[3] === 824, '揭示卡面应落在六镜动画落定位置 (60,156,600,824)', rev.rect);
+check(rev.animName === 'none' && rev.cardTransform === 'none', '揭示卡面不应再次播放入场浮出动画（cardIn）', { animName: rev.animName, transform: rev.cardTransform });
+check(!rev.peek && rev.btnCount === 1, '揭示页应仅保留「收好卡片」按钮（查看卡片已删除）', { peek: rev.peek, btnCount: rev.btnCount });
+check(rev.btnRect && rev.btnRect[2] === 420 && rev.btnRect[3] === 90 && Math.abs(rev.btnRect[0] + rev.btnRect[2] / 2 - 360) <= 1 && rev.btnIn, '「收好卡片」按钮应放大并居中在屏内', { rect: rev.btnRect, in: rev.btnIn });
+check(rev.btnFs >= 22 && rev.btnColor === 'rgb(255, 249, 232)' && rev.btnBg === 'rgb(29, 122, 120)', '「收好卡片」按钮应为青绿底奶白大字', { fs: rev.btnFs, color: rev.btnColor, bg: rev.btnBg });
 check(!rev.fxOn, '动画层未清理', rev.fxOn);
 check(rev.packN === '7', '开包后卡包数应减 1（领取后 8 → 7）', rev.packN);
 check(animState && rev.src.endsWith('/' + animState.fish + '.png') && rev.rar === String(animState.rarity), '揭晓卡面应与动画抽中的鱼一致', { fish: animState && animState.fish, rar: rev.rar, src: rev.src });
@@ -348,11 +369,18 @@ const deskReveal = await dpage.waitForSelector('#v-reveal.on', { timeout: 15000 
   await dpage.waitForTimeout(300);
   return await dpage.evaluate(() => {
     const i = document.querySelector('#v-reveal .card.card-v15 img.face'); const r = i.getBoundingClientRect();
-    return { shown: true, src: i.getAttribute('src'), inVp: r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1, rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] };
+    const card = document.querySelector('#v-reveal .card');
+    const b = document.getElementById('btnNext').getBoundingClientRect();
+    return {
+      shown: true, src: i.getAttribute('src'), inVp: r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1,
+      rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)],
+      animName: getComputedStyle(card).animationName,
+      btnIn: b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth,
+    };
   });
 }).catch(() => ({ shown: false }));
 out.desktop = { ...desk, reveal: deskReveal };
-check(deskReveal.shown && deskReveal.inVp && /^assets\/cards\/[a-z-]+\.png$/.test(deskReveal.src || ''), '桌面 1366×768 开包后未进入揭晓页或卡面不在屏内', deskReveal);
+check(deskReveal.shown && deskReveal.inVp && /^assets\/cards\/[a-z-]+\.png$/.test(deskReveal.src || '') && deskReveal.animName === 'none' && deskReveal.btnIn, '桌面 1366×768 开包后未进入揭晓页/卡面不在屏内/按钮出屏/卡面重复入场', deskReveal);
 check(derrs.length === 0, '桌面 1366×768 存在页面错误', derrs);
 await dpage.screenshot({ path: 'shots/online-desktop-reveal.png' });
 await dctx.close();
@@ -414,11 +442,18 @@ const zRev = await zpage.waitForSelector('#v-reveal.on', { timeout: 15000 }).the
   await sleep(600);
   return await zpage.evaluate(() => {
     const i = document.querySelector('#v-reveal .card.card-v15 img.face'); const r = i.getBoundingClientRect();
-    return { shown: true, src: i.getAttribute('src'), inVp: r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1, rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], packN: document.getElementById('packN').textContent };
+    const card = document.querySelector('#v-reveal .card');
+    const b = document.getElementById('btnNext').getBoundingClientRect();
+    return {
+      shown: true, src: i.getAttribute('src'), inVp: r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1,
+      rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)],
+      animName: getComputedStyle(card).animationName, btnIn: b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth,
+      packN: document.getElementById('packN').textContent,
+    };
   });
 }).catch(() => ({ shown: false }));
 out.zeroPack.reveal = zRev;
-check(zRev.shown && zRev.inVp && /^assets\/cards\/[a-z-]+\.png$/.test(zRev.src || '') && zanim && zRev.src.endsWith('/' + zanim.fish + '.png'), '零卡包领取后应能进入揭晓页并完整显示卡面', zRev);
+check(zRev.shown && zRev.inVp && /^assets\/cards\/[a-z-]+\.png$/.test(zRev.src || '') && zanim && zRev.src.endsWith('/' + zanim.fish + '.png') && zRev.animName === 'none' && zRev.btnIn, '零卡包领取后应能进入揭晓页并完整显示卡面（无重复入场、按钮在屏内）', zRev);
 check(zRev.packN === '4', '零卡包场景开包后卡包应 5 → 4', zRev.packN);
 check(zerrs.length === 0, '零卡包场景存在页面错误', zerrs);
 await zpage.screenshot({ path: 'shots/online-zero-reveal.png' });

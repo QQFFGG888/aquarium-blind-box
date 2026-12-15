@@ -455,7 +455,6 @@ export async function initUI(hooks = {}) {
     if (isNew) S.packs += 1;
     save(); refreshHud(); showView('pack');
   };
-  $('btnPeek').onclick = () => openSheet(queue[qi]);
   document.querySelectorAll('#nav button').forEach((b) => (b.onclick = () => showView(b.dataset.v)));
   $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') $('sheet').classList.remove('on'); });
   // 图鉴浮卡：点背景或关闭按钮收起

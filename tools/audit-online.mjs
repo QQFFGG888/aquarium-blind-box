@@ -1,4 +1,4 @@
-// 线上内容审计（v15 卡面 + 精灵堆叠旋转卡包 + 卡包额度刷新 + 捞网搅动出卡动画 + 抽卡页 UI 改版）：只读文本标记，不跑渲染。
+// 线上内容审计（v15 卡面 + 枕形软包旋转卡包 + 卡包额度刷新 + 捞网搅动出卡动画 + 青绿/奶白/珊瑚橙 UI）：只读文本标记，不跑渲染。
 // 用法：node tools/audit-online.mjs   （全部通过 exit 0）
 const BASE = 'https://aquarium-blind-box.app.workbuddy.host/';
 const URL = BASE + '?sharecode=X6JFOVOWX3';
@@ -38,7 +38,8 @@ const R = {
     quota: index.text.includes('id="quota"') && index.text.includes('id="qBtn"') && index.text.includes('id="qPips"') && index.text.includes('卡包额度'),
     plaque: index.text.includes('id="poolPlaque"') && index.text.includes('第 1 期卡池 · 淡水鱼') && index.text.includes('pp-bars'),
     corners: (index.text.match(/class="stc /g) || []).length === 4,
-    btn: index.text.includes('pb-beads') && index.text.includes('pb-field') && index.text.includes('pb-txt') && index.text.includes('开启卡包') && index.text.includes('id="packBtnSub"'),
+    btn: index.text.includes('pb-zig-top') && index.text.includes('pb-zig-bot') && index.text.includes('pb-ico') && index.text.includes('pb-field') && index.text.includes('pb-txt') && index.text.includes('开启卡包') && index.text.includes('id="packBtnSub"') && !index.text.includes('pb-beads'),
+    revealBtn: index.text.includes('id="btnNext"') && !index.text.includes('btnPeek'),
     noIframe: !index.text.includes('gacha-stage.html'),
   },
   data: {
@@ -53,6 +54,7 @@ const R = {
     dexThumb: ui.text.includes('assets/thumbs/'),
     quota: ['QUOTA_MAX = 5', '2 * 60 * 1000', 'function claimQuota', 'function renderQuota', 'function quotaState', 'renderQuota(true)', '每 2 分钟可领取'].every((k) => ui.text.includes(k)),
     btnSub: ui.text.includes('消耗 1 个 · 剩余'),
+    noPeek: !ui.text.includes('btnPeek'),
     noOldAtlas: !ui.text.includes('TANK_ATLAS'),
     noIframe: !ui.text.includes('gacha-stage.html'),
   },
@@ -62,7 +64,9 @@ const R = {
     cardV15: css.text.includes('.card.card-v15') && css.text.includes('.dx .th15'),
     quota: css.text.includes('.quota') && css.text.includes('.q-pips') && css.text.includes('.q-btn') && css.text.includes('.q-prog'),
     plaque: css.text.includes('.pool-plaque') && css.text.includes('.pp-txt') && css.text.includes('.stc'),
-    btn: css.text.includes('.pb-beads') && css.text.includes('.pb-field') && css.text.includes('.pb-txt') && css.text.includes('clip-path') && !css.text.includes('.gacha-frame'),
+    btn: css.text.includes('.pb-zig-top') && css.text.includes('.pb-zig-bot') && css.text.includes('.pb-field') && css.text.includes('.pb-txt') && css.text.includes('clip-path') && !css.text.includes('.pb-beads') && !css.text.includes('.gacha-frame'),
+    palette: ['#1d7a78', '#f0e3c4', '#fc7f60', '#072a2e', '#36b09e'].every((c) => css.text.includes(c)) && !['#f3bd22', '#fbdc4a', '#452a08', '#11506d', '#1a6f8b'].some((c) => css.text.includes(c)),
+    reveal: css.text.includes('#cardSlot .card.card-v15 { animation: none; }') && css.text.includes('#btnNext {') && !css.text.includes('btnPeek'),
   },
   stage: {
     status: stage.status,
@@ -86,10 +90,10 @@ const R = {
   spin: { status: spin.status, bytes: spin.text.length },
 };
 
-need(index.status === 200 && R.index.sub24 && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.plaque && R.index.corners && R.index.btn && R.index.noIframe, 'index.html 标记不完整', R.index);
+need(index.status === 200 && R.index.sub24 && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.plaque && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
 need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
-need(css.status === 200 && R.css.gachaFx && R.css.cardV15 && R.css.quota && R.css.plaque && R.css.btn, 'ui.css 标记不完整', R.css);
+need(css.status === 200 && R.css.gachaFx && R.css.cardV15 && R.css.quota && R.css.plaque && R.css.btn && R.css.palette && R.css.reveal, 'ui.css 标记不完整', R.css);
 need(stage.status === 200 && R.stage.spinAtlas && R.stage.frames24 && R.stage.canvas2d && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 不符', R.stage);
 need(anim.status === 200 && R.anim.atlas && R.anim.card && R.anim.six && R.anim.pop && R.anim.rarity && R.anim.net && R.anim.debug && R.anim.noIframe, 'packanim.js 不符', R.anim);
 need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 图集不可取', R.spin);

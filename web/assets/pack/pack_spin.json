@@ -6,10 +6,12 @@
  "count": 24,
  "fps": 8,
  "pitchDeg": 13,
- "thickness": 15,
+ "thickness": 17,
  "slice": [
   104,
   148
  ],
- "source": "tools/gen_pack_spin.py (sprite stacking: 15 slices x 24 yaw views)"
+ "style": "pillow-pouch-v2",
+ "palette": "teal-cream-coral",
+ "source": "tools/gen_pack_spin.py (sprite stacking v2: bulging pillow pouch, 17 slices x 24 yaw views)"
 }

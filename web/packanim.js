@@ -11,10 +11,12 @@
 const ATLAS_URL = 'assets/pack/pack_spin.png';
 const AW = 360, AH = 640, S = 2, CW = AW * S, CH = AH * S;
 
+// 新配色：青绿（海玻璃）/ 奶白（封口与网圈）/ 珊瑚橙（点缀、光核、星芒）；深青描边
 const C = {
-  deep: '#452a08', lo: '#7a4f08', mid: '#b07600', hi: '#d99e12', hi2: '#f3bd22', light: '#fbdc4a', white: '#fef3a0',
-  sea0: '#0a2f47', sea1: '#11506d', sea2: '#1a6f8b', sea3: '#2892a6', sea4: '#4cb9c9', sea5: '#86dfe6',
-  ink: '#06121f', bubble: '#cfeff8', flash: '#fff6d8', plain: '#ffffff',
+  deep: '#46341c', lo: '#bea97c', mid: '#bea97c', hi: '#f0e3c4', hi2: '#fc7f60', light: '#fff9e8', white: '#fff9e8',
+  sea0: '#072a2e', sea1: '#0d4244', sea2: '#146662', sea3: '#1d7a78', sea4: '#36b09e', sea5: '#8fe8d2',
+  ink: '#072a2e', bubble: '#d6f5ea', flash: '#fff8ea', plain: '#ffffff',
+  coral: '#fc7f60', coralLight: '#ffb29a', mint: '#b8f6e2',
 };
 
 // 时间轴（秒）
@@ -130,7 +132,7 @@ export async function playPackSequence(wrap, fish) {
 
   // ── 背景：深海四阶 + 缓动光柱 + 上浮微粒 ──
   function drawBackdrop(tt) {
-    const bands = ['#0a213c', '#0c2746', '#0d2c4f', '#0f3258'];
+    const bands = ['#062326', '#072a2e', '#083034', '#0a383b'];
     for (let i = 0; i < 4; i++) R(0, i * 160, AW, 160, bands[i]);
     // 舞台背光：中心阶梯椭圆（呼吸）
     const br = 1 + 0.05 * Math.sin(tt * 2.2);
@@ -143,7 +145,7 @@ export async function playPackSequence(wrap, fish) {
       for (let y = 0; y < AH; y += 4) {
         const cxk = off + y * 0.42 + s * 34, wd = 18 + s * 7;
         const xa = Math.max(0, Math.round(cxk - wd / 2 - y * 0.05)), xb = Math.min(AW, Math.round(cxk + wd / 2 - y * 0.02));
-        if (xb > xa) R(xa, y, xb - xa, 4, '#9ecdf0', 0.05 + s * 0.01);
+        if (xb > xa) R(xa, y, xb - xa, 4, '#8fe8d2', 0.05 + s * 0.01);
       }
     }
     // 上浮微粒
@@ -154,8 +156,8 @@ export async function playPackSequence(wrap, fish) {
       const sz = i % 5 === 0 ? 2 : 1;
       R(Math.round(x), Math.round(y), sz, sz, C.bubble, 0.14 + (i % 4) * 0.05);
     }
-    R(0, 0, AW, 8, '#04101f', 0.35);
-    R(0, AH - 10, AW, 10, '#04101f', 0.35);
+    R(0, 0, AW, 8, '#031416', 0.35);
+    R(0, AH - 10, AW, 10, '#031416', 0.35);
   }
 
   // ── 卡包：图集 6×4 帧（drawImage，最近邻） ──
@@ -188,8 +190,8 @@ export async function playPackSequence(wrap, fish) {
     for (let i = 0; i <= 28; i++) {
       const p = i / 28, px = bx0 + (hx2 - bx0) * p, py = by0 + (hy2 - by0) * p;
       const wd = i < 4 ? 6 : 4;
-      R(px - wd / 2, py - wd / 2, wd, wd, ghost ? C.sea5 : (i % 5 === 0 ? C.mid : C.hi), ga);
-      if (!ghost && i % 5 === 2) R(px - wd / 2, py - wd / 2, wd, 1, C.light, ga);
+      R(px - wd / 2, py - wd / 2, wd, wd, ghost ? C.sea5 : (i % 6 >= 3 && i % 6 <= 4 ? C.sea3 : (i % 2 ? C.hi : C.mid)), ga);
+      if (!ghost && i % 2 === 0) R(px - wd / 2, py - wd / 2, wd, 1, C.light, ga);
     }
     if (!ghost) {
       R(hx2 - 4, hy2 - 4, 8, 8, C.deep, a);
@@ -323,7 +325,7 @@ export async function playPackSequence(wrap, fish) {
       const x = STAGE.x + Math.cos(ang) * r;
       const y = STAGE.y + Math.sin(ang) * r * 0.78;
       const sz = i % 3 === 0 ? 4 : 3;
-      R(x - sz / 2, y - sz / 2, sz, sz, i % 4 === 0 ? C.plain : C.light, (0.35 + q * 0.65) * fade);
+      R(x - sz / 2, y - sz / 2, sz, sz, i % 4 === 0 ? C.plain : (i % 3 === 0 ? C.hi2 : C.light), (0.35 + q * 0.65) * fade);
     }
     // 中心光核
     disc(STAGE.x, STAGE.y, Math.round(5 + q * 14), C.hi2, 0.35 * fade);
@@ -352,7 +354,7 @@ export async function playPackSequence(wrap, fish) {
   function drawRays(tt, a) {
     if (!meta.rays || a <= 0) return;
     const rot = (tt - T.pop) * 0.55;
-    const cols = meta.tag === 'UR' ? [C.light, C.sea5, '#ff9ecb', '#c9a2ff'] : [C.light, C.white];
+    const cols = meta.tag === 'UR' ? [C.light, C.sea5, C.hi2, '#c9a2ff'] : [C.hi2, C.light];
     const hx = 150, hy = 206;
     for (let i = 0; i < meta.rays; i++) {
       const ang = rot + (i / meta.rays) * Math.PI * 2;
@@ -379,7 +381,7 @@ export async function playPackSequence(wrap, fish) {
       const x = CARD_CX + Math.cos(ang) * rx, y = CARD_CY + Math.sin(ang) * ry;
       const tw = 0.55 + 0.45 * Math.sin(tt * 9 + i * 1.7);
       const r = i % 3 === 0 ? 4 : 2 + (i % 2);
-      star4(x, y, r, tw > 0.55 ? C.white : C.light, a * (0.5 + 0.5 * tw));
+      star4(x, y, r, i % 5 === 0 ? C.hi2 : (tw > 0.55 ? C.white : C.hi), a * (0.5 + 0.5 * tw));
     }
   }
 
@@ -387,7 +389,7 @@ export async function playPackSequence(wrap, fish) {
     if (!meta.confetti) return;
     const age = tt - (T.pop + 0.02);
     if (age < 0 || age > 1.2) return;
-    const cols = [C.light, C.sea5, '#ff9ecb', '#c9a2ff', '#a8f0b8'];
+    const cols = [C.hi2, C.sea5, C.light, '#c9a2ff', C.sea4];
     for (let i = 0; i < meta.confetti; i++) {
       const side = i % 2 ? 1 : -1;
       const x0 = 180 + side * (132 + rnd(i + 1) * 34);
@@ -450,7 +452,7 @@ export async function playPackSequence(wrap, fish) {
           const ang = angNow - q * trail;
           const pos = orbitPos(ang);
           const sz = q < 0.28 ? 5 : q < 0.58 ? 4 : 3;
-          R(pos.x - sz / 2, pos.y - sz / 2, sz, sz, q < 0.1 ? C.light : (k % 4 === 0 ? C.white : C.sea5), (1 - q) * 0.9);
+          R(pos.x - sz / 2, pos.y - sz / 2, sz, sz, q < 0.1 ? C.hi2 : (k % 4 === 0 ? C.white : C.sea5), (1 - q) * 0.9);
         }
         // 第二道内圈水纹（搅动加快中后段出现）
         if (ph !== 'stir' || tt > T.stir + 0.22) {

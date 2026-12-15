@@ -91,11 +91,12 @@ export async function createPackStage(canvas, cfg = {}) {
     ctx.drawImage(atlas, sx, sy, FRAME, FRAME, ox, oy + bob, FRAME, FRAME);
 
     // 3) 四角星芒闪烁（确定性相位，像素星形）
-    for (const [dx, dy, r, ph] of SPARKS) {
+    for (let si = 0; si < SPARKS.length; si++) {
+      const [dx, dy, r, ph] = SPARKS[si];
       const k = (Math.sin(t * 1.7 + ph) + 1) / 2;
       if (k < 0.45) continue;
       ctx.globalAlpha = Math.min(1, (k - 0.45) / 0.35);
-      pixelStar4(ctx, Math.round(cx + dx), Math.round(cy + dy + Math.sin(t * 0.9 + ph) * 2), k > 0.85 ? r : Math.max(1, r - 1), '#fef3a0');
+      pixelStar4(ctx, Math.round(cx + dx), Math.round(cy + dy + Math.sin(t * 0.9 + ph) * 2), k > 0.85 ? r : Math.max(1, r - 1), (si % 2 === 0 ? '#fff9e8' : '#ffd0bc'));
       ctx.globalAlpha = 1;
     }
 
@@ -107,7 +108,7 @@ export async function createPackStage(canvas, cfg = {}) {
       const a = 0.16 + 0.14 * Math.sin(t * 2.1 + ph);
       if (a > 0.05) {
         ctx.globalAlpha = a;
-        ctx.fillStyle = '#cfe6f7';
+        ctx.fillStyle = '#d6f5ea';
         ctx.fillRect(Math.round(x), Math.round(cy + y), 2, 2);
         ctx.globalAlpha = 1;
       }

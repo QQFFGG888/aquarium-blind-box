@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
-"""卡包舞台待机：精灵堆叠（sprite stacking）3D 旋转卡包图集
+"""卡包舞台待机：精灵堆叠（sprite stacking）3D 旋转卡包 v2 —— 鼓鼓囊囊的锯齿封口软包
 ================================================================
-思路（对应「用精灵堆叠绘制多张像素画视图，再堆叠成旋转动画」）：
-  1) 把卡包拆成一摞沿厚度方向（z）叠放的**像素切片精灵**（slice sprites，104×148）：
-       z=0      背封面（金框 + 海蓝竖褶 + 鱼徽 + 金标）
-       z=1..11  金箔边芯（中亮边暗的金属渐变；中间 5 片顶部带由小到大的金珠截面）
-       z=12     正封面（与 gacha-anim `drawPack` 同款：金框 / 竖褶 / 徽章 / 四角星芒 / 金标 / 金珠）
-  2) **旋转堆叠**：24 个偏航角（0°,15°,…,345°），把每片像素绕 Y 轴旋转 + 俯视投影（pitch 13°），
-     逐像素写 z-buffer 合成 3D 效果视图（240×240 美术像素，1 像素 = 1 画布像素，无 AA）。
-  3) 24 张视图按 6×4 拼成图集 web/assets/pack/pack_spin.png（1440×960）+ pack_spin.json。
-  4) 预览：shots/pack-spin-sheet.png（24 帧总览）、shots/pack-spin.gif（循环预览）。
+设计（对应「不要复用之前的卡包样式；中间鼓起、鼓鼓囊囊、顶部底部为锯齿状封口的卡包」）：
+  * 造型：枕形软包 —— 中段鼓起（厚度随 (x,y) 呈椭球鼓包，最厚 17 层（TMAX=8 → 2×8+1）），左右收腰，
+    顶部与底部是奶白色锯齿封口（8px 周期三角齿 + 4px 压纹竖棱），封口处只有 3 层薄片。
+  * 配色：海玻璃青绿（TEAL）主体 + 奶白（CREAM）封口 + 珊瑚橙（CORAL）鱼徽/宝石点缀，
+    深青描边（彻底弃用旧「金框 + 海蓝」）。
+  * 精灵堆叠：把鼓包软包切成 Z=17 层沿厚度方向（z）叠放的像素切片——
+      外表面切片 = 正/背面印刷画（按该像素的鼓包厚度 frontZ/backZ 决定它出现在哪几层）
+      内部切片   = 侧边箔面（青绿渐变：中心亮边缘暗）或封口芯（奶白）
+    再按 24 个偏航角（15° 步进）绕 Y 轴旋转 + 俯视投影（pitch 13°），逐像素 z-buffer 合成
+    3D 视图（240×240 美术像素，无 AA）→ 图集 web/assets/pack/pack_spin.png（6×4，1440×960）。
 
 运行：python tools/gen_pack_spin.py
 """
@@ -21,19 +22,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'web', 'assets', 'pack')
 SHOTS = os.path.join(ROOT, 'shots')
 
-# ── 配色（与 docs/gacha-anim/main.js 的 GOLD / SEA 一致） ──
-GOLD = dict(
-    deep=(0x45, 0x2a, 0x08), lo=(0x7a, 0x4f, 0x08), mid=(0xb0, 0x76, 0x00),
-    hi=(0xd9, 0x9e, 0x12), hi2=(0xf3, 0xbd, 0x22), light=(0xfb, 0xdc, 0x4a), white=(0xfe, 0xf3, 0xa0),
-)
-SEA = {0: (0x0a, 0x2f, 0x47), 1: (0x11, 0x50, 0x6d), 2: (0x1a, 0x6f, 0x8b),
-       3: (0x28, 0x92, 0xa6), 4: (0x4c, 0xb9, 0xc9), 5: (0x86, 0xdf, 0xe6)}
-
-def mix(a, b, t):
-    return tuple(int(math.floor(a[i] + (b[i] - a[i]) * t + 0.5)) for i in range(3))
-
-def jsround(v):
-    return int(math.floor(v + 0.5))
+# ── 新配色：青绿（海玻璃）/ 奶白（封口）/ 珊瑚橙（点缀）；深青描边 ──
+TEAL = dict(deep=(7, 38, 42), dark=(13, 66, 68), lo=(20, 102, 98), mid=(33, 142, 130),
+            hi=(54, 176, 158), light=(108, 220, 192), pale=(184, 246, 226), white=(232, 255, 246))
+CREAM = dict(deep=(70, 52, 28), dark=(134, 111, 72), lo=(190, 169, 124), mid=(216, 199, 156),
+             hi=(240, 227, 196), light=(250, 241, 216), white=(255, 249, 232))
+CORAL = dict(deep=(100, 32, 22), dark=(160, 52, 36), lo=(206, 74, 52), mid=(228, 90, 64),
+             hi=(252, 127, 96), light=(255, 178, 154), white=(255, 224, 210))
 
 
 class Pix:
@@ -51,188 +46,269 @@ class Pix:
         self.a[y0:y1, x0:x1, 3] = alpha
 
 
-def rr_inset(r, j, h):
-    """圆角矩形第 j 行的左右内缩量（与 docs/gacha-anim/main.js rrInset 同式）。"""
-    r = min(r, h >> 1)
-    if j < r:
-        dy = r - j - 0.5
-    elif j >= h - r:
-        dy = j - (h - r) + 0.5
-    else:
-        dy = 0
-    return jsround(r - math.sqrt(max(0.0, r * r - dy * dy))) if dy > 0 else 0
-
-
-def rrect(p, x, y, w, h, r, c, alpha=255):
-    for j in range(h):
-        i = rr_inset(r, j, h)
-        p.rect(x + i, y + j, w - 2 * i, 1, c, alpha)
-
-
-def circle_rows(p, cx, cy, R, c, alpha=255):
-    for dy in range(-R, R + 1):
-        w = int(math.floor(math.sqrt(max(0, R * R - dy * dy))))
-        p.rect(cx - w, cy + dy, 2 * w + 1, 1, c, alpha)
-
-
-def ellipse(p, cx, cy, rx, ry, c, alpha=255):
-    for dy in range(-ry, ry + 1):
-        w = int(math.floor(rx * math.sqrt(max(0.0, 1 - (dy / (ry + 0.4)) ** 2)) + 0.5))
-        p.rect(cx - w, cy + dy, 2 * w + 1, 1, c, alpha)
-
-
-def poly_fill(p, pts, c, alpha=255):
-    ys = [q[1] for q in pts]
-    for y in range(math.floor(min(ys)), math.ceil(max(ys)) + 1):
-        yc = y + 0.5
-        xs = []
-        n = len(pts)
-        for i in range(n):
-            a = pts[i]; b = pts[(i + 1) % n]
-            if (a[1] <= yc < b[1]) or (b[1] <= yc < a[1]):
-                xs.append(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
-        xs.sort()
-        for k in range(0, len(xs) - 1, 2):
-            xa = jsround(xs[k]); xb = jsround(xs[k + 1])
-            if xb > xa:
-                p.rect(xa, y, xb - xa, 1, c, alpha)
-
-
-def star4(p, cx, cy, r, c, core=None):
-    for d in range(-r, r + 1):
-        wd = max(0, jsround((r - abs(d)) * 0.42))
-        if wd:
-            p.rect(cx - wd, cy + d, 2 * wd + 1, 1, c)
-            p.rect(cx + d, cy - wd, 1, 2 * wd + 1, c)
-        else:
-            p.rect(cx, cy + d, 1, 1, c)
-            p.rect(cx + d, cy, 1, 1, c)
-    p.rect(cx - 1, cy - 1, 3, 3, c)
-    if core is not None:
-        p.rect(cx - 1, cy - 1, 2, 2, core)
-        p.rect(cx, cy - 2, 1, 1, core)
-        p.rect(cx - 2, cy, 1, 1, core)
-
-
-def cdia(p, cx, cy, R, cell, c):
-    if R < 0:
-        return
-    bx = cx - (cell >> 1); by = cy - (cell >> 1)
-    for dj in range(-R, R + 1):
-        hw = R - abs(dj)
-        p.rect(bx - hw * cell, by + dj * cell, (2 * hw + 1) * cell, cell, c)
-
-
-# ── 切片尺寸：宽 104 / 高 148，卡面矩形居中（上留 6px 给金珠，下留 6px 边距） ──
+# ── 卡包几何（切片画布 104×148，中心 (52,74)） ──
 SW, SH = 104, 148
-OY = 6                     # 卡面矩形左上角在切片画布中的 y
-SLICE_CX, SLICE_CY = 52.0, 74.0   # 卡包中心在切片画布中的坐标
-THICK = 15                 # 厚度方向切片数（精灵堆叠层数）
-NX, NY = 16, 16            # 留空：保留给后续加层
+CX, CY = 52, 74
+BODY_T, BODY_B = 19, 129      # 鼓包主体行范围
+SEAL_HW = 44                  # 封口半宽
+ZN, ZC = 17, 8                # 厚度切片数 / 中心层（TMAX=8 → 2*8+1）
+TMAX = 8                      # 中心鼓包最大半厚度
 
 
-def draw_cover(back=False):
-    """正 / 背封面像素画（1 像素 = 1 切片像素；图元与 gacha-anim drawPack 一致）。"""
-    p = Pix(SW, SH)
-    cx, cy = 52, OY + 68
-    G, S = GOLD, SEA
-    base_sea = S[1] if back else S[2]
+def tri(x, period=8):
+    """4px 高的三角波：齿峰处 0（更高），齿谷处 4。"""
+    return abs(((x - 2) % period) - period // 2)
 
-    # 1) 金框四层 + 海蓝底
-    rrect(p, cx - 52, cy - 68, 104, 136, 12, G['deep'])
-    rrect(p, cx - 49, cy - 65, 98, 130, 10, G['mid'])
-    rrect(p, cx - 47, cy - 63, 94, 126, 9, G['hi2'])
-    rrect(p, cx - 45, cy - 61, 90, 122, 8, base_sea)
 
-    # 2) 竖褶条纹（不透明混色，避免半透明边）
-    if back:
-        c_dark = mix(S[1], S[0], 0.55); c_light = mix(S[1], S[2], 0.5)
-    else:
-        c_dark = mix(S[2], S[1], 0.55); c_light = mix(S[2], S[3], 0.40)
-    for i in range(11):
-        sx = cx - 42 + i * 8
-        if i % 2 == 1:
-            p.rect(sx, cy - 57, 3, 114, c_dark)
+def y_top(x):
+    return 2 + (4 - tri(x))          # 2..6：顶部锯齿边界
+
+
+def y_bot(x):
+    return 142 + tri(x)              # 142..146：底部锯齿边界
+
+
+def hw_body(y):
+    t = max(0.0, min(1.0, (y - BODY_T) / (BODY_B - BODY_T)))
+    return 44 + 6 * math.sin(t * math.pi)   # 腰部 44 → 中间 50 → 44
+
+
+def build_geometry():
+    mask = np.zeros((SH, SW), bool)
+    body = np.zeros((SH, SW), bool)
+    for x in range(SW):
+        yt, yb = y_top(x), y_bot(x)
+        for y in range(yt, yb + 1):
+            if BODY_T <= y <= BODY_B:
+                if abs(x + 0.5 - CX) > hw_body(y):
+                    continue
+                mask[y, x] = True; body[y, x] = True
+            else:
+                if abs(x + 0.5 - CX) > SEAL_HW:
+                    continue
+                mask[y, x] = True
+    thick = np.zeros((SH, SW), np.int32)
+    for y in range(SH):
+        for x in range(SW):
+            if not mask[y, x]:
+                continue
+            if body[y, x]:
+                u = (x + 0.5 - CX) / hw_body(y)
+                v = (y + 0.5 - CY) / 55.0
+                b = math.sqrt(max(0.0, 1 - u * u)) * math.sqrt(max(0.0, 1 - min(1.0, v * v)))
+                thick[y, x] = int(round(b * TMAX))
+            else:
+                thick[y, x] = 1          # 封口薄片：3 层
+    return mask, body, thick
+
+
+# ── 像素细节图元（直接写 RGB 画布） ──
+def row(art, x0, x1, y, c):
+    if y < 0 or y >= SH:
+        return
+    for x in range(max(0, int(x0)), min(SW - 1, int(x1)) + 1):
+        art[y, x] = c
+
+
+def circle(art, cx, cy, r, c):
+    for dy in range(-r, r + 1):
+        w = int(math.floor(math.sqrt(max(0, r * r - dy * dy))))
+        row(art, cx - w, cx + w, cy + dy, c)
+
+
+def star4(art, cx, cy, r, c):
+    for d in range(-r, r + 1):
+        wd = max(0, int(math.floor((r - abs(d)) * 0.42 + 0.5)))
+        if wd:
+            row(art, cx - wd, cx + wd, cy + d, c)
+            for yy in range(cy - wd, cy + wd + 1):
+                if 0 <= cx + d < SW and 0 <= yy < SH:
+                    art[yy, cx + d] = c
         else:
-            p.rect(sx, cy - 57, 2, 114, c_light)
-
-    # 3) 内金环 + 内面
-    rrect(p, cx - 39, cy - 55, 78, 110, 6, G['mid'])
-    rrect(p, cx - 38, cy - 54, 76, 108, 6, G['hi'])
-    rrect(p, cx - 36, cy - 52, 72, 104, 5, S[0] if back else S[1])
-    rrect(p, cx - 34, cy - 50, 68, 98, 4, S[1] if back else S[2])
-
-    # 4) 顶部烫金封边 + 正面金珠
-    rrect(p, cx - 48, cy - 65, 96, 10, 5, G['lo'])
-    rrect(p, cx - 46, cy - 63, 92, 6, 4, G['hi2'])
-    for i in range(5):
-        bx = cx - 36 + i * 18; by = cy - 68
-        ellipse(p, bx, by, 4, 4, G['deep'])
-        ellipse(p, bx, by - 1, 3, 3, G['hi2'])
-        p.rect(bx - 1, by - 2, 2, 2, G['white'])
-
-    # 5) 中央徽章（金环 + 深海蓝圆盘 + 金鱼）
-    ey = cy - 4
-    circle_rows(p, cx, ey, 25, G['deep'])
-    circle_rows(p, cx, ey, 23, G['hi2'])
-    circle_rows(p, cx, ey, 20, G['hi'])
-    circle_rows(p, cx, ey, 17, S[1])
-    poly_fill(p, [[cx + 4, ey - 6], [cx + 14, ey - 11], [cx + 14, ey + 11], [cx + 4, ey + 6]], G['hi2'])
-    poly_fill(p, [[cx - 4, ey - 7], [cx + 3, ey - 7], [cx, ey - 13]], G['light'])
-    ellipse(p, cx - 3, ey, 10, 6, G['light'])
-    p.rect(cx - 12, ey - 2, 3, 4, G['hi2'])
-    p.rect(cx - 8, ey - 2, 3, 3, S[0])
-    p.rect(cx - 4, ey - 4, 5, 1, G['white'])
-    p.rect(cx + 2, ey - 5, 2, 2, G['hi'])
-
-    # 6) 四角星芒
-    for sx, sy, r in ((cx - 28, cy - 38, 3), (cx + 28, cy - 38, 3), (cx - 28, cy + 32, 2), (cx + 28, cy + 32, 2)):
-        star4(p, sx, sy, r, G['white'])
-
-    # 7) 底部金标（3 颗菱形钉）
-    rrect(p, cx - 22, cy + 44, 44, 16, 6, G['deep'])
-    rrect(p, cx - 20, cy + 46, 40, 12, 4, G['hi2'])
-    for dx in (-9, 0, 9):
-        cdia(p, cx + dx, cy + 52, 1, 2, G['lo'])
-    return p
+            if 0 <= cy + d < SH:
+                art[cy + d, cx] = c
+            if 0 <= cx + d < SW:
+                art[cy, cx + d] = c
+    for yy in (cy - 1, cy, cy + 1):
+        row(art, cx - 1, cx + 1, yy, c)
 
 
-def edge_color(z, D):
-    """金箔厚度渐变：越靠厚度中心越亮（lo → mid → hi → mid → lo），旋转到侧面时像受光的箔边。"""
-    mid = (D - 1) / 2.0
-    d = abs(z - mid) / mid
-    if d < 0.34:
-        return GOLD['hi']
-    if d < 0.68:
-        return GOLD['mid']
-    return GOLD['lo']
+def diamond(art, cx, cy, r, c, core=None):
+    for dy in range(-r, r + 1):
+        wd = r - abs(dy)
+        row(art, cx - wd, cx + wd, cy + dy, c)
+    if core is not None and r >= 2:
+        row(art, cx - 1, cx + 1, cy - 1, core)
+        row(art, cx - 1, cx + 1, cy, core)
+        row(art, cx - 1, cx + 1, cy + 1, core)
+        row(art, cx - 1, cx, cy - 1, core)
+
+
+def paint_details(art, side):
+    back = (side == 'B')
+    # ── 中央徽章：奶白圆环 + 深青圆盘 + 珊瑚橙小鱼 ──
+    circle(art, 52, 74, 24, CREAM['mid'])
+    circle(art, 52, 74, 23, CREAM['hi'])
+    circle(art, 52, 74, 21, CREAM['light'])
+    circle(art, 52, 74, 19, CREAM['white'])
+    circle(art, 52, 74, 17, TEAL['deep'] if back else TEAL['dark'])
+    # 内盘左上高光弧
+    for y in range(58, 92):
+        for x in range(36, 70):
+            dx, dy = x - 52, y - 74
+            rr = dx * dx + dy * dy
+            if 14 * 14 >= rr >= 10 * 10 and (dx * 0.55 + dy * 0.85) < -5:
+                art[y, x] = TEAL['lo'] if not back else TEAL['dark']
+    # 小鱼（朝左）：尾鳍 → 背鳍 → 腹鳍 → 身体 → 鳃/眼/嘴
+    for x in range(58, 70):
+        lim = int((x - 58) * 0.80) + 2
+        for dy in range(-lim, lim + 1):
+            y = 75 + dy
+            if 0 <= y < SH:
+                art[y, x] = CORAL['mid'] if dy > 0 else CORAL['hi']
+        if 0 <= 75 - lim < SH and 0 <= 75 + lim < SH:
+            art[75 - lim, x] = CORAL['light']
+    # 背鳍
+    for y in range(62, 70):
+        w0 = int((y - 61) * 1.1)
+        row(art, 48 - max(0, 4 - w0), 48 + w0 + 4, y, CORAL['light'])
+    # 腹鳍
+    row(art, 46, 52, 82, CORAL['mid']); row(art, 47, 51, 83, CORAL['mid']); row(art, 48, 50, 84, CORAL['lo'])
+    # 身体椭圆
+    for y in range(67, 85):
+        for x in range(37, 62):
+            dx = (x - 49.5) / 10.6; dy = (y - 75.5) / 6.3
+            if dx * dx + dy * dy <= 1.0:
+                c = CORAL['hi']
+                if y >= 79:
+                    c = CORAL['light']
+                elif y <= 71:
+                    c = CORAL['mid']
+                art[y, x] = c
+    # 鳃线 / 嘴
+    for y in range(70, 81):
+        if 0 <= 53 < SW:
+            art[y, 53] = CORAL['lo']
+    if 0 <= 40 < SW:
+        art[78, 40] = CORAL['lo']
+    # 眼（2×2 深青 + 1px 奶白高光）
+    for yy in (73, 74):
+        if 0 <= yy < SH:
+            art[yy, 44] = TEAL['deep']; art[yy, 45] = TEAL['deep']
+    if 0 <= 73 < SH:
+        art[73, 44] = CREAM['white']
+    # ── 四角星芒（奶白；背面略暗） ──
+    sc = CREAM['hi'] if back else CREAM['white']
+    star4(art, 24, 40, 3, sc)
+    star4(art, 80, 45, 2, sc)
+    star4(art, 23, 106, 2, sc)
+    star4(art, 82, 105, 3, sc)
+    # 小珊瑚点
+    for (px, py) in ((32, 48), (74, 34), (72, 112), (30, 98)):
+        if 0 <= py < SH and 0 <= px < SW:
+            art[py, px] = CORAL['hi']
+    # ── 底部奶白小标：三颗珊瑚菱形 ──
+    for y in range(113, 123):
+        inset = 2 if y in (113, 122) else (1 if y in (114, 121) else 0)
+        row(art, 37 + inset, 67 - inset, y, CREAM['hi'] if y not in (122,) else CREAM['lo'])
+    row(art, 39, 65, 113, CREAM['white'])
+    for dx, rr in ((-8, 2), (0, 2), (8, 2)):
+        diamond(art, 52 + dx, 117, rr, CORAL['hi'], CORAL['light'])
+    if back:
+        for dx, rr in ((-8, 2), (0, 2), (8, 2)):
+            diamond(art, 52 + dx, 117, rr, CORAL['mid'], CORAL['hi'])
+    # ── 锯齿封口上的宝石点缀 ──
+    diamond(art, 52, 11, 3, CORAL['hi'], CORAL['light'])      # 顶部封口：珊瑚菱形宝石
+    diamond(art, 52, 137, 2, TEAL['hi'], TEAL['light'])       # 底部封口：青绿小菱形
+
+
+def build_art(mask, body, side):
+    art = np.zeros((SH, SW, 3), np.uint8)
+    order_f = ['light', 'hi', 'mid', 'lo', 'dark']
+    order_b = ['hi', 'mid', 'lo', 'dark', 'deep']
+    idx = {k: i for i, k in enumerate(order_f)}
+    for y in range(SH):
+        for x in range(SW):
+            if not mask[y, x]:
+                continue
+            if body[y, x]:
+                hw = hw_body(y)
+                u = (x + 0.5 - CX) / hw
+                v = (y + 0.5 - CY) / 55.0
+                # 枕形软包受光：左上打光 + 鼓包中心提亮 + 上下收暗（按 5 档色阶量化，保持硬边平涂）
+                sv = math.sqrt(max(0.0, 1 - min(1.0, v * v)))
+                sc = math.sqrt(max(0.0, 1 - u * u)) * sv
+                br = 0.46 * sc + 0.44 * (-u) - 0.26 * (v * v) + 0.06
+                # 左上斜向箔面反光带
+                if sc > 0.55 and abs(u * 0.62 - v * 0.52 + 0.30) < 0.085:
+                    br += 0.22
+                if side == 'B':
+                    br -= 0.24
+                if br > 0.50:
+                    tone = 'light'
+                elif br > 0.26:
+                    tone = 'hi'
+                elif br > -0.02:
+                    tone = 'mid'
+                elif br > -0.30:
+                    tone = 'lo'
+                else:
+                    tone = 'dark'
+                c = TEAL[tone]
+                # 鼓包上下沿的横向压痕（软包褶）
+                if y in (25, 26, 120, 121) and tone in ('mid', 'hi', 'light'):
+                    c = TEAL['lo']
+                elif y in (27, 119) and tone == 'mid':
+                    c = TEAL['hi']
+            else:
+                r = x % 4
+                if side == 'B':
+                    c = CREAM['hi'] if r in (0, 1) else (CREAM['mid'] if r == 2 else CREAM['light'])
+                else:
+                    c = CREAM['light'] if r in (0, 1) else (CREAM['lo'] if r == 2 else CREAM['hi'])
+            art[y, x] = c
+    paint_details(art, side)
+    # 外轮廓 1px 深青描边（含锯齿齿尖）
+    for y in range(SH):
+        for x in range(SW):
+            if not mask[y, x]:
+                continue
+            is_edge = False
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                xx, yy = x + dx, y + dy
+                if xx < 0 or xx >= SW or yy < 0 or yy >= SH or not mask[yy, xx]:
+                    is_edge = True
+                    break
+            if is_edge:
+                art[y, x] = TEAL['deep']
+    return art
 
 
 def build_slices():
-    """精灵堆叠的每一层：背封面 / 边芯（中部 5 片带金珠截面）/ 正封面。"""
-    D = THICK
-    zc = D // 2
-    back = draw_cover(True)
-    front = draw_cover(False)
-    slices = []
-    for z in range(D):
-        if z == 0:
-            sp = back
-        elif z == D - 1:
-            sp = front
-        else:
-            p = Pix(SW, SH)
-            cx, cy = 52, OY + 68
-            rrect(p, cx - 52, cy - 68, 104, 136, 12, edge_color(z, D))
-            # 金珠的 3D 截面：半径 2→3→4→3→2 逐层堆出小球
-            if abs(z - zc) <= 2:
-                rad = {0: 4, 1: 3, 2: 2}[abs(z - zc)]
-                col = {4: GOLD['hi2'], 3: GOLD['hi'], 2: GOLD['mid']}[rad]
-                for i in range(5):
-                    circle_rows(p, cx - 36 + i * 18, cy - 68, rad, col)
-            sp = p
-        slices.append(sp.a)
-    return slices
+    """精灵堆叠：把鼓包软包切成 ZN=17 层沿 z 叠放的像素切片精灵。"""
+    mask, body, thick = build_geometry()
+    artF = build_art(mask, body, 'F')
+    artB = build_art(mask, body, 'B')
+    vol = np.zeros((ZN, SH, SW, 4), np.uint8)
+    for y in range(SH):
+        for x in range(SW):
+            if not mask[y, x]:
+                continue
+            t = int(thick[y, x])
+            zf = ZC + t; zb = ZC - t
+            for z in range(zb, zf + 1):
+                if z == zf:
+                    c = artF[y, x]
+                elif z == zb:
+                    c = artB[y, x]
+                elif not body[y, x]:
+                    c = CREAM['mid']          # 封口芯
+                else:
+                    dz = abs(z - ZC)
+                    c = TEAL['hi'] if dz == 0 else (TEAL['mid'] if dz == 1 else (TEAL['lo'] if dz <= 3 else TEAL['dark']))
+                vol[z, y, x, :3] = c
+                vol[z, y, x, 3] = 255
+    return [vol[z] for z in range(ZN)]
 
 
 # ── 渲染：堆叠切片 → 旋转视图 ──
@@ -241,6 +317,7 @@ CX_F, CY_F = 120.0, 118.0
 PITCH = math.radians(13.0)
 FRAME_COUNT = 24
 COLS, ROWS = 6, 4
+SLICE_CX, SLICE_CY = float(CX), float(CY)
 
 
 def render_frame(slices, theta):
@@ -252,8 +329,8 @@ def render_frame(slices, theta):
 
     # 地面阴影（先画在底层，卡包像素随后覆盖它）
     ry = 6
-    rx = 12 + 32 * abs(ct)
-    scy = 191
+    rx = 12 + 34 * abs(ct)
+    scy = 193
     for dy in range(-ry, ry + 1):
         w = int(math.floor(rx * math.sqrt(max(0.0, 1 - (dy / (ry + 0.4)) ** 2)) + 0.5))
         a = int(104 - abs(dy) * 9)
@@ -289,8 +366,7 @@ def render_frame(slices, theta):
     return buf
 
 
-def fill_holes(buf, zbuf, max_pass=2):
-    """补洞：被 ≥3 个不透明邻居包围的透明像素，用最多邻居的颜色填充（防前向映射的孤立空点）。"""
+def fill_holes(buf, max_pass=2):
     total = 0
     H, W = buf.shape[:2]
     for _ in range(max_pass):
@@ -311,12 +387,10 @@ def fill_holes(buf, zbuf, max_pass=2):
             break
         total += len(holes)
         for x, y, nb in holes:
-            # 取邻居里出现最多的颜色
             from collections import Counter
             c = Counter(tuple(int(v) for v in px[:3]) for px in nb).most_common(1)[0][0]
             buf[y, x, :3] = c
             buf[y, x, 3] = 255
-            zbuf[y, x] = 1e9
     return total
 
 
@@ -330,11 +404,9 @@ def main():
     for i in range(FRAME_COUNT):
         theta = 2 * math.pi * i / FRAME_COUNT
         buf = render_frame(slices, theta)
-        zb = np.zeros((FRAME, FRAME), np.float32)  # 补洞只作用于空点，zbuf 仅占位
-        holes += fill_holes(buf, zb)
+        holes += fill_holes(buf)
         frames.append(buf)
 
-    # 图集 6×4
     atlas = np.zeros((ROWS * FRAME, COLS * FRAME, 4), np.uint8)
     for i, f in enumerate(frames):
         r, c = divmod(i, COLS)
@@ -344,13 +416,13 @@ def main():
     atlas_img.save(atlas_path, optimize=True)
     meta = {
         'file': 'pack_spin.png', 'frame': FRAME, 'cols': COLS, 'rows': ROWS, 'count': FRAME_COUNT,
-        'fps': 8, 'pitchDeg': 13, 'thickness': THICK, 'slice': [SW, SH],
-        'source': 'tools/gen_pack_spin.py (sprite stacking: 15 slices x 24 yaw views)',
+        'fps': 8, 'pitchDeg': 13, 'thickness': ZN, 'slice': [SW, SH], 'style': 'pillow-pouch-v2',
+        'palette': 'teal-cream-coral',
+        'source': 'tools/gen_pack_spin.py (sprite stacking v2: bulging pillow pouch, 17 slices x 24 yaw views)',
     }
     with open(os.path.join(OUT, 'pack_spin.json'), 'w', encoding='utf-8') as fp:
         json.dump(meta, fp, ensure_ascii=False, indent=1)
 
-    # 预览 1：24 帧总览（深蓝底，6×4）
     bg = np.array([0x0b, 0x2a, 0x45, 255], np.uint8)
     sheet = np.tile(bg, (ROWS * FRAME, COLS * FRAME, 1))
     for i, f in enumerate(frames):
@@ -361,7 +433,6 @@ def main():
         sub[:, :, :3] = (f[:, :, :3] * a + sub[:, :, :3] * (1 - a)).astype(np.uint8)
     Image.fromarray(sheet, 'RGBA').convert('RGB').save(os.path.join(SHOTS, 'pack-spin-sheet.png'))
 
-    # 预览 2：GIF（24 帧循环，8fps，深蓝底）
     gif_frames = []
     for i, f in enumerate(frames):
         fr = np.tile(bg, (FRAME, FRAME, 1))
@@ -371,7 +442,6 @@ def main():
     gif_frames[0].save(os.path.join(SHOTS, 'pack-spin.gif'), save_all=True, append_images=gif_frames[1:],
                        duration=[125] * FRAME_COUNT, loop=0, optimize=True)
 
-    # 自检输出
     opaque = [(f[:, :, 3] > 0).sum() for f in frames]
     print(json.dumps({
         'atlas': atlas_path, 'size': [COLS * FRAME, ROWS * FRAME], 'frames': FRAME_COUNT,

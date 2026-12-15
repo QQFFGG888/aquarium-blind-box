@@ -1,7 +1,7 @@
-/* 水族箱盲盒 · 卡牌卡面设计 v11（内部画布 360×640 像素方格网格，1 格 = 1 美术像素）
- * - 边框：粗像素 HUD 语言（v10 的 1px 细线升级为 2–3px 粗线 + 倒角高光/阴影 + 7×7 节点 + 5×5 焊盘 + 4×4 灯，找回像素画质感）
- *   外框 = 1px 深同系轮廓 + 2px 亮边 + 1px 深槽 + 2px 内装饰线（UR 两层均彩虹）+ 底板 panelLo
- *   四角 = 7×7 方节点 + 3px 三行倒角 L 卡扣；四边中点 = 7×7 方节点（骑在边框上）+ 2px 直角电路走线 + 5×5 焊盘；
+/* 水族箱盲盒 · 卡牌卡面设计 v12（内部画布 360×640 像素方格网格，1 格 = 1 美术像素）
+ * - 边框：粗像素 HUD 语言（v10 的 1px 细线升级为 2–3px 粗线 + 倒角高光/阴影 + 7×7 节点 + 5×5 焊盘 + 4×4 灯）
+ *   外框 = 1px 深同系轮廓 + 单圈 4px 粗描边（UR 彩虹，不再用双圈描边）+ 底板 panelLo
+ *   四角 = 7×7 方节点 + 3px 三行倒角 L 卡扣；四边中点 = 7×7 方节点（压描边内缘）+ 2px 直角电路走线 + 5×5 焊盘；
  *   刻度与灯 = 3px 宽刻度（短 4 / 长 7）+ 4×4 方灯；画窗/面板 = 粗像素内嵌框（1px 轮廓 + 2px 亮线 + 1px 内亮线）
  * - 稀有度递进（TIER 0→3）：R 基础粗框+角卡扣+中点节点 → SR 加 2px 内折线/单支走线/底边刻度 →
  *   SSR 加腿端焊盘/角灯/对称双支走线/顶底刻度灯 → UR 彩虹外线+内线/双折走线/侧边垂直刻度列/腿中段灯/侧灯
@@ -435,16 +435,13 @@ function hudTicksV(y0, xBase, n, step, th, lampMod, dir) {
     }
   }
 }
-/** 大卡像素 HUD 边框（粗像素版）：轮廓 + 2px 亮边 + 深槽 + 2px 内装饰线 + 四角卡扣 + 四边中点走线/方节点 + 刻度与灯 */
+/** 大卡像素 HUD 边框（粗像素版）：单圈 4px 粗描边 + 四角卡扣 + 四边中点走线/方节点 + 刻度与灯 */
 function hudFrame(th, tier) {
-  // 外框：1px 深同系轮廓 + 2px 亮边 + 1px 深槽 + 2px 内装饰线（UR 两层均彩虹）+ 底板
+  // 外框：1px 深同系轮廓 + 单圈 4px 粗描边（UR 彩虹）+ 底板（不再用双圈描边）
   rrect(0, 0, BW, BH, 12, th.out);
-  if (tier === 3) rainbowRing(1, 1, BW - 2, BH - 2, 11, 2, 18);
+  if (tier === 3) rainbowRing(1, 1, BW - 2, BH - 2, 11, 4, 18);
   else rrect(1, 1, BW - 2, BH - 2, 11, th.hud1);
-  rrect(3, 3, BW - 6, BH - 6, 9, th.out);
-  if (tier === 3) rainbowRing(4, 4, BW - 8, BH - 8, 8, 2, 13);
-  else rrect(4, 4, BW - 8, BH - 8, 8, th.hud2);
-  rrect(6, 6, BW - 12, BH - 12, 7, th.panelLo);
+  rrect(5, 5, BW - 10, BH - 10, 7, th.panelLo);
   // 四角 L 卡扣 + 7×7 方节点
   hudCorner(0, 0, 1, 1, th, tier); hudCorner(BW, 0, -1, 1, th, tier);
   hudCorner(0, BH, 1, -1, th, tier); hudCorner(BW, BH, -1, -1, th, tier);
@@ -454,34 +451,34 @@ function hudFrame(th, tier) {
   if (tier >= 1) {
     // 顶边
     if (tier === 3) {
-      hudTrace([150, 7, 150, 11, 165, 11, 165, 15, 169, 15], tc);
-      hudTrace([148, 7, 148, 11, 133, 11, 133, 15, 129, 15], tc);
+      hudTrace([150, 8, 150, 11, 165, 11, 165, 15, 169, 15], tc);
+      hudTrace([148, 8, 148, 11, 133, 11, 133, 15, 129, 15], tc);
       hudPad(171, 16, th); hudPad(128, 16, th);
     } else {
-      hudTrace([150, 7, 150, 13, 164, 13], tc); hudPad(166, 14, th);
-      if (tier === 2) { hudTrace([148, 7, 148, 13, 133, 13], tc); hudPad(133, 14, th); }
+      hudTrace([150, 8, 150, 13, 164, 13], tc); hudPad(166, 14, th);
+      if (tier === 2) { hudTrace([148, 8, 148, 13, 133, 13], tc); hudPad(133, 14, th); }
     }
     // 底边
     if (tier === 3) {
-      hudTrace([150, 403, 150, 399, 168, 399], tc); hudPad(171, 400, th);
-      hudTrace([148, 403, 148, 399, 130, 399], tc); hudPad(128, 400, th);
+      hudTrace([150, 402, 150, 399, 168, 399], tc); hudPad(171, 400, th);
+      hudTrace([148, 402, 148, 399, 130, 399], tc); hudPad(128, 400, th);
     } else {
-      hudTrace([150, 403, 150, 399, 164, 399], tc); hudPad(166, 400, th);
-      if (tier === 2) { hudTrace([148, 403, 148, 399, 133, 399], tc); hudPad(133, 400, th); }
+      hudTrace([150, 402, 150, 399, 164, 399], tc); hudPad(166, 400, th);
+      if (tier === 2) { hudTrace([148, 402, 148, 399, 133, 399], tc); hudPad(133, 400, th); }
     }
     // 左 / 右边
     if (tier === 1) {
-      const p1 = [7, 205, 12, 205, 12, 224];
+      const p1 = [8, 205, 12, 205, 12, 224];
       hudTrace(p1, tc); hudPad(13, 226, th);
       hudTrace(mx(p1), tc); hudPad(286, 226, th);
     } else if (tier === 2) {
-      const p1 = [7, 205, 12, 205, 12, 226], p2 = [12, 205, 12, 194, 14, 194];
+      const p1 = [8, 205, 12, 205, 12, 226], p2 = [12, 205, 12, 194, 14, 194];
       hudTrace(p1, tc); hudPad(13, 228, th);
       hudTrace(p2, tc); hudPad(16, 195, th);
       hudTrace(mx(p1), tc); hudPad(286, 228, th);
       hudTrace(mx(p2), tc); hudPad(283, 195, th);
     } else {
-      const p1 = [7, 205, 12, 205, 12, 232], p2 = [12, 205, 12, 190, 14, 190];
+      const p1 = [8, 205, 12, 205, 12, 232], p2 = [12, 205, 12, 190, 14, 190];
       hudTrace(p1, tc); hudPad(13, 234, th);
       hudTrace(p2, tc); hudPad(16, 191, th);
       R(14, 214, 4, 4, th.hud1); R(15, 215, 2, 2, th.hud2);
@@ -490,11 +487,11 @@ function hudFrame(th, tier) {
       R(282, 214, 4, 4, th.hud1); R(283, 215, 2, 2, th.hud2);
     }
   }
-  // 四边中点 7×7 方节点（骑在边框上：上 150,3 / 下 150,408 / 左 3,206 / 右 296,206）
-  hudNode7(150, 3, th, tier);
-  hudNode7(150, BH - 4, th, tier);
-  hudNode7(3, 206, th, tier);
-  hudNode7(BW - 4, 206, th, tier);
+  // 四边中点 7×7 方节点（压在粗描边内缘：上 150,4 / 下 150,407 / 左 4,206 / 右 295,206）
+  hudNode7(150, 4, th, tier);
+  hudNode7(150, BH - 5, th, tier);
+  hudNode7(4, 206, th, tier);
+  hudNode7(BW - 5, 206, th, tier);
   // 刻度与灯：SR 底边一组 → SSR 顶底两组 → UR 顶底 + 左右垂直刻度列
   const lampMod = tier === 3 ? 4 : tier === 2 ? 5 : 8;
   if (tier === 1) {
@@ -733,14 +730,11 @@ function drawBig(card, img, sil) {
 // ============================ 缩略卡 68×92：只显示鱼图 / 稀有度 / 鱼种名 ============================
 function drawThumb(card, img, sil) {
   const th = THEMES[card.rar], tier = TIER[card.rar];
-  // 粗像素 HUD 边框：1px 轮廓 + 2px 亮边 + 1px 深槽 + 2px 内装饰线（UR 两层彩虹）+ 5×5 角节点 + 2px 直腿（SSR 起）+ 5×5 中点节点（SR 起）
+  // 粗像素 HUD 边框：1px 轮廓 + 单圈 3px 粗描边（UR 彩虹）+ 5×5 角节点 + 2px 直腿（SSR 起）+ 5×5 中点节点（SR 起）
   rrect(0, 0, TW, TH, 8, th.out);
-  if (tier === 3) rainbowRing(1, 1, TW - 2, TH - 2, 7, 2, 12);
+  if (tier === 3) rainbowRing(1, 1, TW - 2, TH - 2, 7, 3, 12);
   else rrect(1, 1, TW - 2, TH - 2, 7, th.hud1);
-  rrect(3, 3, TW - 6, TH - 6, 6, th.out);
-  if (tier === 3) rainbowRing(4, 4, TW - 8, TH - 8, 5, 2, 10);
-  else rrect(4, 4, TW - 8, TH - 8, 5, th.hud2);
-  rrect(6, 6, TW - 12, TH - 12, 4, th.panelLo);
+  rrect(4, 4, TW - 8, TH - 8, 5, th.panelLo);
   const nodeC = tier >= 1 ? th.hud2 : th.hud1;
   for (const [ox, oy, dx, dy] of [[0, 0, 1, 1], [TW, 0, -1, 1], [0, TH, 1, -1], [TW, TH, -1, -1]]) {
     cornerRect(ox, oy, dx, dy, 3, 3, 7, 7, th.out);

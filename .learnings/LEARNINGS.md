@@ -17,7 +17,7 @@
 
 ---
 
-## 2. 视觉与设计铁律（卡面 v11 当前有效）
+## 2. 视觉与设计铁律（卡面 v12 当前有效）
 
 ### 2.1 画布与像素网格
 
@@ -48,26 +48,26 @@
 - **缩略卡 68×92**（@y=460，x=`[26,106,186,266]`）：只显示 鱼图 / 稀有度牌 / 鱼种名；选中态加亮环 + 三角标，其余压 22% 暗幕；点选 / ←→ / 1–4 切换。
 - 样式顺序：HUD 边框（外层双层窄边→四角卡扣→四边中点走线/节点→刻度与灯）→ 画窗（细线内嵌框→天空→光柱→尘→星芒→宝石/圆徽光针→鱼剪影→鱼→标尺→稀有度牌）→ 面板（细线内嵌框→名牌→上分隔线→信息盒→下分隔线）。
 
-### 2.4 边框与装饰语言（v11 定稿：粗像素 HUD 外框 + 菱形组）
+### 2.4 边框与装饰语言（v12 定稿：粗像素 HUD 外框 + 菱形组）
 
-**像素 HUD 外框**（结构参考用户 HUD 设计图，配色全部取自 `THEMES.hud*` / `RAINBOW`，不用参考图的青绿+金。v10 的 1px 细线版被否「太丑，缺少像素画质感」→ v11 全部加粗到 2–3px 并加倒角高低光）：
+**像素 HUD 外框**（结构参考用户 HUD 设计图，配色全部取自 `THEMES.hud*` / `RAINBOW`，不用参考图的青绿+金。v10 的 1px 细线版被否「太丑，缺少像素画质感」→ v11 全部加粗到 2–3px 并加倒角；v12 按用户要求**外框合并为单圈 4px 粗描边**，不再用双圈描边）：
 
 | 要素 | 实现 | 说明 |
 |---|---|---|
-| 三层边框带 | 1px `out` 轮廓 → 2px `hud1` 亮边（UR 彩虹 `rainbowRing(..., 18)`）→ 1px `out` 深槽 → 2px `hud2` 内装饰线（UR 彩虹 span 13）→ 底板 `panelLo`（从 inset 6 起） | 2px 亮线 + 深槽分隔；粗像素、不用 `rimPaint` 厚浮雕 |
-| 角卡扣 + 方节点 | `hudCorner(ox,oy,dx,dy,th,tier)`：`hudCornerNode` 7×7（out 描边 + hud1 主体 + hud2 内芯 + 2×2 白高光）；3px 厚 L 折线分三行倒角（外缘 `cHi` / 主体 `hud1` / 内缘 `cLo`）；`cornerRect` 角局部坐标镜像 | 节点 u/v 8..14；折线从 15 起；腿终点 `barEnd = [30,34,31,35][tier]`；SR 起 2px 内折线（hud3 双色，u/v 13..14）；SSR 起腿端 5×5 焊盘（中心 `padU = barEnd + 3`）与 3×3 角灯（17..19）；UR 加 3×3 腿中段灯（23..25） |
-| 四边中点走线 + 节点 | `hudNode7(cx,cy,th,tier)` 7×7 节点骑在边框上（上 150,3 / 下 150,408 / 左 3,206 / 右 296,206）；`hudTrace(pts,c,t=2)` 2px 粗直角折线（pts 为每段左上角像素）+ `hudPad` 5×5 焊盘（`hudNode5`：深描边 + 亮芯 + 白高光） | 左右镜像 `mx`（块 x' = 298 − x） |
+| 单圈粗描边 | 1px `out` 轮廓 → **单圈 4px `hud1`**（`rrect(1,1,BW-2,BH-2,11,hud1)`；UR 为 `rainbowRing(1,1,...,11,4,18)`）→ 底板 `panelLo`（从 inset 5 起） | 一圈等宽较厚描边（4px），不再有深槽与第二圈亮线；不用 `rimPaint` 厚浮雕 |
+| 角卡扣 + 方节点 | `hudCorner(ox,oy,dx,dy,th,tier)`：`hudCornerNode` 7×7（out 描边 + hud1 主体 + hud2 内芯 + 2×2 白高光）；3px 厚 L 折线分三行倒角（外缘 `cHi` / 主体 `hud1` / 内缘 `cLo`）；`cornerRect` 角局部坐标镜像 | 节点 u/v 8..14（距描边 3px）；折线从 15 起；腿终点 `barEnd = [30,34,31,35][tier]`；SR 起 2px 内折线（hud3 双色，u/v 13..14）；SSR 起腿端 5×5 焊盘（中心 `padU = barEnd + 3`）与 3×3 角灯（17..19）；UR 加 3×3 腿中段灯（23..25） |
+| 四边中点走线 + 节点 | `hudNode7(cx,cy,th,tier)` 7×7 节点压在粗描边内缘（上 150,4 / 下 150,407 / 左 4,206 / 右 295,206）；`hudTrace(pts,c,t=2)` 2px 粗直角折线（pts 为每段左上角像素）+ `hudPad` 5×5 焊盘（`hudNode5`：深描边 + 亮芯 + 白高光） | 左右镜像 `mx`（块 x' = 298 − x）；顶走线起 y=8、底起 y=402、侧起 x=8 |
 | 刻度与灯 | `hudTicks(x0,yBase,n,step,th,lampMod)`（水平向上）/ `hudTicksV(y0,xBase,n,step,th,lampMod,dir)`（垂直，dir ±1）：3px 宽短刻度 4px、长刻度 7px（顶白点）、4×4 方灯（hud1 底 + 3×3 hud2 + 白点） | 水平：x=46..122 与镜像 179..253（13 根、步距 6），顶 yBase=18 / 底 yBase=404；UR 侧列 xBase=11（右缘 288）、y 48..124 与 262..338 |
-| 粗像素内嵌框 | 画窗：`out` 轮廓 → `rring(wx+1,...,2,hud1)` 2px 亮线 → `winOut` 槽 → `rring(wx+4,...,1,winRimHi)` 内亮线 → `winIn`；面板：`out` → 2px `hud1` → `panelLo` 槽 → 1px `panelHi` 亮线（inset 4）→ `panel` | 取代原 4px 浮雕窗框；缩略卡同语言（0 out → 1-2 hud1/UR 彩虹 → 3 out → 4-5 hud2/UR 彩虹 → base 6；5×5 角节点 3..7，SSR 起 2px 直腿 8..13；SR 起四边中点 5×5 节点；画窗 7 out → 8 hud1 → 10 winRimHi 内线） |
+| 粗像素内嵌框 | 画窗：`out` 轮廓 → `rring(wx+1,...,2,hud1)` 2px 亮线 → `winOut` 槽 → `rring(wx+4,...,1,winRimHi)` 内亮线 → `winIn`；面板：`out` → 2px `hud1` → `panelLo` 槽 → 1px `panelHi` 亮线（inset 4）→ `panel` | 取代原 4px 浮雕窗框；缩略卡：0 out → 单圈 3px hud1（UR 彩虹 `rainbowRing(1,1,TW-2,TH-2,7,3,12)`）→ base 4；5×5 角节点 3..7，SSR 起 2px 直腿 8..13；SR 起四边中点 5×5 节点；画窗 7 out → 8 hud1 → 10 winRimHi 内线 |
 
 **稀有度递进（`TIER = {R:0, SR:1, SSR:2, UR:3}`，必须一眼看出低→高越来越华丽）**：
 
 | 档位 | 边框装饰 |
 |---|---|
-| R (0) | 三层边框带 + 7×7 角节点/四边中点节点 + 3px 倒角 L 卡扣（腿 16px），无走线无刻度 |
+| R (0) | 单圈 4px 粗描边 + 7×7 角节点/四边中点节点 + 3px 倒角 L 卡扣（腿 16px），无走线无刻度 |
 | SR (1) | 加：2px 内层折线（hud3）；四边中点 2px 单支单折走线 + 5×5 焊盘；底边刻度条 + 方灯 |
 | SSR (2) | 加：腿端 5×5 焊盘（腿 15+5）、3×3 角灯、节点 2×2 角高光；顶/底对称双支走线；顶边 + 底边刻度条（灯更多）；侧边走线上下双支 |
-| UR (3) | 加：外 2px 与内 2px 边框线均改彩虹（span 18/13）；3×3 腿中段灯；顶/底走线双折加长；左右侧边垂直刻度列；侧边 4×4 小灯；角灯改 hud2 |
+| UR (3) | 加：单圈 4px 粗描边改彩虹（span 18）；3×3 腿中段灯；顶/底走线双折加长；左右侧边垂直刻度列；侧边 4×4 小灯；角灯改 hud2 |
 
 **保留的内部装饰**（不属于边框，勿删）：分隔线 `ornLine(yc,th,r)` = 2px 直线（`hud1` 混 `panel` 0.28）+ 端点/伴随/中央分层菱形组（上 y=265 r=3、下 y=385 r=2）；画窗左上宝石徽章 `drawGem`、左下圆徽 `drawCoin`（外圈 8 枚放射光针）、4 处星芒、标尺条 40 刻度、浮尘、斜射光柱；名牌翼耳/四角小方格菱形、稀有度牌左右菱形钉、缩略卡名牌小菱形；页面底部金卷草 `cornerFlourish` + 星点。
 
@@ -100,7 +100,8 @@
 | v8 | 去菱形化，新增叶片/铆钉/扇贝/缎带尾/环耳/气泡；字体修复（8× 超采样）+ 名称投影 | **装饰被否「元素又太乱」**；字体/投影保留 |
 | v9 | 回退 v7，只保留 菱形+藤蔓+波浪纹 并润色；SSR 金背景；R/SR/SSR 牌填充提亮 | 过渡版本 |
 | v10 | 参考 HUD 设计图把边框改为 1px 细线 HUD（双层窄边/角卡扣/电路走线/刻度与灯/内嵌细线）；**去除全部波纹线** | 被否「太丑，新增纹理缺少像素画质感」→ v11 |
-| **v11** | 边框整体粗像素化：2–3px 倒角线、7×7 节点、5×5 焊盘、3px 刻度 + 4×4 灯、粗像素内嵌框；UR 彩虹线加宽色带；稀有度装饰递增；无波纹线 | **当前定稿**（`docs/card-faces/`，2026-12-15） |
+| v11 | 边框整体粗像素化：2–3px 倒角线、7×7 节点、5×5 焊盘、3px 刻度 + 4×4 灯、粗像素内嵌框；UR 彩虹线加宽色带；稀有度装饰递增；无波纹线 | 通过，但外框为双圈亮线（2px+深槽+2px）→ v12 合并 |
+| **v12** | 按用户要求外框**合并为单圈 4px 粗描边**（缩略卡单圈 3px；UR 彩虹）；边中点节点/走线随描边内移对齐；其余装饰与稀有度递进不变 | **当前定稿**（`docs/card-faces/`，2026-12-15） |
 
 ---
 
@@ -122,7 +123,7 @@
 - **Zpix 1-bit 栅格化**：`FontFace` 加载 woff2 → 96px 画到 canvas → 每 8×8 块求 alpha 覆盖率 → `sum*2 >= 255*K*K` 记 1 bit → 按全局 `minY..maxY` 裁剪统一 `GH` → `glyphs: Map<str,{bits,w,h,adv}>`（`adv` 用 12px `measureText` 四舍五入）。`m/w` 用 `OVERRIDE` 5×7 覆盖。
 - **drawText 选项**：`{size, scale, align, outline, shadow, shadowOff, italic, bold}`；所有像素偏移 × scale；`bold` 再向右 +s 叠一层，描边取 7 邻域。
 - **2px 方格菱形**：`bx=cx-1, by=cy-1; for dj=-R..R: hw=R-|dj|; fillRect(bx-hw*2, by+dj*2, (2hw+1)*2, 2)`；分层由外到内 1 格递进（`cdia` + `dstud`）。
-- **HUD 边框骨架（v11 粗像素）**：`rrect(0,0,BW,BH,12,out)` → 2px `hud1` 边（UR 走 `rainbowRing(1,1,BW-2,BH-2,11,2,18)`）→ `rrect(3,3,BW-6,BH-6,9,out)` 深槽 → 2px `hud2` 内线（UR `rainbowRing(4,4,BW-8,BH-8,8,2,13)`）→ `rrect(6,6,BW-12,BH-12,7,panelLo)` 底板；再 `hudFrame` 画四角 `hudCorner`（7×7 节点 + 3px 三行倒角 L）、四边中点 `hudNode7`、2px 走线 `hudTrace/hudPad`、3px 刻度 `hudTicks/hudTicksV`。粗像素铁律：线 ≥2px、节点 7×7、焊盘/灯 4–5px、倒角三行（亮/主/暗）。
+- **HUD 边框骨架（v12 粗像素单圈）**：`rrect(0,0,BW,BH,12,out)` → 单圈 4px `hud1`（`rrect(1,1,BW-2,BH-2,11,hud1)`；UR 走 `rainbowRing(1,1,BW-2,BH-2,11,4,18)`）→ `rrect(5,5,BW-10,BH-10,7,panelLo)` 底板；再 `hudFrame` 画四角 `hudCorner`（7×7 节点 + 3px 三行倒角 L）、四边中点 `hudNode7`（150,4 / 150,407 / 4,206 / 295,206）、2px 走线 `hudTrace/hudPad`、3px 刻度 `hudTicks/hudTicksV`。粗像素铁律：外框单圈 4px（缩略卡 3px）、节点 7×7、焊盘/灯 4–5px、倒角三行（亮/主/暗）；用户要求外框不要双圈描边。
 - **角局部坐标**：`cornerRect(ox,oy,dx,dy,u0,v0,u1,v1,c)` 把 (u,v) 映射到四角（dx/dy=±1 自动镜像），所有角饰都写同一套局部坐标；缩略卡复用同一函数。
 - **鱼剪影**：canvas `drawImage` → `source-in` 填稀有度深色 → `destination-in` 填 `rgba(0,0,0,alpha)`；先垫 `(fx+dx, fy+dy)` 再画鱼。
 - **预览流水线**：`node tools/shot_cards.mjs`（stdout `[]`）→ 自动调用 `tools/build_cards_preview.py` 合成 `cards-big1 / cards-big4 / cards-thumbs / cards-textproof`（裁切/坐标换算封装在脚本内：单卡裁 `(44,20,676,876)`，画布坐标→2× 截图 `(60+2x, 36+2y)`）；也可单独 `python tools/build_cards_preview.py` 重合成 → `present_files` 交付。

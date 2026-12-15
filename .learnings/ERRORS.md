@@ -1,0 +1,103 @@
+# 踩坑档案 ERRORS
+
+> 更新：2026-12-15　用法：先按分类/症状关键词定位，再读「根因 → 修复」；编号在日志与提交信息中可回引。
+> 分类：`E-RENDER` 渲染与 WebGL ｜ `E-FONT` 像素字体 ｜ `E-CARD` 卡面与像素图元 ｜ `E-PY` Python 图像/数据管线 ｜ `E-WEB` 前端原型 ｜ `E-PROC` 工具与流程
+
+---
+
+## E-RENDER 渲染 / WebGL / 动画
+
+| # | 症状 / 关键词 | 根因 → 修复 / 防御 |
+|---|---|---|
+| R1 | `[gl] link failed for composite`；headless 截图黑屏/无 WebGL | 本机 headless Chrome 软件 WebGL 未启用 swiftshader。`shot.mjs` 加 `--gpu swiftshader`；`round.mjs` 设 `PX_GPU=swiftshader`；Playwright 脚本加 `--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --enable-webgl`。Chrome 路径：`C:/Users/jianpeiyan/AppData/Local/ms-playwright/chromium-1255/chrome-win64/chrome.exe`（`verify.mjs` 直接用 `C:/Program Files/Google/Chrome/Application/chrome.exe`）。 |
+| R2 | 页面 60 秒无响应、`capture("final")` 超时 | **软件 WebGL 下全屏点光源（半径 210 / 130，soft 与否都卡死）**。删掉本地灯，光晕改为反照率 ramp 阶差（WATER[4]→[3]→[2]）；`ui-tank/DECISIONS.md` 同步写 "No local lamp"。 |
+| R3 | 抽卡几次后卡顿；离开水族箱回抽卡 0.2fps | `cardshine` 每次 `renderCard` 新建 canvas + context 从不销毁（Chrome 上限约 16，超限强制丢弃）；tank 停止后 canvas 仍参与合成。修：单例 canvas+context；离开视图 `display:none`，120ms 后丢 context 并**替换新 canvas 节点**（旧 canvas 再取 WebGL2 会静默降级）；`isSoftwareRasterizer()` 直接走 Canvas2D（`?gl=1` 强制 WebGL2）。实测恢复 60fps。 |
+| R4 | 舞台/水族箱帧率低，开不开特效一样 | `packstage` 每帧 `getUniformLocation`、idle 满帧绘制、舞台 340×340 偏大。修：缓存 uniform location；idle 80ms 节流（≈12.5fps）；`visibilitychange` 暂停；舞台 170（绘制量 1/4，pixelated 放大画质不变）。软光栅瓶颈是**填充率**不是特效开关。 |
+| R5 | canvas 区域外/无 GL 时背景发黑 | `alpha:false` 时 CSS 背景不生效。修：shader 先用不透明底色初始化 `col` 再合成。 |
+| R6 | 玻璃缸整体被洗白/发青 | straight-alpha 的 over 写成 `src + dst*(1-src.a)`。正确：`vec4 s=vec4(src.rgb*src.a,src.a); return s+dst*(1-src.a);`。 |
+| R7 | GLSL 编译失败 / 颜色数量不对 | 函数须先声明后调用；`PAL` 数组长度与声明一致；`half` 是保留字（改 `hlf`）；`render()` 无返回值改 `void` 且声明一致；**改 `.glsl` 源文件后必须重新注入 HTML**。 |
+| R8 | 悬停 3D 无效 / 卡片悬停变空白 | ①Chrome 158 不支持独立属性 `rotate: y 7deg x -2deg` → 用 `transform: perspective() rotateY() rotateX()`；②CSS 动画占用的 transform 优先于普通声明，hover 需 `!important`；③`.card:hover { animation-play-state: paused }` 会冻结一次性入场 `cardIn` 在起始帧 → 只暂停 UR 常驻 tilt。 |
+| R9 | 外描边消失 / 元素被遮罩盖住 | `clip-path` 会裁掉 `box-shadow` → 改内阴影；`z-index` 被 `::before` 遮罩覆盖 → 显式分层。 |
+| R10 | 低分辨率像素图直接放大发糊 | 只允许整数倍 + `image-rendering: pixelated`；舞台/画布先低分辨率绘制再整倍放大，不强制「必须整数倍填充容器」（`fitPackCanvas` 曾因强制整数只剩 1×）。 |
+
+---
+
+## E-FONT 像素字体（Zpix）
+
+| # | 症状 / 关键词 | 根因 → 修复 / 防御 |
+|---|---|---|
+| F1 | **中文全是乱码**（ui-tank 首版） | 手绘 14×14 字符串像素字笔画结构错误且未在 1× 逐字核对。**禁止自绘 CJK**；改用 Zpix 点阵字库（`web/assets/fonts/zpix.woff2`），并出逐字校对图（`ui-tank/shots/fix1_textproof.png`、`shots/cards-textproof.png`）。 |
+| F2 | **中文笔画粘连**（魔/暹/温/寿/层/缅） | Zpix 12px 直接渲染时浏览器亚像素定位把 1px 笔画拆成 0.4/0.5 覆盖率；`alpha>=128` 把半强度边缘并入笔画。修：**96px（8×）渲染 → 8×8 块求覆盖率 → ≥0.5 取 1-bit**（实测笔画覆盖率 1.0、边缘溢色 0.1）；`alpha>=128` 只对 8× 采样后的块用。见 `docs/card-faces/cards.js` 的 `initFont()`。 |
+| F3 | 14px / 16px 中文发糊、粗细不匀 | Zpix 只有 **12px 及其整数倍**落在设计网格；14/16px 覆盖率是 0.3–0.9 的分数。修：只保留 `FSIZE=12` + `scale` 整数倍（鱼名 24px = 12×2）；稀有度牌字改 12px 伪粗体（`bold` = 向右 +1px 再叠一层，描边取 7 邻域）。 |
+| F4 | `3cm` 显示成 `3c■`（小写 m/w 实心块） | Zpix 的 `m`/`w` 字形是实心块 → `OVERRIDE` 用自建 5×7 字形（按字母 `n` 的墨迹上下沿对齐）。另：`glyphs.set` 的键必须是**字符串**（曾用 `codePointAt` 导致覆盖无效）。 |
+| F5 | 温度显示 `°C` 怪异/占两格 | 用单字 `℃`（U+2103，Zpix 自带字形），不要写 `°` + `C`。 |
+| F6 | `file://` 打开预览页字体加载失败 | 用内联 `zpix_b64.js`（`window.ZPIX_B64` → `FontFace` data URL），避免 fetch 被拦；`docs/card-faces/` 即此方案（1.29MB）。 |
+| F7 | 24px 鱼名描边只有 1px、投影偏小 | `drawText` 的 outline 偏移必须乘 scale（±s），`shadowOff` 也是美术像素 × s；鱼名 `shadowOff [2,3]`。 |
+| F8 | `R is not a function` | `drawGem(cx, cy, R, g, out)` 的形参 `R` 遮蔽全局矩形函数 `R` → 改名 `rad`。**规则**：全局短函数名 `P` / `R` / `rring` 等不得作形参或局部变量。 |
+| F9 | 新文案出现缺字/占位错位 | 所有字符串必须在 `collectChars()` 收集（含标签、名称、拉丁名、原产地、提示语、ASCII 32–126）；改文案后重跑 `shot_cards.mjs` 确认无缺字。 |
+
+---
+
+## E-CARD 卡面 / 像素图元（`docs/card-faces/`）
+
+| # | 症状 / 关键词 | 根因 → 修复 / 防御 |
+|---|---|---|
+| C1 | 卡面「太高饱和太卡通」→ 改成低饱和板岩「又灰又暗」→ 再被否 | 两个极端都被拒。定稿：**按稀有度分色（THEMES 四套）只降饱和约 25–35%**——「彩而不艳」。见 `LEARNINGS.md` §2。 |
+| C2 | v8 「元素又太乱」 | 新增叶片/圆珠铆钉/扇贝/燕尾缎带/卷纹耳/气泡等，超出既有装饰语言。修：v9 **完整回退 v7**，只保留 菱形 / 藤蔓 / 波浪纹 三类母题（见 `LEARNINGS.md` §2）。 |
+| C3 | 菱形边缘线像素与画面方格不一致 | 旧 `diam` 1px 斜边 ≠ 2px 美术方格。统一 `cdia(cx,cy,R,cell=2)` 方格菱形；`dstud` 分层：out → plateStud → mark → plateStud → 白芯。 |
+| C4 | 鱼剪影太黑太硬 | 改 `SIL = { R:'#0d2b55', SR:'#2e3352', SSR:'#46320a', UR:'#40153a' }`，alpha 0.62；`makeSil`：`source-in` 上色 + `destination-in` 压 alpha；先画剪影再画鱼，偏移大卡 (+3,+3) / 缩略 (+2,+2)。 |
+| C5 | 稀有度牌配色/描边/位置反复 | 描边色**始终用 `RARITY`（= data.js 稀有度色）**；只在右上角；UR 填充镭射彩虹（斜向 6 色带 + 白高光斜带）；R/SR/SSR 用 `BADGE_FILL` 鲜亮版（R `#3f98e0` / SR `#8fb2e6` / SSR `#f4b62c`）；左右 2px 方格菱形钉（白芯）。 |
+| C6 | SSR 画窗背景发绿、与金色稀有度不统一 | SSR 的 `sky / rays / dust` 全部改金色系：`#f5dd96 → #e9c264 → #d5a53c → #be8d2a`，rays `#fff3c6 … #e8c66e`。 |
+| C7 | 手绘像素鱼糊成块 | 删除手绘鱼，改**实拍转绘**：`assets/ref/<id>.s.png` → LANCZOS 降采样 → alpha 二值化（保留 ≥96，半透明像素吸附近实色）→ MEDIANCUT（大 32 色 / 缩略 20 色）→ 大图 UnsharpMask。`tools/pixelate_fish_cards.py`；输出 `docs/card-faces/fish/big_*`（宽 128/134/152/196）与 `thumb_*`（宽 34/38/42/46）。**不要与 `web/fish/*.png`（84×52 FISH_SPEC v1）混用**。 |
+| C8 | 标签体系跑偏（阵营签、底部稀有度、单独拉丁/体长标签） | v4 定稿：信息项只留 水温 / 寿命 / 水层 / 原产地；拉丁名原文直接写在鱼名正下方（斜体，无标签盒）；体长右对齐在名称右侧 + 双箭头符号；去掉阵营与底部稀有度；稀有度只在右上；缩略卡只显示 鱼图 / 稀有度 / 名称。 |
+| C9 | 某些分隔线颜色不对/串色 | 旧 `dotLine` 用 `th.dot`（THEMES 无此键）→ `fillStyle = undefined` 被忽略而沿用上一次颜色，不报错。**像素函数颜色参数必须是真实色值**；现行分隔线用 `th.mark` 等显式颜色。 |
+| C10 | 预览合成图没更新 / 与卡面不同步 | `cards-big4.png`、`cards-thumbs.png`、`cards-textproof.png` 是 PIL 后处理（不在 `shot_cards.mjs` 内）；每次改版必须重合成。2× 截图（720×1280）中卡片区域换算：`屏幕 = (60 + 2x, 36 + 2y)`（x,y 为卡面 360×640 坐标）。脚本 stdout 必须是 `[]`。 |
+| C11 | 文件内混用多套尺寸口径 | 卡面预览固定 360×640：大卡 300×412 @(30,18)；缩略卡 68×92 @y=460、x=`[26,106,186,266]`；画窗 (20,20) 260×168（标本区 244×136 + 标尺 16）；面板 (20,192) 260×204。改版先对坐标表。 |
+
+---
+
+## E-PY Python 图像 / 数据管线（`tools/`、`data/`）
+
+| # | 症状 / 关键词 | 根因 → 修复 / 防御 |
+|---|---|---|
+| P1 | 整图全白 | `cv2.cvtColor` 对 **float32 按 0..1 解释**，喂 0..255 全白 → 先转 uint8。 |
+| P2 | 调色板回落偏色 | 8U Lab（L 0..255）与 float Lab（L 0..100）不能混用；回落/吸附要按 8U 解释。 |
+| P3 | `connectedComponents` 报错/背景被当连通域 | OpenCV 5 只吃 8U 且 0 值为背景 → 标签 +1；小区域合并用**映射表 + 防环链式解析**（直接改标签会互指死循环）。 |
+| P4 | 整幅发黑 / 偏色 | 索引区间不能猜：量化器 `P` 只有场景 21 色（water0-4/rock5-9/plant10-14/sand15-18/surface19-20），按全局 38 色写区间取不到正确色；`steps[lv]` 是**相对偏移**要 `lo + steps[lv]`；注意 `cv2` BGR 与调色板 RGB 顺序。 |
+| P5 | 量化图变等高线地图 / 涂鸦 | 「先量化再描每个色阶边界」→ 26–40% 像素是线；「压平到 4–6 色」丢细节。修：`pyrMeanShiftFiltering(sp=7, sr=30)` 先切形状 → 每连通块中位色吸附 30–40 色板；**只描物体外轮廓，内部色阶不描线**。 |
+| P6 | 光柱变棋盘纱窗 / 草毯露蓝点 / 前景硬线 | 平滑 fade 做阈值 → 实心平涂 + 1px 抖动边；草毯孔洞只补 **<60px** 小洞（否则吞掉砂路）；前景压暗用抖动过渡替代硬阈值。 |
+| P7 | 装了库但 import 失败 | 中文 Windows 下 `pip` 与 `python` 可能不是同一解释器 → 用 `python -m pip`。已装：opencv-python-headless 5.1 / scipy 1.18 / scikit-image 0.26。 |
+| P8 | 反复翻车的路线（勿重走） | 代码手绘整场景（石头像水晶、砂路像石头）；分材质竖向切带（材质一错整幅迷彩）；剪影多边形简化 + 内部三阶（通道错 + 近景全黑）；在已有底图上叠程序化草叶（竖排点阵噪点）；给像素画用 CSS/代码渐变。 |
+| P9 | 旧资源 404 / 叠层噪点 | `web/assets/bg8` 8 层资源与加载代码已失效（4 个 404）→ 连同 `drawWeeds`、`drawFallbackBg` 的 `createLinearGradient` 一并清理（平涂替代）。 |
+
+---
+
+## E-WEB 前端原型（`web/`、`verify*.mjs`）
+
+| # | 症状 / 关键词 | 根因 → 修复 / 防御 |
+|---|---|---|
+| W1 | 抽卡点击后不切视图，模块 404 | `cardshine.js` 在 `web/` 下却 `import '../engine/pixelcore.js'` → 应 `./engine/pixelcore.js`。 |
+| W2 | 调色板吸附算错色 | `nearestPaletteColor(colors, hexNum)` 吃数字型 hex；字符串需 `parseInt`。 |
+| W3 | 报错 TDZ / 卡面被闪白 | `shineInstances` 后置声明导致 TDZ → 提前声明并加 `stopShines()`；闪光 alpha 0.9 + screen 把卡洗白/发紫灰 → 降到 0.42、带子收窄、内层去噪点。 |
+| W4 | 鱼永远按 1× 显示 | `buildCard` 在元素未插入 DOM 时 `clientWidth = 0`，且抽卡结果页同样受影响 → 暴露 `el.__fitFish`，插入后用 rAF 重新适配（基准占比 0.62→0.50）。 |
+| W5 | 水族箱布局崩成右侧竖条 | 替换图鉴段 HTML 时误删 `#v-tank / #tankBox / #view / #tankBar / .fishchip` 样式 → 改前先读文件、用精确 Edit，不整段覆盖。 |
+| W6 | **卡包死锁**（抽完永久无法继续） | 初始 3 包只减不增。修：捕获新鱼种 `packs += 1`；图鉴未满且 `packs <= 0` 保底 `packs = 1`。验证：初始 1 包连抽 4 次 packs 守恒 =1、图鉴 4→5 种、`deadlock=false`。 |
+| W7 | 线上功能比本地落后 1 版 | 部署后未校验（历史：`main.js` 仍 `setFace(dir)`、`ui.js` 缺 `bindCardWobble`）。发布前 diff + 发布后核对关键标记（`hasFaceFix` / `hasOldFace` / `hasWobble` / `ready`）。 |
+| W8 | 朝向类 bug 回归过两次 | 无自动化回归测试，只靠截图。改动后至少跑 `verify.mjs` + `verify_pack.mjs` 并看关键视图截图。 |
+| W9 | 鱼盖住缸 / 卡面鱼太小 | 初版鱼 2× 固定放大盖住缸 → 用 `96/fishW` 自适应整数倍；`fitPackCanvas` 按可用空间取最大倍数（不强制整数）；`initStage` 需 await 图片加载完成。 |
+| W10 | 同屏鱼像素块大小不一 | 曾按种求整数倍（红绿灯 45px→3×、斗鱼 58px→2×）。**FISH_SPEC v1**：画布统一 84×52、1 精灵像素 = 1 画布像素；体长映射占用宽 40–80px；展示：卡面/图鉴 2×，水族箱/底栏 1×；由 `tools/unify_fish_spec.py` 生成，见 `web/fish/sizes.json`。 |
+
+---
+
+## E-PROC 工具与流程
+
+| # | 症状 / 关键词 | 根因 → 修复 / 防御 |
+|---|---|---|
+| T1 | `round.mjs` 后台运行无输出 / 被 SIGTERM | 软件渲染单次 round 约 3.3 分钟；后台被终止 → **前台运行 + 长超时**（≥300s）。 |
+| T2 | `--handover` 拒绝：`main.js changed after round 2` | handover 要求最近一轮 round 之后代码未改；改完必须先补跑 round 再 handover。 |
+| T3 | 用户成了唯一 QA、反复返工 | 用「看起来差不多」验收。**必须脚本截图 + 读图**：卡面 `node tools/shot_cards.mjs`（期望 `[]`）；web `node verify.mjs` / `node verify_pack.mjs`；ui-tank `round.mjs` + `--strict`；文字看 1× 与放大 proof。 |
+| T4 | 页面整段脚本不执行 | 改 CSS 用 `str.replace` 全局替换，把 CSS 塞进 `<script>` → 一律精确 Edit，改完跑验证。 |
+| T5 | 画面永远像贴纸 | 参考图当素材搬运（量化照片、AI 图降采样、直接当底图、描图、flood-fill 抠贴图）五条路线全违反 pixelcore 法则 2 → **参考只量尺寸比例，图元重建 + 计算光**。详见 `docs/pipeline-audit.md`。 |
+| T6 | 每轮都在重定「画布/配色/风格」 | 没写规格就动手。每屏先写 `DECISIONS.md`（帧 / 平面 / 形状 / 材质 / 光 / 调色板 / BANNED / QA / regions），改实现同步改规格。 |
+| T7 | 同一问题修 3 次不收敛 | 停下 → 说明现象、已尝试方案与卡点，请求确认；不做反复小补丁。 |
+| T8 | 预览/测试环境路径不一致 | 统一：Playwright 从 `G:/workbuddy/binaries/node/versions/22.22.2-6/node_modules/@playwright/cli/node_modules/playwright-core` 取；`verify.mjs` 本地静态服 `127.0.0.1:8899`；`verify_pack.mjs` 用 `file://`；`ui-tank` round 需 `CHROME` + `PX_PORT` + `PX_GPU=swiftshader`。 |

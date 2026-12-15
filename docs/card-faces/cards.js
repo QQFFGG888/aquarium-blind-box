@@ -1,10 +1,11 @@
-/* 水族箱盲盒 · 卡牌卡面设计 v10（内部画布 360×640 像素方格网格，1 格 = 1 美术像素）
- * - 边框：像素 HUD 细线语言（参考设计图结构，配色仍用各稀有度主题色）
- *   同色系 1px 双层窄边（外主线 + 内装饰线）+ L 形角卡扣与方形节点 + 四边中点方节点伸出直角电路走线
- *   + 顶/底刻度条与方形状态灯 + 面板内嵌细线；无黑色外描边、无厚重倒角
- * - 稀有度递进（TIER 0→3）：R 仅双层线+角卡扣+中点节点 → SR 加内层细折线/单折走线/底边刻度 →
- *   SSR 加角腿焊盘/角芯灯/对称双支走线/顶底刻度灯 → UR 彩虹外线+彩虹内线/双折走线/侧边刻度列/腿中段灯
- * - 已去除全部波纹线装饰（原分隔线与画窗底部水纹）；分隔线改为 1px 直线 + 分层方格菱形组
+/* 水族箱盲盒 · 卡牌卡面设计 v11（内部画布 360×640 像素方格网格，1 格 = 1 美术像素）
+ * - 边框：粗像素 HUD 语言（v10 的 1px 细线升级为 2–3px 粗线 + 倒角高光/阴影 + 7×7 节点 + 5×5 焊盘 + 4×4 灯，找回像素画质感）
+ *   外框 = 1px 深同系轮廓 + 2px 亮边 + 1px 深槽 + 2px 内装饰线（UR 两层均彩虹）+ 底板 panelLo
+ *   四角 = 7×7 方节点 + 3px 三行倒角 L 卡扣；四边中点 = 7×7 方节点（骑在边框上）+ 2px 直角电路走线 + 5×5 焊盘；
+ *   刻度与灯 = 3px 宽刻度（短 4 / 长 7）+ 4×4 方灯；画窗/面板 = 粗像素内嵌框（1px 轮廓 + 2px 亮线 + 1px 内亮线）
+ * - 稀有度递进（TIER 0→3）：R 基础粗框+角卡扣+中点节点 → SR 加 2px 内折线/单支走线/底边刻度 →
+ *   SSR 加腿端焊盘/角灯/对称双支走线/顶底刻度灯 → UR 彩虹外线+内线/双折走线/侧边垂直刻度列/腿中段灯/侧灯
+ * - 已去除全部波纹线与藤蔓；分隔线 = 2px 直线 + 分层方格菱形组
  * - 保留：按稀有度分色（R 蓝 / SR 银紫 / SSR 金 / UR 玫粉+彩虹；SSR 画窗金色）、稀有度牌鲜亮填充与左右菱形钉、
  *   宝石徽章、圆形星徽、翼耳名牌、鱼名 24px 描边+投影、Zpix 8× 超采样点阵字、实拍转绘鱼图 */
 (() => {
@@ -319,151 +320,200 @@ function cornerRect(ox, oy, dx, dy, u0, v0, u1, v1, c) {
   const ax = ox + dx * u0, bx = ox + dx * u1, ay = oy + dy * v0, by = oy + dy * v1;
   R(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax) + 1, Math.abs(by - ay) + 1, c);
 }
-/** 像素 HUD 角卡扣：方形节点 + L 形短折线；内细线（SR）/ 腿端焊盘与角芯灯（SSR）/ 腿中段灯与双层垫片（UR） */
-function hudCorner(ox, oy, dx, dy, th, tier) {
-  const legEnd = [24, 28, 30, 34][tier];          // 支架腿终点（含端点）
-  const pad = tier >= 2;
-  const barEnd = pad ? legEnd - 3 : legEnd;
-  // 方形节点 5×5（同色系深描边 + 亮芯 + 白高光）
-  cornerRect(ox, oy, dx, dy, 8, 8, 12, 12, th.out);
-  cornerRect(ox, oy, dx, dy, 9, 9, 11, 11, tier >= 1 ? th.hud2 : th.hud1);
-  cornerRect(ox, oy, dx, dy, 10, 10, 10, 10, '#ffffff');
-  if (tier >= 2) cornerRect(ox, oy, dx, dy, 9, 9, 10, 10, '#ffffff');
-  // L 形卡扣（2px 粗折线）
-  cornerRect(ox, oy, dx, dy, 13, 8, barEnd, 9, th.hud1);
-  cornerRect(ox, oy, dx, dy, 8, 13, 9, barEnd, th.hud1);
-  // 内层 1px 细折线（SR 起）
-  if (tier >= 1) {
-    cornerRect(ox, oy, dx, dy, 14, 12, barEnd, 12, th.hud3);
-    cornerRect(ox, oy, dx, dy, 12, 14, 12, barEnd, th.hud3);
-  }
-  // 腿端 3×3 焊盘（SSR 起）
-  if (pad) {
-    cornerRect(ox, oy, dx, dy, legEnd - 2, 7, legEnd, 9, th.hud2);
-    cornerRect(ox, oy, dx, dy, 7, legEnd - 2, 9, legEnd, th.hud2);
-    cornerRect(ox, oy, dx, dy, legEnd - 2, 7, legEnd - 2, 7, '#ffffff');
-    cornerRect(ox, oy, dx, dy, 7, legEnd - 2, 7, legEnd - 2, '#ffffff');
-  }
-  // 角芯小灯（SSR 起）与腿中段灯（UR）
-  if (tier >= 2) cornerRect(ox, oy, dx, dy, 14, 14, 15, 15, tier === 3 ? th.hud2 : th.hud1);
-  if (tier === 3) {
-    cornerRect(ox, oy, dx, dy, 22, 8, 23, 9, th.hud2);
-    cornerRect(ox, oy, dx, dy, 8, 22, 9, 23, th.hud2);
-  }
+/** 彩虹圆角环（UR 边框用）：按像素位置取 RAINBOW 斜向色带 */
+function rainbowRing(x, y, w, h, r, t, span) {
+  ringPx(x, y, w, h, r, t, (px, py) => {
+    T.fillStyle = RAINBOW[Math.floor((px + py * 1.35) / span) % RAINBOW.length];
+    T.fillRect(px, py, 1, 1);
+  });
 }
-/** 边中点方节点 5×5（位于内装饰线上） */
-function hudEdgeNode(cx, cy, th, tier) {
+/** 5×5 方形节点（缩略卡节点 / 走线焊盘通用）：深同系描边 + 亮芯 3×3 + 2×2 白高光 */
+function hudNode5(cx, cy, th, c) {
   R(cx - 2, cy - 2, 5, 5, th.out);
-  R(cx - 1, cy - 1, 3, 3, tier >= 1 ? th.hud2 : th.hud1);
-  P(cx, cy, '#ffffff');
-  if (tier >= 2) P(cx - 1, cy - 1, '#ffffff');
+  R(cx - 1, cy - 1, 3, 3, c || th.hud2);
+  R(cx - 1, cy - 1, 2, 2, '#ffffff');
 }
-/** 电路走线：1px 直角折线 */
-function hudTrace(pts, c) {
+/** 7×7 大节点（四边中点）：深描边 + 主体亮色 + 内芯 + 白高光 */
+function hudNode7(cx, cy, th, tier) {
+  R(cx - 3, cy - 3, 7, 7, th.out);
+  R(cx - 2, cy - 2, 5, 5, th.hud1);
+  R(cx - 1, cy - 1, 3, 3, th.hud2);
+  R(cx - 1, cy - 1, 2, 2, '#ffffff');
+  if (tier >= 2) R(cx - 2, cy - 2, 2, 2, th.hud2);
+}
+/** 7×7 角方节点（角局部坐标）：深描边 + 主体 + 内芯 + 白高光 */
+function hudCornerNode(ox, oy, dx, dy, th, tier) {
+  cornerRect(ox, oy, dx, dy, 8, 8, 14, 14, th.out);
+  cornerRect(ox, oy, dx, dy, 9, 9, 13, 13, th.hud1);
+  cornerRect(ox, oy, dx, dy, 10, 10, 12, 12, th.hud2);
+  cornerRect(ox, oy, dx, dy, 10, 10, 11, 11, '#ffffff');
+  if (tier >= 2) cornerRect(ox, oy, dx, dy, 9, 9, 10, 10, th.hud2);
+}
+/** 像素 HUD 角卡扣（粗像素版）：7×7 方节点 + 3px 三行倒角 L 折线 + SR 2px 内折线 + SSR 5×5 焊盘/角灯 + UR 腿中段灯 */
+function hudCorner(ox, oy, dx, dy, th, tier) {
+  const barEnd = [30, 34, 31, 35][tier];          // 卡扣腿终点（含端点）
+  const padU = barEnd + 3;                        // SSR/UR 腿端 5×5 焊盘中心
+  const cHi = mixHex(th.hud1, '#ffffff', 0.32);
+  const cLo = mixHex(th.hud1, th.out, 0.42);
+  hudCornerNode(ox, oy, dx, dy, th, tier);
+  // 3px 厚 L 卡扣：外缘高光 / 主体 / 内缘暗部
+  cornerRect(ox, oy, dx, dy, 15, 8, barEnd, 10, th.hud1);
+  cornerRect(ox, oy, dx, dy, 15, 8, barEnd, 8, cHi);
+  cornerRect(ox, oy, dx, dy, 15, 10, barEnd, 10, cLo);
+  cornerRect(ox, oy, dx, dy, 8, 15, 10, barEnd, th.hud1);
+  cornerRect(ox, oy, dx, dy, 8, 15, 8, barEnd, cHi);
+  cornerRect(ox, oy, dx, dy, 10, 15, 10, barEnd, cLo);
+  // 2px 内层折线（SR 起，hud3 双色倒角）
+  if (tier >= 1) {
+    const cHi3 = mixHex(th.hud3, '#ffffff', 0.3);
+    cornerRect(ox, oy, dx, dy, 17, 13, barEnd, 13, cHi3);
+    cornerRect(ox, oy, dx, dy, 17, 14, barEnd, 14, th.hud3);
+    cornerRect(ox, oy, dx, dy, 13, 17, 13, barEnd, cHi3);
+    cornerRect(ox, oy, dx, dy, 14, 17, 14, barEnd, th.hud3);
+  }
+  // 腿端 5×5 焊盘（SSR 起）
+  if (tier >= 2) {
+    cornerRect(ox, oy, dx, dy, padU - 2, 7, padU + 2, 11, th.out);
+    cornerRect(ox, oy, dx, dy, padU - 1, 8, padU + 1, 10, th.hud2);
+    cornerRect(ox, oy, dx, dy, padU - 1, 8, padU, 9, '#ffffff');
+    cornerRect(ox, oy, dx, dy, 7, padU - 2, 11, padU + 2, th.out);
+    cornerRect(ox, oy, dx, dy, 8, padU - 1, 10, padU + 1, th.hud2);
+    cornerRect(ox, oy, dx, dy, 8, padU - 1, 9, padU, '#ffffff');
+  }
+  // 角芯方灯（SSR 起，3×3）与腿中段灯（UR，3×3）
+  if (tier >= 2) {
+    cornerRect(ox, oy, dx, dy, 17, 17, 19, 19, tier === 3 ? th.hud2 : th.hud1);
+    cornerRect(ox, oy, dx, dy, 17, 17, 18, 18, '#ffffff');
+  }
+  if (tier === 3) {
+    cornerRect(ox, oy, dx, dy, 23, 8, 25, 10, th.hud2);
+    cornerRect(ox, oy, dx, dy, 23, 8, 24, 9, '#ffffff');
+    cornerRect(ox, oy, dx, dy, 8, 23, 10, 25, th.hud2);
+    cornerRect(ox, oy, dx, dy, 8, 23, 9, 24, '#ffffff');
+  }
+}
+/** 电路走线：2px 粗直角折线（pts 为各段起/拐/终点的左上角像素，t 为线宽） */
+function hudTrace(pts, c, t = 2) {
+  T.fillStyle = c;
   for (let i = 0; i + 3 < pts.length; i += 2) {
     const xa = pts[i], ya = pts[i + 1], xb = pts[i + 2], yb = pts[i + 3];
-    const n = Math.max(1, Math.abs(xb - xa) + Math.abs(yb - ya));
-    for (let k = 0; k <= n; k++) P(Math.round(xa + (xb - xa) * k / n), Math.round(ya + (yb - ya) * k / n), c);
+    const x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), y0 = Math.min(ya, yb), y1 = Math.max(ya, yb);
+    T.fillRect(x0, y0, x1 - x0 + t, y1 - y0 + t);
   }
 }
-/** 走线末端 3×3 焊盘 */
-function hudPad(cx, cy, th) {
-  R(cx - 1, cy - 1, 3, 3, th.hud2);
-  P(cx - 1, cy - 1, '#ffffff');
-}
-/** 水平刻度条与状态灯：2px 宽刻度（短 3 / 长 5）+ 3×3 方灯；yBase 为基线，向上生长 */
+/** 走线末端 5×5 焊盘 */
+function hudPad(cx, cy, th) { hudNode5(cx, cy, th, th.hud2); }
+/** 水平刻度与状态灯：3px 宽刻度（短 4 / 长 7）+ 4×4 方灯；yBase 为基线，向上生长 */
 function hudTicks(x0, yBase, n, step, th, lampMod) {
   for (let k = 0; k < n; k++) {
     const x = x0 + k * step;
     if (lampMod && k % lampMod === 2) {
-      R(x, yBase - 2, 3, 3, th.hud2);
-      P(x, yBase - 2, '#ffffff');
+      R(x, yBase - 3, 4, 4, th.hud1);
+      R(x, yBase - 3, 3, 3, th.hud2);
+      P(x, yBase - 3, '#ffffff');
     } else if (k % 4 === 0) {
-      R(x, yBase - 4, 2, 5, th.hud2);
+      R(x, yBase - 6, 3, 7, th.hud2);
+      P(x, yBase - 6, '#ffffff');
     } else {
-      R(x, yBase - 2, 2, 3, k % 2 ? th.hud3 : th.hud1);
+      R(x, yBase - 3, 3, 4, k % 2 ? th.hud3 : th.hud1);
     }
   }
 }
-/** 垂直刻度条与状态灯（UR 侧边）：xBase 为基线，向右生长 */
-function hudTicksV(y0, xBase, n, step, th, lampMod) {
+/** 垂直刻度与状态灯（UR 侧边）：3px 高刻度（短 4 / 长 7）+ 4×4 方灯；dir=+1 向右生长（左边缘），-1 向左生长（右边缘） */
+function hudTicksV(y0, xBase, n, step, th, lampMod, dir) {
+  const rect = (len, y, h, c) => { const x = dir > 0 ? xBase : xBase - len + 1; R(x, y, len, h, c); };
   for (let k = 0; k < n; k++) {
     const y = y0 + k * step;
     if (lampMod && k % lampMod === 2) {
-      R(xBase, y, 3, 3, th.hud2);
-      P(xBase, y, '#ffffff');
+      rect(4, y, 4, th.hud1); rect(3, y, 3, th.hud2);
+      P(dir > 0 ? xBase : xBase - 3, y, '#ffffff');
     } else if (k % 4 === 0) {
-      R(xBase, y, 5, 2, th.hud2);
+      rect(7, y, 3, th.hud2);
+      P(dir > 0 ? xBase : xBase - 6, y, '#ffffff');
     } else {
-      R(xBase, y, 3, 2, k % 2 ? th.hud3 : th.hud1);
+      rect(4, y, 3, k % 2 ? th.hud3 : th.hud1);
     }
   }
 }
-/** 大卡像素 HUD 边框：双层窄边 + 四角 L 卡扣 + 四边中点电路走线与方节点 + 刻度与灯（按 TIER 递增） */
+/** 大卡像素 HUD 边框（粗像素版）：轮廓 + 2px 亮边 + 深槽 + 2px 内装饰线 + 四角卡扣 + 四边中点走线/方节点 + 刻度与灯 */
 function hudFrame(th, tier) {
-  // 外 1px 主线（UR 为彩虹） + 底板 + 内 1px 装饰线（双层窄边）
-  if (tier === 3) {
-    ringPx(0, 0, BW, BH, 12, 1, (px, py) => {
-      T.fillStyle = RAINBOW[Math.floor((px + py * 1.35) / 12) % RAINBOW.length];
-      T.fillRect(px, py, 1, 1);
-    });
-  } else rrect(0, 0, BW, BH, 12, th.hud1);
-  rrect(1, 1, BW - 2, BH - 2, 11, th.panelLo);
-  rring(5, 5, BW - 10, BH - 10, 7, 1, th.hud2);
-  // 四角 L 卡扣 + 方形节点
+  // 外框：1px 深同系轮廓 + 2px 亮边 + 1px 深槽 + 2px 内装饰线（UR 两层均彩虹）+ 底板
+  rrect(0, 0, BW, BH, 12, th.out);
+  if (tier === 3) rainbowRing(1, 1, BW - 2, BH - 2, 11, 2, 18);
+  else rrect(1, 1, BW - 2, BH - 2, 11, th.hud1);
+  rrect(3, 3, BW - 6, BH - 6, 9, th.out);
+  if (tier === 3) rainbowRing(4, 4, BW - 8, BH - 8, 8, 2, 13);
+  else rrect(4, 4, BW - 8, BH - 8, 8, th.hud2);
+  rrect(6, 6, BW - 12, BH - 12, 7, th.panelLo);
+  // 四角 L 卡扣 + 7×7 方节点
   hudCorner(0, 0, 1, 1, th, tier); hudCorner(BW, 0, -1, 1, th, tier);
   hudCorner(0, BH, 1, -1, th, tier); hudCorner(BW, BH, -1, -1, th, tier);
-  // 四边中点方节点：上 (150,5) 下 (150,406) 左 (5,206) 右 (294,206)
-  const nodes = [[150, 5], [150, BH - 6], [5, 206], [BW - 6, 206]];
-  // 四边中点伸出直角电路走线（SR 单支单折 → SSR 对称双支 → UR 双折 + 侧灯）
+  // 四边中点：2px 直角走线 + 5×5 焊盘（SR 单支单折 → SSR 对称双支 → UR 双折 + 侧灯）
+  const tc = th.hud1;
+  const mx = (pts) => pts.map((v, i) => (i % 2 === 0 ? 298 - v : v));
   if (tier >= 1) {
-    const tc = th.hud1;
-    if (tier === 1) {
-      hudTrace([150, 8, 150, 13, 161, 13], tc); hudPad(161, 13, th);
-      hudTrace([150, 403, 150, 400, 161, 400], tc); hudPad(161, 400, th);
-      hudTrace([8, 206, 12, 206, 12, 222], tc); hudPad(12, 222, th);
-      hudTrace([291, 206, 287, 206, 287, 222], tc); hudPad(287, 222, th);
-    } else if (tier === 2) {
-      hudTrace([150, 8, 150, 13, 163, 13], tc); hudPad(163, 13, th);
-      hudTrace([150, 8, 150, 13, 137, 13], tc); hudPad(137, 13, th);
-      hudTrace([150, 403, 150, 400, 163, 400], tc); hudPad(163, 400, th);
-      hudTrace([150, 403, 150, 400, 137, 400], tc); hudPad(137, 400, th);
-      hudTrace([8, 206, 12, 206, 12, 226], tc); hudTrace([12, 206, 12, 194, 16, 194], tc);
-      hudPad(12, 226, th); hudPad(16, 194, th);
-      hudTrace([291, 206, 287, 206, 287, 226], tc); hudTrace([287, 206, 287, 194, 283, 194], tc);
-      hudPad(287, 226, th); hudPad(283, 194, th);
+    // 顶边
+    if (tier === 3) {
+      hudTrace([150, 7, 150, 11, 165, 11, 165, 15, 169, 15], tc);
+      hudTrace([148, 7, 148, 11, 133, 11, 133, 15, 129, 15], tc);
+      hudPad(171, 16, th); hudPad(128, 16, th);
     } else {
-      hudTrace([150, 8, 150, 11], tc);
-      hudTrace([150, 11, 165, 11, 165, 15, 170, 15], tc); hudPad(170, 15, th);
-      hudTrace([150, 11, 135, 11, 135, 15, 130, 15], tc); hudPad(130, 15, th);
-      hudTrace([150, 403, 150, 400, 166, 400], tc); hudPad(166, 400, th);
-      hudTrace([150, 403, 150, 400, 134, 400], tc); hudPad(134, 400, th);
-      hudTrace([8, 206, 12, 206, 12, 232], tc); hudTrace([12, 206, 12, 190, 16, 190], tc);
-      hudPad(12, 232, th); hudPad(16, 190, th); R(15, 214, 2, 2, th.hud2);
-      hudTrace([291, 206, 287, 206, 287, 232], tc); hudTrace([287, 206, 287, 190, 283, 190], tc);
-      hudPad(287, 232, th); hudPad(283, 190, th); R(282, 214, 2, 2, th.hud2);
+      hudTrace([150, 7, 150, 13, 164, 13], tc); hudPad(166, 14, th);
+      if (tier === 2) { hudTrace([148, 7, 148, 13, 133, 13], tc); hudPad(133, 14, th); }
+    }
+    // 底边
+    if (tier === 3) {
+      hudTrace([150, 403, 150, 399, 168, 399], tc); hudPad(171, 400, th);
+      hudTrace([148, 403, 148, 399, 130, 399], tc); hudPad(128, 400, th);
+    } else {
+      hudTrace([150, 403, 150, 399, 164, 399], tc); hudPad(166, 400, th);
+      if (tier === 2) { hudTrace([148, 403, 148, 399, 133, 399], tc); hudPad(133, 400, th); }
+    }
+    // 左 / 右边
+    if (tier === 1) {
+      const p1 = [7, 205, 12, 205, 12, 224];
+      hudTrace(p1, tc); hudPad(13, 226, th);
+      hudTrace(mx(p1), tc); hudPad(286, 226, th);
+    } else if (tier === 2) {
+      const p1 = [7, 205, 12, 205, 12, 226], p2 = [12, 205, 12, 194, 14, 194];
+      hudTrace(p1, tc); hudPad(13, 228, th);
+      hudTrace(p2, tc); hudPad(16, 195, th);
+      hudTrace(mx(p1), tc); hudPad(286, 228, th);
+      hudTrace(mx(p2), tc); hudPad(283, 195, th);
+    } else {
+      const p1 = [7, 205, 12, 205, 12, 232], p2 = [12, 205, 12, 190, 14, 190];
+      hudTrace(p1, tc); hudPad(13, 234, th);
+      hudTrace(p2, tc); hudPad(16, 191, th);
+      R(14, 214, 4, 4, th.hud1); R(15, 215, 2, 2, th.hud2);
+      hudTrace(mx(p1), tc); hudPad(286, 234, th);
+      hudTrace(mx(p2), tc); hudPad(283, 191, th);
+      R(282, 214, 4, 4, th.hud1); R(283, 215, 2, 2, th.hud2);
     }
   }
-  for (const [cx, cy] of nodes) hudEdgeNode(cx, cy, th, tier);
-  // 刻度与灯：SR 底边一组 → SSR 顶底两组 → UR 顶底 + 侧边刻度列
+  // 四边中点 7×7 方节点（骑在边框上：上 150,3 / 下 150,408 / 左 3,206 / 右 296,206）
+  hudNode7(150, 3, th, tier);
+  hudNode7(150, BH - 4, th, tier);
+  hudNode7(3, 206, th, tier);
+  hudNode7(BW - 4, 206, th, tier);
+  // 刻度与灯：SR 底边一组 → SSR 顶底两组 → UR 顶底 + 左右垂直刻度列
   const lampMod = tier === 3 ? 4 : tier === 2 ? 5 : 8;
   if (tier === 1) {
-    hudTicks(42, 402, 17, 5, th, lampMod); hudTicks(176, 402, 17, 5, th, lampMod);
+    hudTicks(46, 404, 13, 6, th, lampMod); hudTicks(179, 404, 13, 6, th, lampMod);
   } else if (tier >= 2) {
-    hudTicks(42, 17, 17, 5, th, lampMod); hudTicks(176, 17, 17, 5, th, lampMod);
-    hudTicks(42, 402, 17, 5, th, lampMod); hudTicks(176, 402, 17, 5, th, lampMod);
+    hudTicks(46, 18, 13, 6, th, lampMod); hudTicks(179, 18, 13, 6, th, lampMod);
+    hudTicks(46, 404, 13, 6, th, lampMod); hudTicks(179, 404, 13, 6, th, lampMod);
   }
   if (tier === 3) {
-    hudTicksV(48, 12, 17, 5, th, 4); hudTicksV(256, 12, 17, 5, th, 4);
-    hudTicksV(48, 283, 17, 5, th, 4); hudTicksV(256, 283, 17, 5, th, 4);
+    hudTicksV(48, 11, 13, 6, th, 4, 1); hudTicksV(48, 288, 13, 6, th, 4, -1);
+    hudTicksV(262, 11, 13, 6, th, 4, 1); hudTicksV(262, 288, 13, 6, th, 4, -1);
   }
 }
-/** 分隔饰线：1px 直线 + 端点/伴随/中央分层菱形（已去除波纹线；r 为中央菱形半径） */
+/** 分隔饰线：2px 直线 + 端点/伴随/中央分层菱形（已去除波纹线；r 为中央菱形半径） */
 function ornLine(yc, th, r) {
   const side = r >= 3 ? 2 : 1, fx = r >= 3 ? 16 : 15;
-  const lc = mixHex(th.hud1, th.panel, 0.3);
-  R(43, yc, 82, 1, lc);
-  R(176, yc, 82, 1, lc);
+  const lc = mixHex(th.hud1, th.panel, 0.28);
+  R(43, yc - 1, 82, 2, lc);
+  R(176, yc - 1, 82, 2, lc);
   dstud(37, yc, side, th);
   dstud(263, yc, side, th);
   dstud(150 - fx, yc, side, th);
@@ -563,12 +613,13 @@ function drawBig(card, img, sil) {
   // ---- 像素 HUD 边框：双层 1px 窄边 + 角 L 卡扣 + 四边中点电路走线 + 刻度与灯 ----
   hudFrame(th, tier);
 
-  // ---- 画窗 (20,20) 260×168：内嵌细线框 + 标本区 244×136 + 标尺条 16 ----
+  // ---- 画窗 (20,20) 260×168：粗像素内嵌框（1px 轮廓 + 2px 亮线 + 1px 内亮线）+ 标本区 244×136 + 标尺条 16 ----
   const wx = 20, wy = 20, ww = 260, wh = 168;
-  rrect(wx, wy, ww, wh, 8, th.winOut);
-  rring(wx, wy, ww, wh, 8, 1, th.hud1);
-  rring(wx + 3, wy + 3, ww - 6, wh - 6, 6, 1, th.winRimHi);
-  rrect(wx + 5, wy + 5, ww - 10, wh - 10, 4, th.winIn);
+  rrect(wx, wy, ww, wh, 8, th.out);
+  rring(wx + 1, wy + 1, ww - 2, wh - 2, 7, 2, th.hud1);
+  rrect(wx + 3, wy + 3, ww - 6, wh - 6, 5, th.winOut);
+  rring(wx + 4, wy + 4, ww - 8, wh - 8, 4, 1, th.winRimHi);
+  rrect(wx + 6, wy + 6, ww - 12, wh - 12, 4, th.winIn);
   const cx0 = wx + 8, cy0 = wy + 8, cw2 = ww - 16;      // 28,28 244×152
   const PICT_H = 136, RULER_H = 16;
   for (let j = 0; j < PICT_H; j++) {
@@ -614,11 +665,13 @@ function drawBig(card, img, sil) {
   const bw = textW(card.rar, 12) + 1 + 16;
   drawBadge(cx0 + cw2 - bw - 13, cy0 - 2, card.rar, 28, 12, true);
 
-  // ---- 数据面板 (20,192) 260×204：内嵌细线框 ----
+  // ---- 数据面板 (20,192) 260×204：粗像素内嵌框（1px 轮廓 + 2px 亮线 + 深槽 + 1px 亮线） ----
   const px0 = 20, py0 = 192, pw = 260, ph = 204;
-  rrect(px0, py0, pw, ph, 8, th.panel);
-  rring(px0, py0, pw, ph, 8, 1, th.hud1);
-  rring(px0 + 3, py0 + 3, pw - 6, ph - 6, 6, 1, th.panelHi);
+  rrect(px0, py0, pw, ph, 8, th.out);
+  rring(px0 + 1, py0 + 1, pw - 2, ph - 2, 7, 2, th.hud1);
+  rrect(px0 + 3, py0 + 3, pw - 6, ph - 6, 5, th.panelLo);
+  rring(px0 + 4, py0 + 4, pw - 8, ph - 8, 4, 1, th.panelHi);
+  rrect(px0 + 5, py0 + 5, pw - 10, ph - 10, 4, th.panel);
 
   // ① 名称标签：翼耳名牌（翼耳 + 高亮线 + 四角方格菱形 + 稀有度色条）
   //    鱼种名 24px（描边 + 右下投影）；正下方为拉丁名原文（斜体）；右侧右对齐体长 + 双箭头
@@ -674,48 +727,38 @@ function drawBig(card, img, sil) {
   if (card.origin[1]) drawText(card.origin[1], 36, 360, th.text, { size: 12 });
 
   // 底部直线 + 小菱形分隔饰线（无波纹）
-  ornLine(386, th, 2);
+  ornLine(385, th, 2);
 }
 
 // ============================ 缩略卡 68×92：只显示鱼图 / 稀有度 / 鱼种名 ============================
 function drawThumb(card, img, sil) {
   const th = THEMES[card.rar], tier = TIER[card.rar];
-  // 像素 HUD 细线边框：双层 1px 窄边 + 四角方节点（SSR 起加 L 短腿与角端焊盘）+ 四边中点节点（SR 起）
-  if (tier === 3) {
-    ringPx(0, 0, TW, TH, 8, 1, (px, py) => {
-      T.fillStyle = RAINBOW[Math.floor((px + py * 1.35) / 9) % RAINBOW.length];
-      T.fillRect(px, py, 1, 1);
-    });
-  } else rrect(0, 0, TW, TH, 8, th.hud1);
-  rrect(1, 1, TW - 2, TH - 2, 7, th.panelLo);
-  if (tier === 3) {
-    ringPx(3, 3, TW - 6, TH - 6, 5, 1, (px, py) => {
-      T.fillStyle = RAINBOW[Math.floor((px + py * 1.35) / 9) % RAINBOW.length];
-      T.fillRect(px, py, 1, 1);
-    });
-  } else rring(3, 3, TW - 6, TH - 6, 5, 1, th.hud2);
+  // 粗像素 HUD 边框：1px 轮廓 + 2px 亮边 + 1px 深槽 + 2px 内装饰线（UR 两层彩虹）+ 5×5 角节点 + 2px 直腿（SSR 起）+ 5×5 中点节点（SR 起）
+  rrect(0, 0, TW, TH, 8, th.out);
+  if (tier === 3) rainbowRing(1, 1, TW - 2, TH - 2, 7, 2, 12);
+  else rrect(1, 1, TW - 2, TH - 2, 7, th.hud1);
+  rrect(3, 3, TW - 6, TH - 6, 6, th.out);
+  if (tier === 3) rainbowRing(4, 4, TW - 8, TH - 8, 5, 2, 10);
+  else rrect(4, 4, TW - 8, TH - 8, 5, th.hud2);
+  rrect(6, 6, TW - 12, TH - 12, 4, th.panelLo);
   const nodeC = tier >= 1 ? th.hud2 : th.hud1;
   for (const [ox, oy, dx, dy] of [[0, 0, 1, 1], [TW, 0, -1, 1], [0, TH, 1, -1], [TW, TH, -1, -1]]) {
-    cornerRect(ox, oy, dx, dy, 3, 3, 5, 5, tier >= 2 ? th.hud2 : th.hud1);
-    P(ox + dx * 4, oy + dy * 4, '#ffffff');
+    cornerRect(ox, oy, dx, dy, 3, 3, 7, 7, th.out);
+    cornerRect(ox, oy, dx, dy, 4, 4, 6, 6, tier >= 1 ? th.hud2 : th.hud1);
+    cornerRect(ox, oy, dx, dy, 4, 4, 5, 5, '#ffffff');
     if (tier >= 2) {
-      cornerRect(ox, oy, dx, dy, 6, 4, 11, 4, th.hud1);
-      cornerRect(ox, oy, dx, dy, 4, 6, 4, 11, th.hud1);
-      cornerRect(ox, oy, dx, dy, 11, 3, 12, 4, th.hud2);
-      cornerRect(ox, oy, dx, dy, 3, 11, 4, 12, th.hud2);
+      cornerRect(ox, oy, dx, dy, 8, 4, 13, 5, th.hud1);
+      cornerRect(ox, oy, dx, dy, 4, 8, 5, 13, th.hud1);
     }
   }
   if (tier >= 1) {
-    for (const [cx, cy] of [[TW >> 1, 4], [TW >> 1, TH - 4], [4, TH >> 1], [TW - 4, TH >> 1]]) {
-      R(cx - 1, cy - 1, 3, 3, nodeC);
-      P(cx, cy, '#ffffff');
-    }
+    for (const [cx, cy] of [[TW >> 1, 4], [TW >> 1, TH - 4], [4, TH >> 1], [TW - 4, TH >> 1]]) hudNode5(cx, cy, th, nodeC);
   }
-  // 画窗：内嵌细线框
-  rrect(6, 6, TW - 12, 46, 4, th.winOut);
-  rring(6, 6, TW - 12, 46, 4, 1, th.hud1);
-  rring(8, 8, TW - 16, 42, 3, 1, th.winRimHi);
-  rrect(11, 11, TW - 22, 36, 2, th.sky[1]);
+  // 画窗：粗像素内嵌框（1px 轮廓 + 2px 亮线 + 1px 内亮线）
+  rrect(7, 7, TW - 14, 44, 4, th.out);
+  rrect(8, 8, TW - 16, 42, 3, th.hud1);
+  rrect(10, 10, TW - 20, 38, 2, th.winOut);
+  rring(10, 10, TW - 20, 38, 2, 1, th.winRimHi);
   for (let j = 0; j < 36; j++) {
     R(11, 11 + j, TW - 22, 1, th.sky[Math.min(3, Math.floor(j / 9))]);
     const cxk = (TW - 22) + 4 - j * 0.5, xa = Math.max(0, Math.round(cxk - 4)), xb = Math.min(TW - 23, Math.round(cxk + 4));

@@ -56,6 +56,8 @@
 | 鱼图规格 | `web/fish` 用 FISH_SPEC v1（84×52，**24 种**）；`docs/card-faces/fish` 用卡面转绘规格（24 种：big 宽 76–196 高 ≤136 / thumb 宽 20–46 高 ≤34）；`web/assets/cards|thumbs` 是 v15 像素卡成品 PNG。用途不同，不可互替。动画演示用 `docs/gacha-anim/fishdata.js` 的 4 色遮罩版（来源同为卡面鱼图，不直接读 PNG）。 | `web/fish/sizes.json`、`tools/pixelate_fish_cards.py`、`tools/build_gacha_data.py`、`tools/export_web_cards.mjs` |
 | 技术栈选择 | 调研推荐 Vite+TS，但实际落地选择**零构建静态站**（双击可开、file:// 可跑）；`verify_pack.mjs` 直接 file:// 验证。 | `web/` 现状、12-09/12-12 日志 |
 
+- **已确认（2026-12-16）**：整站像素颗粒统一为 360×640 逻辑画布 + 整数倍最邻近放大（1080P = 3×），细则与各画面尺寸见 `LEARNINGS.md` §2.14；新界面/新画布直接按此网格做，不要再引入 720×1280 或分数缩放。
+
 ---
 
 ## 4. 知识缺口（L3 · 需要研究才能下结论）

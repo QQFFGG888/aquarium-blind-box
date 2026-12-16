@@ -69,12 +69,23 @@ img, canvas { image-rendering: pixelated; }
    多出来的地方是黑边。 */
 #screen {
   position: fixed; inset: 0;
-  background: #000;
+  background: #04101f;
   overflow: hidden;
+}
+/* 四周叠底：暗色水族箱背景图铺满整个屏幕（画布 9:16 比例不变，屏幕多出的区域露出这层暗色背景） */
+#backdrop {
+  position: absolute; inset: 0;
+  background: #04162a url('assets/tank_bg.png') center center / cover no-repeat;
+  image-rendering: pixelated;
+  filter: brightness(.5) saturate(.5);
+}
+#backdrop::after {
+  content: ""; position: absolute; inset: 0;
+  background: rgba(3, 11, 22, .55);
 }
 #scaler {
   position: absolute; left: 0; top: 0;
-  width: 360px; height: 640px;  /* 宽固定 360 逻辑像素；高度由 fit() 按设备像素整数倍填满视口（--H） */
+  width: 360px; height: 640px;  /* 固定 360×640 逻辑像素（9:16 比例不变）；由 fit() 取整数倍 k 居中放大 */
   overflow: hidden;
   transform-origin: 0 0;        /* fit() 用 translate(整数设备像素) + scale(k/dpr) 对齐，无半像素偏移 */
   background: #082236;

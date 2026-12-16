@@ -159,8 +159,8 @@ function stopGachaFx() {
   if (rv) rv.classList.remove('fx-bg');
 }
 
-/* 整数像素布局：逻辑宽度固定 360，逻辑高度 H 由 fit() 按设备像素整数倍填满视口（上下占满屏幕）。
-   这里计算随高度变化的整数坐标：揭示卡顶边 --cardTop（卡面+按钮整体垂直居中）、
+/* 整数像素布局：逻辑画布固定 360×640（9:16 比例不变；四周空余由 #backdrop 暗色水族箱背景填充）。
+   这里计算画布内随内容变化的整数坐标：揭示卡顶边 --cardTop（卡面+按钮在顶栏下方整体垂直居中）、
    卡包舞台 #packWrap 在舞台内的整数 margin-top（垂直居中）。 */
 let scalerH = 640;
 function computeLayout() {

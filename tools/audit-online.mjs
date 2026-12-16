@@ -41,6 +41,7 @@ const R = {
     plaqueGone: !index.text.includes('poolPlaque') && !index.text.includes('第 1 期卡池'),
     stageFx: index.text.includes('id="stageFx"') && index.text.includes('class="ray"') && index.text.includes('class="spark"') && index.text.includes('class="bub"'),
     packWrap: index.text.includes('id="packWrap"'),
+    backdrop: index.text.includes('id="backdrop"'),
     corners: (index.text.match(/class="stc /g) || []).length === 4,
     btn: index.text.includes('pb-deep') && index.text.includes('pb-mid') && index.text.includes('pb-hi') && index.text.includes('pb-ico') && index.text.includes('pb-field') && index.text.includes('pb-txt') && index.text.includes('开启卡包') && index.text.includes('id="packBtnSub"') && !index.text.includes('pb-zig') && !index.text.includes('pb-beads'),
     revealBtn: index.text.includes('id="btnNext"') && !index.text.includes('btnPeek'),
@@ -82,6 +83,7 @@ const R = {
     palette: ['#1e5f94', '#164a78', '#4aa0d2', '#4aa0d2', '#f0e3c4', '#fc7f60', '#082236'].every((c) => css.text.includes(c)) && !['#f3bd22', '#fbdc4a', '#452a08', '#11506d', '#1a6f8b', '#146662', '#1d7a78', '#36b09e', '#0d4a4c'].some((c) => css.text.includes(c)),
     reveal: css.text.includes('#cardSlot .card.card-v15 { animation: none; }') && css.text.includes('#btnNext {') && !css.text.includes('btnPeek'),
     px360: css.text.includes('width: 360px; height: 640px;') && css.text.includes('image-rendering: pixelated'),
+    backdrop: css.text.includes('#backdrop') && css.text.includes("url('assets/tank_bg.png')") && css.text.includes('#backdrop::after'),
   },
   stage: {
     status: stage.status,
@@ -106,10 +108,10 @@ const R = {
   spin: { status: spin.status, bytes: spin.text.length },
 };
 
-need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
+need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
 need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
-need(css.status === 200 && R.css.topbar && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.palette && R.css.reveal && R.css.px360, 'ui.css 标记不完整', R.css);
+need(css.status === 200 && R.css.topbar && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.palette && R.css.reveal && R.css.px360 && R.css.backdrop, 'ui.css 标记不完整', R.css);
 need(stage.status === 200 && R.stage.spinAtlas && R.stage.frames24 && R.stage.canvas2d && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 不符', R.stage);
 need(anim.status === 200 && R.anim.atlas && R.anim.card && R.anim.six && R.anim.pop && R.anim.rarity && R.anim.net && R.anim.debug && R.anim.ambient && R.anim.noIframe, 'packanim.js 不符', R.anim);
 need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 图集不可取', R.spin);

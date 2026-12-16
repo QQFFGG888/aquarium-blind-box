@@ -8,9 +8,9 @@
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<!-- 像素画布：固定 360 逻辑像素宽（= 640×360 竖屏美术颗粒），逻辑高度随视口按设备像素整数倍填满
-     （1080P 屏 = 3× → 每颗逻辑像素 = 3×3 设备像素方格），上下占满屏幕，不出现小数倍缩放 -->
-<div id="screen"><div id="scaler">
+<!-- 像素画布：固定 360×640 逻辑像素（9:16 比例不变；= 640×360 竖屏美术颗粒），按设备像素取整数倍最邻近放大
+     居中铺屏（1080P 屏 = 3× → 每颗逻辑像素 = 3×3 设备像素方格）；无法整除的四周空余露出暗色叠底的水族箱背景图 -->
+<div id="screen"><div id="backdrop" aria-hidden="true"></div><div id="scaler">
 <!-- 加载界面：纯 HTML/CSS，先于脚本显示，boot 完成后淡出 -->
 <div id="loading" role="status" aria-live="polite">
   <div class="ld-box">
@@ -155,18 +155,16 @@
     var dpr = window.devicePixelRatio || 1;
     var vw = window.innerWidth * dpr, vh = window.innerHeight * dpr;
     var unit = Math.min(vw / W, vh / H0); // 每逻辑像素可占的设备像素
-    var k = unit >= 1 ? Math.floor(unit) : unit;
-    // 逻辑宽度固定 360；逻辑高度按整数倍填满视口（上下占满屏幕；不足 640 时保底 640）
-    var H = k >= 1 ? Math.floor(vh / k) : H0;
-    if (H < H0) H = H0;
-    var ox = Math.max(0, Math.floor((vw - W * k) / 2));   // 水平剩余设备像素取整居中（<k 的误差不产生半像素）
-    var oy = Math.max(0, Math.floor((vh - H * k) / 2));   // 垂直剩余 < k 设备像素
+    var k = unit >= 1 ? Math.floor(unit) : unit;   // 整数倍最邻近放大，取能完整容纳 360×640 的最大整数倍
+    // 画布比例固定 360×640（不随屏幕拉伸）；在视口内按整数设备像素居中，四周空余交给 #backdrop 暗色水族箱背景
+    var ox = Math.max(0, Math.floor((vw - W * k) / 2));
+    var oy = Math.max(0, Math.floor((vh - H0 * k) / 2));
     scaler.style.width = W + 'px';
-    scaler.style.height = H + 'px';
+    scaler.style.height = H0 + 'px';
     scaler.style.transform = 'translate(' + (ox / dpr) + 'px,' + (oy / dpr) + 'px) scale(' + (k / dpr) + ')';
     scaler.style.setProperty('--k', k);
-    scaler.style.setProperty('--H', H + 'px');
-    window.dispatchEvent(new CustomEvent('scalerfit', { detail: { W: W, H: H, k: k } }));
+    scaler.style.setProperty('--H', H0 + 'px');
+    window.dispatchEvent(new CustomEvent('scalerfit', { detail: { W: W, H: H0, k: k } }));
   }
   fit();
   window.addEventListener('resize', fit);

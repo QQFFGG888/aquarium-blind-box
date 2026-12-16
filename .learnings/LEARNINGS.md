@@ -193,6 +193,20 @@
 - **核验**：`verify-online.mjs` 新增/更新：duringAnim（fxTop=122、fxW=720、画布 720×1280、topBottom=65/navBottom=122、elementFromPoint 命中 nav `tank`）；揭示页 `fxOn && fxAmbient && fxBg && pointerEvents:none && badgeOn:false`；ambient hash 两次取样 h 不同且 t 递增（背景动效持续）；点「收好卡片」后 `afterCollect` 校验 fx 清理 + stopped；图鉴 `cols===4` + `.dx` 背景 rgba(0,0,0,0)/border 0/padding 0；零卡包场景 `switchStop`（揭晓页直接切导航 → fx 清理 + stopped）；按钮配色断言改 `rgb(10,49,86)` / `rgb(30,95,148)`；`audit-online.mjs` 新增 `fx`/`dex4`/ambient 标记与新海蓝 palette、禁止旧金/海蓝/青绿。本地预演与线上均 `ok:true`、fails `[]`、errs `[]`。
   - 线上实测：uiDuringAnim fxTop 122 / navHit tank；ambient t 3.933→4.633、h 变化；afterCollect stopped true；reveal rect `[60,156,600,824]` badgeOn false；dex cols 4 / 透明 / owned 5；桌面 1366×768 揭晓 rect `[503,94,360,494]`；零卡包 reveal packN 4、switchStop stopped true。
 
+### 2.13 第五轮：顶部信息栏改版上线（放大标题）+ 开包即结算 + 等级菱点（2026-12-16）
+
+- **用户确认**：选择「开包即结算」；等级菱点按设计展示；顶部信息栏的标题标签放大突出，其余按已完成设计稿同步到线上。
+- **设计微调（标题放大突出）**：标题名牌 170×44/24px → **236×50 / 36px Zpix（12px 网格 3×）**，字距 0、8 向 2px `#03101f` 描边 + 4px 投影、左珊瑚色条 4×28；名牌高 50 比信息盒高 2px，成为全栏第一视觉锚点。为容纳标题：品牌徽章 global (36,23)；竖向饰线中心 x=328；信息盒宽度压为 **卡包 100（344..444）/ 图鉴 124（452..576）/ 等级 96（584..680）**；页签不变（三枚 204×40，激活高 42）。总高保持 122px，下游偏移全部不动。
+- **实现（`web/index.html` / `ui.css` / `ui.js`）**：
+  - `#top`+`#nav` 合并为 `#topbar`（720×122，卡框铭牌：2px 外暗线 + 4px 海蓝浮雕 + 2px 内暗线 + 斜光底板 + 四角 10×10 菱钉 + 36×36 宝石徽章）；副标题「AQUARIUM · 24 种」/旧徽标 `.mark`/3 个旧图标 `.ico-*`/旧 hover title 全部删除；旧 `#top/.brand/.stat/#nav` CSS 区块整段替换为 `#topbar ...` 限定样式。
+  - 信息盒：卡包（左 4×28 珊瑚色条 + .alert 零态珊瑚描边/数值）、图鉴（`#dexN` 当前值 24px + `#dexTot` `/24` 12px + 底部 2px 进度条 `#dexFill` 宽度 = owned/FISH.length）、等级（`#lvN` + 3 颗 6px 菱点 `#lvPips`，亮 `#4aa0d2` / 暗 `#235f8a`，数量 = `S.opened % 3`）；`refreshHud()` 同步更新 `dexTot/dexFill/lvPips/sPack.alert`。
+  - 页签：`#nav` 保留 id/`data-v`，class 改 `.tabs`，按钮 `.tab`（`.on` 上浮 2px + 双侧 8×8 菱钉 + 4px 珊瑚底线）；`showView` 的 `#nav button` 选择器不变。
+- **开包即结算（I-09 决策 ①）**：`openPack()` 消耗 1 包的同时立刻 `roll → isNew → S.packs-- → owned++ / opened++ / tank 入缸 → 新鱼返 1 包 → save(); refreshHud()`；动画/揭示页只展示。`btnNext.onclick` 改为仅 `showView('pack')`（停止背景动效），不再重复写入；中途切走/离开也不丢结算。顶栏数字（卡包/图鉴进度/等级菱点）在动画开始时即刷新。
+- **设计审计联动清理**：I-05 `#packBtnSub` 改为「消耗 1 个」（删除「剩余 N 个」，卡包数只在顶栏信息盒展示；零卡包仍「卡包已用完 · 先领取额度」）；I-06 额度条标题与 `.q-label` + 文案/日志中的「卡包额度」统一改「卡包补给」（避免与持有卡包同名）。
+- **设计稿同步**：`docs/topbar-redesign/index.html`（236×50 标题、36px 字、盒宽 100/124/96、分隔线 319）与 `DESIGN.md`（坐标/层级/实现状态标注）更新；`shots/topbar-design-*.png` 重出于新线上截图（bg-*.png 重新裁切）。
+- **核验**：`verify-online.mjs`：boot.header 断言 topbar `[0,0,720,122]`、标题 `36px` 且 rect 完整落在名牌内（titleRect `[100,23,195,36]` ⊂ plateRect `[78,16,236,50]`）、宝石徽章/4 菱钉/3 信息盒、页签 `抽卡/图鉴/水族箱` 且默认激活 pack、标签 `卡包/图鉴/等级`、图鉴 `/24`+进度 16.7%、3 颗菱点全灭（opened=0）、旧顶栏结构全删（`oldGone`）、`packSub==='消耗 1 个'`、`qLabel==='卡包补给'`；duringAnim topbar 0..122 可见且 nav 命中 tank；揭示页断言开包即结算（`opened=1 / ownedTotal=5 / packN=8(新鱼返1)`、菱点 1 颗亮、`dexFill=20.8%`）；收好卡片后 `ownedTotal=5/opened=1` 不重复结算；dex `#dexN` 当前值 + `/24` + 进度条；zero 场景老存档 opened=5 → 等级 2 / 菱点 2 亮 / 盒 `.alert`，开包即结算后 opened=6 / ownedTotal=5 / 等级 3 / 菱点 0 / packN=5；`audit-online.mjs` 同步新标记并断言旧顶栏已删。本地预演与线上均 `ok:true`、fails `[]`、errs `[]`。
+  - 线上实测：header `[0,0,720,122]`、title `36px` rect `[100,23,195,36]` ⊂ plate `[78,16,236,50]`、`packSub='消耗 1 个'`、`qLabel='卡包补给'`；reveal packN 8 / opened 1 / ownedTotal 5 / pips 1；afterCollect opened 1 / ownedTotal 5；dex owned 5 / `/24` / 20.8%；zero boot alert true / lv2 / pips2；zero rev packN 5 / opened 6 / ownedTotal 5 / lv3 / pips0。
+
 ---
 
 ## 3. 卡面迭代史（被否方向与定稿依据）

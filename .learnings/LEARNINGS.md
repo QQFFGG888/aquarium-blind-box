@@ -292,3 +292,10 @@
 - **最终口径**：逻辑画布固定 **360×640（9:16 永不变形）**；`k = unit >= 1 ? floor(unit) : unit`（`unit = min(vw_dev/360, vh_dev/640)`，取能完整容纳 360×640 的最大整数倍，最邻近放大）；`fit()` 用**整数设备像素**居中 `translate(floor((vw-360k)/2)/dpr, floor((vh-640k)/2)/dpr) scale(k/dpr)`。1080×1920@3 → 满屏 360×640；360×800 CSS（1080×2400 设备）→ k=3、画布 360×640 居中、上下各留 80 逻辑像素（240 设备像素）；桌面 1366×768@1 → k=1、画布 360×640 居中（x=503,y=64）。
 - **叠底背景 `#backdrop`**：`#screen` 内、`#scaler` 之前的绝对定位层，`background: #04162a url('assets/tank_bg.png') center/cover no-repeat; image-rendering: pixelated; filter: brightness(.5) saturate(.5);` 再叠 `::after` 深蓝暗层 `rgba(3,11,22,.55)`（实测高屏顶部空余带平均亮度约 28/255，是暗色水族箱纹理而非黑边）。屏幕任意比例下四周都由这层填充，不再出现纯黑边。
 - 说明：`ui.js computeLayout()`、`packanim {H,packTop,cardTop}`、`tank2d.resize(H)` 的“随高度”能力保留但 H 恒为 640（`--cardTop` 124 / `#packWrap` margin-top 102 / 卡包区 172..412）；如未来真要变高，改 `fit()` 即可，但默认严禁改比例。`verify-online.mjs` 断言：逻辑画布 [360,640]、`#backdrop` 覆盖视口且背景为 `tank_bg.png`、高屏 360×800@3 rect `[0,80,360,640]` 且动画/揭示/水族箱均 360×640、桌面 1366×768 k=1 居中 360×640。
+
+### 2.17 四周叠底改为自绘低明度蓝色背景（2026-12-16，提交 `e3eaea3`）
+
+- 用户认为水族箱照片叠底（`tank_bg.png` + 压暗）不合适 → 改为**纯 CSS 自绘低明度蓝色背景**（无图片素材）：
+  `#backdrop` 底色 `#04121f`，五层背景：中心冷光 `radial-gradient(96% 62% at 50% 42%, rgba(30,95,148,.20) → rgba(13,44,77,.10) → transparent)` + 两层像素点阵（24/36px 网格，1px 点，`rgba(168,220,245,.055)` / `rgba(74,160,210,.05)`）+ 4px 周期细扫描线 `rgba(168,220,245,.022)` + 纵向深海蓝渐变 `#071e35 → #05182b → #030e1a`；`::after` 暗角 `radial-gradient(120% 100% at 50% 50%, transparent 44%, rgba(1,7,14,.74))`。
+- 实测空余区平均亮度约 RGB(7,29,50)（≈28/255），比之前的照片叠底更暗更静、与画布深海蓝无缝衔接；高屏上下留白与桌面左右留白都呈现统一的暗蓝底纹。
+- verify/audit 断言同步：`#backdrop` 覆盖视口、computed backgroundImage 含 gradient 且不含 `url(`；audit 检查 CSS 中 `#backdrop` 规则含 `linear-gradient` 且无 `url(`。

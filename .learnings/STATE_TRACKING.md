@@ -115,3 +115,7 @@
 - **修正：保持 9:16 比例 + 整数倍放大 + 暗色水族箱叠底（2026-12-16）：`4af77e9`** fix(web): keep fixed 9:16 360x640 canvas with integer scaling; fill spare area with dimmed aquarium backdrop（`web/index.html|ui.css|ui.js`、`tools/verify-online.mjs|audit-online.mjs`、`shots/tall-*|desk-*|online-*` 重出）。
   - 要点：逻辑画布恢复固定 360×640（比例不变）；`k=floor(min(vw_dev/360, vh_dev/640))` 最邻近整数倍，整数设备像素居中；新增 `#backdrop`（`tank_bg.png` cover + `brightness(.5) saturate(.5)` + `rgba(3,11,22,.55)` 遮罩）铺满整屏，多余区域露出暗色水族箱背景。高屏 360×800@3 → 画布 rect `[0,80,360,640]`；桌面 1366×768 → k=1 `[503,64,360,640]`。
   - 发布与复测：2026-12-16 `workbuddy_sites_deploy` → `verified:true`（链接不变）；`audit-online.mjs` `ok:true`（新增 backdrop 标记）；`verify-online.mjs` 线上 `ok:true`（fails `[]`：logical [360,640]、backdrop covers/bg true、tall k=3 H=640px rect [0,80,360,640] wrap y=172 btn y=560 reveal card 124/btn 540 tank 360×640、desk scaler [503,64,360,640] k=1）。
+
+- **四周叠底改自绘低明度蓝色背景（2026-12-16）：`e3eaea3`** feat(web): replace photo backdrop with self-designed low-luminance deep-blue backdrop（`web/ui.css`、`tools/verify-online.mjs|audit-online.mjs`、`shots/tall-*|desk-*|online-*` 重出）。
+  - 要点：`#backdrop` 不再用 `tank_bg.png`，改为纯 CSS 五层（中心冷光 + 24/36px 像素点阵 + 4px 细扫描线 + `#071e35→#05182b→#030e1a` 渐变 + `::after` 暗角），空余区平均亮度约 28/255。
+  - 发布与复测：`workbuddy_sites_deploy` → `verified:true`；`audit-online.mjs` `ok:true`；`verify-online.mjs` 线上 `ok:true`（fails `[]`：boot/desk/tall backdrop `{covers:true, bg:true}`、tall rect [0,80,360,640]、logical [360,640]）。

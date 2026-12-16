@@ -126,6 +126,9 @@
 | W30 | 36px 放大标题贴边/被名牌 clip-path 裁掉；验证脚本 `topVisible` 误报 false | ① 36px Zpix「水族箱盲盒」实测宽 195px（字距 0）/205px（字距 2），224 宽名牌内宽仅 220 → 文字溢出被裁；改名牌 236×50、字距 0、分隔线 x 314→319、信息盒宽度压为 100/124/96 腾出空间（titleRect `[100,23,195,36]` 完整落在 plateRect `[78,16,236,50]` 内）；② 360×640@2 下 `getBoundingClientRect()` 返回 CSS px（设计 px × 0.5），`tb.height > 100` 永远 false → 用 `Math.round(tb.height / sc) > 100`。 |
 | W31 | 1080P 手机上文字发糊、各界面颗粒大小不一（桌面更糊） | 旧 `#scaler` 720×1280 + `fit()` 分数倍（`k=1.5`/`0.6`），设计的 `--u: 3px`、9–15px 小字、`rotate(45deg)` 菱形、奇数宽居中、`36px` 标题（1.5× 字模）全落半像素。→ 全站改 360×640 逻辑画布 + 整数倍 `fit()`；文字只用 12/24px、去合成粗体/斜体、菱形用 clip-path、居中改整数；各画布 1:1（`S=1`、卡 300×412、缩略 68×92、缸 360×640）。自查：`tools/shot_unify.mjs` 看 rect 是否全为整数 + 3×3 分块同色率。 |
 | W32 | 水族箱画面缩在屏幕中间且被压扁 | `fitTankCanvas()` 用 `getBoundingClientRect()`（含 scaler transform）算 CSS 宽高，且按旧 320×480 基准 → 360 宽屏上得到约 352×528。→ 画布固定 360×640（`ui.js`/`tank2d.js`），不再读 rect；`verify-online.mjs` 断言 `cvBuf [360,640]` 且 rect `[0,0,360,640]`。 |
+| W33 | 竖屏高手机（20:9 等）上下出现大黑边，未占满屏幕 | 旧画布固定 360×640，按 min(宽比,高比) 取 k 后只能等比留黑边。→ 逻辑宽度固定 360，逻辑高 `H=floor(vh_dev/k)` 随视口伸展；`fit()` 整设备像素 translate+scale；`ui.js computeLayout()` 写 `--cardTop` / `#packWrap margin-top`；`packanim` 接收 `{H,packTop,cardTop}`；`tank2d.resize(H)` 并以底图上下边缘行 1:1 平铺延展。 |
+| W34 | `ReferenceError: Cannot access 'ORB' before initialization`（开包动画启动即失败） | `packanim.js` 所有绘制 helper 都写在 `playPackSequence` 函数体内，`const ORB` 声明在函数中后部，却在开头赋值 `ORB.cy` → TDZ。→ 把 `ORB` 提到模块级（同其他布局变量），播放时只改属性。 |
+| W35 | 隐藏原生滚动条后 `#tankBar` 仍有细滚动条 | 其规则里旧 `scrollbar-width: thin` 优先级覆盖全局 `* { scrollbar-width: none }`。→ 删掉局部 thin；补 wheel 横滚 + 指针拖拽。 |
 
 ---
 

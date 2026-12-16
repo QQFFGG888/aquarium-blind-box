@@ -77,7 +77,7 @@ const R = {
     plaqueGone: !css.text.includes('.pool-plaque') && !css.text.includes('.pp-txt') && css.text.includes('#packWrap .stc'),
     stageFx: css.text.includes('#stageFx') && css.text.includes('@keyframes rayDrift') && css.text.includes('@keyframes bubUp') && css.text.includes('@keyframes twinkle') && css.text.includes('prefers-reduced-motion'),
     noScrollbar: css.text.includes('scrollbar-width: none') && css.text.includes('::-webkit-scrollbar'),
-    claimBtn: css.text.includes('background-color: #164a78;') && !css.text.includes('background-color: #fc7f60;'),
+    claimBtn: /\.q-btn \{[^}]*background-color: #164a78;/.test(css.text) && !/\.q-btn \{[^}]*background-color: #fc7f60;/.test(css.text),
     btn: css.text.includes('.pb-deep') && css.text.includes('.pb-mid') && css.text.includes('.pb-hi') && css.text.includes('.pb-field') && css.text.includes('.pb-txt') && css.text.includes('clip-path') && !css.text.includes('.pb-zig') && !css.text.includes('.pb-beads') && !css.text.includes('.gacha-frame'),
     palette: ['#1e5f94', '#164a78', '#4aa0d2', '#4aa0d2', '#f0e3c4', '#fc7f60', '#082236'].every((c) => css.text.includes(c)) && !['#f3bd22', '#fbdc4a', '#452a08', '#11506d', '#1a6f8b', '#146662', '#1d7a78', '#36b09e', '#0d4a4c'].some((c) => css.text.includes(c)),
     reveal: css.text.includes('#cardSlot .card.card-v15 { animation: none; }') && css.text.includes('#btnNext {') && !css.text.includes('btnPeek'),

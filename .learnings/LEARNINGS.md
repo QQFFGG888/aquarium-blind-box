@@ -285,3 +285,10 @@
 - **抽卡背景 UX 动效（`#stageFx`）**：3 条像素光柱（`rayDrift` steps(18) 位移 40px，17–23s）、6 颗 5×5 像素十字星（`twinkle` steps(4)）、8 颗 1–2px 上升气泡（`bubUp` steps(45) 上升 210px）、`#stage::before` 点阵 `dotBreath`；全部整数像素位移 + `steps()`，低透明度；`prefers-reduced-motion` 关闭。
 - **原生滚动条**：全局 `scrollbar-width:none` + `::-webkit-scrollbar{display:none}`（注意 `#tankBar` 里旧的 `scrollbar-width: thin` 必须删掉，否则覆盖全局）；水族箱底栏补 `wheel` 横向滚动与指针拖拽（按 `scaler.clientWidth/360` 换算）。
 - **验证**：`verify-online.mjs` 更新按钮 240×60/无 zig/领取色 `rgb(22,74,120)`/揭示卡 (30,124)/桌面 360×768 垂直占满，并新增第 8 节 360×800@3 高屏断言（H=800、wrap y=252、动画画布 360×800、reveal 卡顶 204/按钮顶 620、水族箱 buf 360×800）；`shot_unify.mjs` 支持 `url w h dpr prefix` 多视口出图（unify/tall/desk）。
+
+### 2.16 修正：保持 9:16 比例 + 整数倍最邻近放大 + 暗色水族箱叠底（2026-12-16，提交 `4af77e9`）
+
+- **教训（第七轮偏差）**：第七轮把逻辑高度做成 `H=floor(设备高/k)` 随屏幕伸展（360×800 等），虽然上下占满，但**改变了画面比例**（360×800 = 9:20），布局纵向被拉散、卡包/揭示位置随 H 变动。用户明确要求：**保证画面比例不变的前提下**按整数倍相邻采样放大，尽可能占满屏幕；无法整除的空余处用**暗色叠底的水族箱背景图**填充。
+- **最终口径**：逻辑画布固定 **360×640（9:16 永不变形）**；`k = unit >= 1 ? floor(unit) : unit`（`unit = min(vw_dev/360, vh_dev/640)`，取能完整容纳 360×640 的最大整数倍，最邻近放大）；`fit()` 用**整数设备像素**居中 `translate(floor((vw-360k)/2)/dpr, floor((vh-640k)/2)/dpr) scale(k/dpr)`。1080×1920@3 → 满屏 360×640；360×800 CSS（1080×2400 设备）→ k=3、画布 360×640 居中、上下各留 80 逻辑像素（240 设备像素）；桌面 1366×768@1 → k=1、画布 360×640 居中（x=503,y=64）。
+- **叠底背景 `#backdrop`**：`#screen` 内、`#scaler` 之前的绝对定位层，`background: #04162a url('assets/tank_bg.png') center/cover no-repeat; image-rendering: pixelated; filter: brightness(.5) saturate(.5);` 再叠 `::after` 深蓝暗层 `rgba(3,11,22,.55)`（实测高屏顶部空余带平均亮度约 28/255，是暗色水族箱纹理而非黑边）。屏幕任意比例下四周都由这层填充，不再出现纯黑边。
+- 说明：`ui.js computeLayout()`、`packanim {H,packTop,cardTop}`、`tank2d.resize(H)` 的“随高度”能力保留但 H 恒为 640（`--cardTop` 124 / `#packWrap` margin-top 102 / 卡包区 172..412）；如未来真要变高，改 `fit()` 即可，但默认严禁改比例。`verify-online.mjs` 断言：逻辑画布 [360,640]、`#backdrop` 覆盖视口且背景为 `tank_bg.png`、高屏 360×800@3 rect `[0,80,360,640]` 且动画/揭示/水族箱均 360×640、桌面 1366×768 k=1 居中 360×640。

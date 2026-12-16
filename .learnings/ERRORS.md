@@ -129,6 +129,7 @@
 | W33 | 竖屏高手机（20:9 等）上下出现大黑边，未占满屏幕 | 旧画布固定 360×640，按 min(宽比,高比) 取 k 后只能等比留黑边。→ 逻辑宽度固定 360，逻辑高 `H=floor(vh_dev/k)` 随视口伸展；`fit()` 整设备像素 translate+scale；`ui.js computeLayout()` 写 `--cardTop` / `#packWrap margin-top`；`packanim` 接收 `{H,packTop,cardTop}`；`tank2d.resize(H)` 并以底图上下边缘行 1:1 平铺延展。 |
 | W34 | `ReferenceError: Cannot access 'ORB' before initialization`（开包动画启动即失败） | `packanim.js` 所有绘制 helper 都写在 `playPackSequence` 函数体内，`const ORB` 声明在函数中后部，却在开头赋值 `ORB.cy` → TDZ。→ 把 `ORB` 提到模块级（同其他布局变量），播放时只改属性。 |
 | W35 | 隐藏原生滚动条后 `#tankBar` 仍有细滚动条 | 其规则里旧 `scrollbar-width: thin` 优先级覆盖全局 `* { scrollbar-width: none }`。→ 删掉局部 thin；补 wheel 横滚 + 指针拖拽。 |
+| W36 | 为「上下占满屏幕」把逻辑高度改成自适应（360×800），画面比例被改坏（9:16 → 9:20），布局纵向变形 | 像素游戏的整数倍缩放必须**保持设计宽高比**：逻辑画布固定 360×640，只放大不拉伸；除不尽的空余区域用暗色叠底的水族箱背景层（`#backdrop`：tank_bg.png cover + brightness/saturate + 深蓝遮罩）填充，而不是改逻辑尺寸。→ 见 `LEARNINGS.md` §2.16、提交 `4af77e9`。 |
 
 ---
 

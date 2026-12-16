@@ -24,38 +24,52 @@
   </div>
 </div>
 <div id="app">
-  <header id="top">
-    <!-- 左：像素水族箱徽标 + 标题 -->
-    <div class="brand">
-      <div class="mark" aria-hidden="true"><i></i><b></b></div>
-      <div class="brand-txt">
-        <div class="title">水族箱盲盒</div>
-        <div class="sub">AQUARIUM · 24 种</div>
+  <!-- 顶部信息栏（卡框铭牌 · 卡面 v15 设计语言）：标题名牌（放大）/ 卡包·图鉴·等级信息盒 / 三枚分页条页签 -->
+  <header id="topbar" class="tb">
+    <div class="tb-frame">
+      <i class="tb-l tb-rim" aria-hidden="true"></i><i class="tb-l tb-line" aria-hidden="true"></i><i class="tb-l tb-panel" aria-hidden="true"></i>
+      <i class="stud tl" aria-hidden="true"></i><i class="stud tr" aria-hidden="true"></i>
+      <i class="stud bl" aria-hidden="true"></i><i class="stud br" aria-hidden="true"></i>
+
+      <!-- 品牌徽章：阶梯板 + 2px 方格珊瑚宝石（对应卡面画窗左上宝石徽章） -->
+      <div class="crest" aria-hidden="true"><span class="gem"><i></i></span></div>
+
+      <!-- 标题名牌（放大突出）：左珊瑚色条 + 36px 奶白描边字 -->
+      <div class="titleplate">
+        <i class="tp-bar" aria-hidden="true"></i>
+        <h1 class="tp-txt">水族箱盲盒</h1>
       </div>
-    </div>
-    <div class="sp"></div>
-    <!-- 右：状态芯片 -->
-    <div class="stats">
-      <div class="stat" title="剩余卡包">
-        <span class="ico ico-pack" aria-hidden="true"></span>
-        <span class="k">卡包</span><b class="num v" id="packN">3</b>
+
+      <!-- 竖向分隔饰线（对应卡面直线 + 菱形组） -->
+      <div class="vorn" aria-hidden="true"><i class="vd-gem"></i></div>
+
+      <!-- 信息盒：卡包 / 图鉴 / 等级（对应卡面切角信息盒） -->
+      <div class="sbox s-pack" id="sPack" title="持有卡包（开包即结算）">
+        <i class="cutline" aria-hidden="true"></i><i class="s-accent" aria-hidden="true"></i>
+        <span class="s-k"><i class="kd" aria-hidden="true"></i>卡包</span>
+        <span class="s-v" id="packN">3</span>
       </div>
-      <div class="stat" title="图鉴收集进度">
-        <span class="ico ico-dex" aria-hidden="true"></span>
-        <span class="k">图鉴</span><b class="num v" id="dexN">0/24</b>
+      <div class="sbox s-dex" title="图鉴收集进度">
+        <i class="cutline" aria-hidden="true"></i>
+        <span class="s-k"><i class="kd" aria-hidden="true"></i>图鉴</span>
+        <span class="s-v dexv"><b class="num" id="dexN">0</b><em id="dexTot">/24</em></span>
+        <i class="pbar" aria-hidden="true"><i id="dexFill"></i></i>
       </div>
-      <div class="stat" title="等级">
-        <span class="ico ico-lv" aria-hidden="true"></span>
-        <span class="k">等级</span><b class="num v" id="lvN">1</b>
+      <div class="sbox s-lv" title="等级（每开 3 包升 1 级）">
+        <i class="cutline" aria-hidden="true"></i>
+        <span class="s-k"><i class="kd" aria-hidden="true"></i>等级</span>
+        <span class="s-v num" id="lvN">1</span>
+        <span class="lvpips" id="lvPips" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
+
+      <!-- 导航页签：三枚缎带牌（对应卡面分页条：激活上浮 + 两侧菱钉 + 珊瑚底线） -->
+      <nav id="nav" class="tabs" role="tablist" aria-label="视图切换">
+        <button class="tab on" data-v="pack" type="button"><i class="tstud l" aria-hidden="true"></i>抽卡<i class="tstud r" aria-hidden="true"></i></button>
+        <button class="tab" data-v="dex" type="button"><i class="tstud l" aria-hidden="true"></i>图鉴<i class="tstud r" aria-hidden="true"></i></button>
+        <button class="tab" data-v="tank" type="button"><i class="tstud l" aria-hidden="true"></i>水族箱<i class="tstud r" aria-hidden="true"></i></button>
+      </nav>
     </div>
   </header>
-
-  <nav id="nav">
-    <button data-v="pack" class="on">抽卡</button>
-    <button data-v="dex">图鉴</button>
-    <button data-v="tank">水族箱</button>
-  </nav>
 
   <main id="main">
     <!-- 抽卡 -->
@@ -72,11 +86,11 @@
         <i class="stc bl" aria-hidden="true"></i><i class="stc br" aria-hidden="true"></i>
         <canvas id="packCanvas"></canvas>
       </div>
-      <!-- 卡包额度：每 2 分钟可领取 5 个 · 领取后刷新（2 分钟后可再次领取） -->
+      <!-- 卡包补给（避免与持有卡包同名）：每 2 分钟可领取 5 个 · 领取后刷新 -->
       <div id="quota" class="quota">
         <div class="q-l">
           <div class="q-head">
-            <span class="q-label">卡包额度</span>
+            <span class="q-label">卡包补给</span>
             <span class="q-pips" id="qPips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           </div>
           <div class="q-sub" id="qSub">每 2 分钟可领取 5 个 · 领取后重新计时</div>
@@ -96,7 +110,7 @@
             <span class="pb-ico" aria-hidden="true"></span>
             <span class="pb-txt">开启卡包</span>
           </span>
-          <span class="pb-sub" id="packBtnSub">消耗 1 个 · 剩余 3 个</span>
+          <span class="pb-sub" id="packBtnSub">消耗 1 个</span>
         </span>
       </button>
       <div id="hint">轻点按钮 · 捞网出卡</div>

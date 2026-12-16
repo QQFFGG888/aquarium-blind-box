@@ -1,4 +1,4 @@
-// 线上内容审计（v15 卡面 + 枕形软包旋转卡包 + 卡包额度刷新 + 捞网搅动出卡动画 + 深海蓝/奶白/珊瑚橙 UI + 揭示页背景动效延续 + 图鉴 4 列裸卡）：只读文本标记，不跑渲染。
+// 线上内容审计（v15 卡面 + 新版顶部信息栏（放大标题/信息盒/页签）+ 开包即结算 + 等级菱点 + 旋转卡包 + 卡包补给 + 六镜动画 + 背景动效延续 + 图鉴 4 列裸卡）：只读文本标记，不跑渲染。
 // 用法：node tools/audit-online.mjs   （全部通过 exit 0）
 const BASE = 'https://aquarium-blind-box.app.workbuddy.host/';
 const URL = BASE + '?sharecode=X6JFOVOWX3';
@@ -31,11 +31,13 @@ const NEW14 = ['danio-rerio', 'poecilia-reticulata', 'tanichthys-albonubes', 'tr
 const R = {
   index: {
     status: index.status,
-    sub24: index.text.includes('AQUARIUM · 24 种'),
-    dex24: index.text.includes('0/24'),
+    topbar: ['id="topbar"', 'class="crest"', 'titleplate', 'class="tp-txt"', 'id="sPack"', 'id="dexTot"', 'id="dexFill"', 'id="lvPips"', 'id="nav" class="tabs"', 'data-v="pack"', 'data-v="dex"', 'data-v="tank"'].every((k) => index.text.includes(k)),
+    noOldHeader: !index.text.includes('AQUARIUM · 24 种') && !index.text.includes('class="brand"') && !index.text.includes('ico-pack') && !index.text.includes('class="sub"') && !index.text.includes('id="top"') && !index.text.includes('pb-beads'),
+    dex24: index.text.includes('id="dexTot"') && index.text.includes('/24'),
     hint: index.text.includes('轻点按钮 · 捞网出卡'),
     gachaFx: index.text.includes('id="gachaFx"'),
-    quota: index.text.includes('id="quota"') && index.text.includes('id="qBtn"') && index.text.includes('id="qPips"') && index.text.includes('卡包额度'),
+    quota: index.text.includes('id="quota"') && index.text.includes('id="qBtn"') && index.text.includes('id="qPips"') && index.text.includes('卡包补给') && !index.text.includes('卡包额度'),
+    btnSub: index.text.includes('id="packBtnSub">消耗 1 个<') && !index.text.includes('剩余 3 个'),
     plaque: index.text.includes('id="poolPlaque"') && index.text.includes('第 1 期卡池 · 淡水鱼') && index.text.includes('pp-bars'),
     corners: (index.text.match(/class="stc /g) || []).length === 4,
     btn: index.text.includes('pb-zig-top') && index.text.includes('pb-zig-bot') && index.text.includes('pb-ico') && index.text.includes('pb-field') && index.text.includes('pb-txt') && index.text.includes('开启卡包') && index.text.includes('id="packBtnSub"') && !index.text.includes('pb-beads'),
@@ -53,7 +55,10 @@ const R = {
     cardV15: ui.text.includes('card-v15') && ui.text.includes('assets/cards/'),
     dexThumb: ui.text.includes('assets/thumbs/'),
     quota: ['QUOTA_MAX = 5', '2 * 60 * 1000', 'function claimQuota', 'function renderQuota', 'function quotaState', 'renderQuota(true)', '每 2 分钟可领取'].every((k) => ui.text.includes(k)),
-    btnSub: ui.text.includes('消耗 1 个 · 剩余'),
+    btnSub: ui.text.includes("'消耗 1 个'") && !ui.text.includes('消耗 1 个 · 剩余'),
+    topbar: ['lvPips', 'dexFill', 'dexTot', "classList.toggle('alert'", "$('sPack')"].every((k) => ui.text.includes(k)),
+    settle: ui.text.includes('开包即结算') && (ui.text.match(/S\.opened\+\+/g) || []).length === 1 && ui.text.includes('S.owned[f.id] = (S.owned[f.id] || 0) + 1; S.opened++;'),
+    quotaName: ui.text.includes('卡包补给') && !ui.text.includes('卡包额度'),
     fx: ui.text.includes('function stopGachaFx') && ui.text.includes('ambient') && ui.text.includes('fx-bg') && ui.text.includes('openToken'),
     noPeek: !ui.text.includes('btnPeek'),
     noOldAtlas: !ui.text.includes('TANK_ATLAS'),
@@ -61,6 +66,8 @@ const R = {
   },
   css: {
     status: css.status,
+    topbar: css.text.includes('#topbar') && css.text.includes('.titleplate') && css.text.includes('font-size: 36px') && css.text.includes('.sbox') && css.text.includes('.lvpips') && css.text.includes('#topbar .tabs') && css.text.includes('.s-pack.alert'),
+    oldHeaderGone: !css.text.includes('#top {') && !css.text.includes('.brand-txt') && !css.text.includes('.ico-pack') && !css.text.includes('.stat .k'),
     gachaFx: css.text.includes('#gachaFx') && css.text.includes('.gacha-canvas') && css.text.includes('.ga-badge') && css.text.includes('#gachaFx.ambient') && css.text.includes('#v-reveal.fx-bg') && css.text.includes('top: 122px; bottom: 0; z-index: 45'),
     cardV15: css.text.includes('.card.card-v15') && css.text.includes('.dx .th15'),
     dex4: css.text.includes('grid-template-columns: repeat(4, minmax(0, 1fr))') && css.text.includes('background: none; border: 0; box-shadow: none;'),
@@ -93,10 +100,10 @@ const R = {
   spin: { status: spin.status, bytes: spin.text.length },
 };
 
-need(index.status === 200 && R.index.sub24 && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.plaque && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
+need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaque && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
 need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
-need(css.status === 200 && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaque && R.css.btn && R.css.palette && R.css.reveal, 'ui.css 标记不完整', R.css);
+need(css.status === 200 && R.css.topbar && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaque && R.css.btn && R.css.palette && R.css.reveal, 'ui.css 标记不完整', R.css);
 need(stage.status === 200 && R.stage.spinAtlas && R.stage.frames24 && R.stage.canvas2d && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 不符', R.stage);
 need(anim.status === 200 && R.anim.atlas && R.anim.card && R.anim.six && R.anim.pop && R.anim.rarity && R.anim.net && R.anim.debug && R.anim.ambient && R.anim.noIframe, 'packanim.js 不符', R.anim);
 need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 图集不可取', R.spin);

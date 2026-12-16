@@ -33,7 +33,7 @@ function stopShines() {
 
 /* ═══════════ 存档 ═══════════ */
 const SAVE_KEY = 'aquarium-blind-box:v1';
-const QUOTA_MAX = 5;                 // 每轮可领取的卡包额度：5 个
+const QUOTA_MAX = 5;                 // 每轮可领取的卡包补给：5 个
 const QUOTA_MS = 2 * 60 * 1000;      // 额度刷新周期：每 2 分钟可领取一次
 function load() {
   try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (o && o.v === 1) return o; } catch (e) {}
@@ -45,7 +45,7 @@ if (typeof S.qLeft !== 'number' || S.qLeft < 0 || S.qLeft > QUOTA_MAX) S.qLeft =
 if (typeof S.qAt !== 'number' || S.qAt < 0) S.qAt = 0;
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 
-/* ═══════════ 卡包额度：每 2 分钟可领取 5 个 · 领取后刷新，2 分钟后可再次领取 ═══════════ */
+/* ═══════════ 卡包补给：每 2 分钟可领取 5 个 · 领取后刷新，2 分钟后可再次领取 ═══════════ */
 function fmtWait(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -62,7 +62,7 @@ function pulseClass(el, cls) { if (!el) return; el.classList.remove(cls); void e
 /** 领取当前额度（一次领完剩余额度），随后进入 2:00 刷新冷却 */
 function claimQuota() {
   const q = quotaState();
-  if (!q.ready) { toast('卡包额度冷却中 · ' + fmtWait(q.waitMs) + ' 后可再次领取'); return; }
+  if (!q.ready) { toast('卡包补给冷却中 · ' + fmtWait(q.waitMs) + ' 后可再次领取'); return; }
   const n = q.left;
   S.packs += n; S.qLeft = 0; S.qAt = Date.now() + QUOTA_MS;
   save();
@@ -74,7 +74,7 @@ function claimQuota() {
 function renderQuota(announce) {
   const q = quotaState();
   if (announce && shownQuotaLeft === 0 && q.left > 0) {
-    toast('卡包额度已刷新 · 可领取 ' + q.left + ' 个');
+    toast('卡包补给已刷新 · 可领取 ' + q.left + ' 个');
     pulseClass($('qBtn'), 'pop');
   }
   shownQuotaLeft = q.left;
@@ -193,9 +193,15 @@ async function openPack() {
   }
   opening = true;
   const token = ++openToken;
-  S.packs--; save(); refreshHud();
-  $('packBtn').classList.add('busy');
+  // 开包即结算：消耗卡包的同时立刻写入图鉴/等级/入缸与新鱼返包（中途离开揭示页也不会丢结算）
   const f = roll();
+  const isNew = !S.owned[f.id];
+  S.packs--;
+  S.owned[f.id] = (S.owned[f.id] || 0) + 1; S.opened++;
+  if (S.tank[f.id] === undefined) S.tank[f.id] = 1;      // 抽到即入缸
+  if (isNew) S.packs += 1;                               // 抽到新鱼种返还 1 个卡包
+  save(); refreshHud();
+  $('packBtn').classList.add('busy');
   queue = [f]; qi = 0;
   // 捞网 → 搅动 → 出卡：像素开包动画（按抽中鱼的稀有度决定动效强度），落定后切到卡面揭示
   const seq = await playGachaAnim(f);
@@ -452,10 +458,25 @@ function showView(v) {
 
 function refreshHud() {
   $('packN').textContent = S.packs;
-  $('lvN').textContent = 1 + Math.floor(S.opened / 3);
-  $('dexN').textContent = Object.keys(S.owned).length + '/' + FISH.length;
+  // 等级：1 + 每开 3 包升 1 级；右侧 3 颗菱形点 = opened % 3（距下一级进度）
+  const lv = 1 + Math.floor(S.opened / 3);
+  $('lvN').textContent = lv;
+  const pips = $('lvPips');
+  if (pips) {
+    const on = S.opened % 3;
+    Array.prototype.forEach.call(pips.children, (el, i) => el.classList.toggle('on', i < on));
+  }
+  // 图鉴：已获得唯一鱼种数 / 总数（动态取 FISH.length），底部 2px 进度条
+  const owned = Object.keys(S.owned).length;
+  $('dexN').textContent = owned;
+  const dexTot = $('dexTot'); if (dexTot) dexTot.textContent = '/' + FISH.length;
+  const dexFill = $('dexFill');
+  if (dexFill) dexFill.style.width = (FISH.length ? Math.min(100, (owned / FISH.length) * 100) : 0).toFixed(1) + '%';
+  const sp = $('sPack');
+  if (sp) sp.classList.toggle('alert', S.packs <= 0);
   const sub = $('packBtnSub');
-  if (sub) sub.textContent = S.packs > 0 ? ('消耗 1 个 · 剩余 ' + S.packs + ' 个') : '卡包已用完 · 先领取额度';
+  // 持有卡包数只在顶栏「卡包」信息盒展示；按钮副文案不再重复「剩余 N 个」
+  if (sub) sub.textContent = S.packs > 0 ? '消耗 1 个' : '卡包已用完 · 先领取额度';
   const btn = $('packBtn');
   if (btn) btn.classList.toggle('disabled', S.packs <= 0);
   renderQuota(true);
@@ -478,13 +499,8 @@ export async function initUI(hooks = {}) {
   quotaTimer = setInterval(() => { if (!document.hidden) renderQuota(true); }, 250);
 
   $('btnNext').onclick = () => {
-    const f = queue[qi];
-    const isNew = !S.owned[f.id];
-    S.owned[f.id] = (S.owned[f.id] || 0) + 1; S.opened++;
-    if (S.tank[f.id] === undefined) S.tank[f.id] = 1;      // 抽到即入缸
-    // 卡包补给：抽到新鱼种返还 1 个卡包；卡包不足由「卡包额度」每 2 分钟领取 5 个（不再无限兜底）
-    if (isNew) S.packs += 1;
-    save(); refreshHud(); showView('pack');
+    // 开包即结算：鱼已于 openPack 时写入图鉴/等级/入缸并返包，这里只收起揭示页（同时停止背景动效）
+    showView('pack');
   };
   document.querySelectorAll('#nav button').forEach((b) => (b.onclick = () => showView(b.dataset.v)));
   $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') $('sheet').classList.remove('on'); });

@@ -76,7 +76,7 @@ const boot = await page.evaluate(() => ({
   header: (() => {
     const g = (id) => document.getElementById(id);
     const q = (sel) => document.querySelector(sel);
-    const sc = document.getElementById('scaler').getBoundingClientRect().width / 720;
+    const sc = document.getElementById('scaler').getBoundingClientRect().width / 360;
     const tb = g('topbar') ? g('topbar').getBoundingClientRect() : null;
     const title = q('#topbar .tp-txt'); const tcs = title ? getComputedStyle(title) : null;
     const tr = title ? title.getBoundingClientRect() : null;
@@ -96,6 +96,7 @@ const boot = await page.evaluate(() => ({
       packN: g('packN')?.textContent || '', dexN: g('dexN')?.textContent || '', lv: g('lvN')?.textContent || '',
       packSub: g('packBtnSub')?.textContent || '', qLabel: q('#quota .q-label')?.textContent || '',
       oldGone: !q('#top') && !q('.brand') && !q('.stat') && !q('.ico-pack') && !q('.mark') && !q('.sub'),
+      k: getComputedStyle(g('scaler')).getPropertyValue('--k').trim(),
     };
   })(),
   dexN: document.getElementById('dexN')?.textContent || '',
@@ -115,7 +116,7 @@ const boot = await page.evaluate(() => ({
   btn: (() => {
     const g = (id) => document.getElementById(id);
     const b = g('packBtn'); const r = b.getBoundingClientRect();
-    const sc = document.getElementById('scaler').getBoundingClientRect().width / 720;
+    const sc = document.getElementById('scaler').getBoundingClientRect().width / 360;
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     const F = (e) => e.getBoundingClientRect();
     const txt = F(document.querySelector('#packBtn .pb-txt')); const ico = F(document.querySelector('#packBtn .pb-ico')); const field = F(document.querySelector('#packBtn .pb-field')); const br = F(b);
@@ -135,8 +136,9 @@ const boot = await page.evaluate(() => ({
 out.boot = boot;
 check(boot.ready, '主站未就绪 window.__ready', boot);
 const H = boot.header;
-check(H.tb && H.tb[0] === 0 && H.tb[1] === 0 && H.tb[2] === 720 && H.tb[3] === 122, '顶部信息栏应为 720×122 的卡框铭牌（总高不变）', H.tb);
-check(H.title === '水族箱盲盒' && H.titleFs >= 32, '标题「水族箱盲盒」应放大突出（36px）', { title: H.title, fs: H.titleFs });
+check(H.tb && H.tb[0] === 0 && H.tb[1] === 0 && H.tb[2] === 360 && H.tb[3] === 70, '顶部信息栏应为 360×70 的卡框铭牌（360×640 逻辑像素网格）', H.tb);
+check(H.k === '2', '360×640 逻辑画布应按设备像素整数倍缩放（360×640@2 时 --k 应为 2）', H.k);
+check(H.title === '水族箱盲盒' && H.titleFs === 24, '标题「水族箱盲盒」应为 24px（Zpix 12px 字模 2×，放大突出且对齐颗粒网格）', { title: H.title, fs: H.titleFs });
 check(H.titleRect && H.plateRect && H.titleRect[0] > H.plateRect[0] && H.titleRect[0] + H.titleRect[2] <= H.plateRect[0] + H.plateRect[2] && H.titleRect[1] >= H.plateRect[1] && H.titleRect[1] + H.titleRect[3] <= H.plateRect[1] + H.plateRect[3], '放大标题应完整落在标题名牌内（不裁切/不溢出）', { title: H.titleRect, plate: H.plateRect });
 check(H.crest && H.studs === 4 && H.sboxCount === 3, '品牌宝石徽章/四角菱钉/三信息盒结构不完整', { crest: H.crest, studs: H.studs, sbox: H.sboxCount });
 check(H.tabs.join('/') === '抽卡/图鉴/水族箱' && H.activeTabs.join(',') === 'pack', '导航页签应为 抽卡/图鉴/水族箱 且默认激活抽卡', { tabs: H.tabs, active: H.activeTabs });
@@ -154,9 +156,9 @@ check(boot.cvPaint && boot.cvPaint.w === 240 && boot.cvPaint.h === 240 && boot.c
 check(boot.quota.exists && boot.quota.pipsTotal === 5 && boot.quota.pipsOn === 5 && !boot.quota.disabled && /^领取 ×5$/.test(boot.quota.btn) && boot.quota.claimBg === 'rgb(252, 127, 96)', '卡包额度条初始状态异常（领取按钮应为珊瑚橙）', boot.quota);
 // 开启卡包按钮：枕形软包同款结构（上下奶白锯齿封口 + 3 层青绿框 + 奶白面板 + 软包徽 + 深青标签 + 副文案），整按钮命中可点
 check(boot.btn.txt === '开启卡包' && boot.btn.sub === '消耗 1 个', '开启卡包按钮文案不符（副文案应为「消耗 1 个」）', boot.btn);
-check(boot.btn.zigs === 2 && boot.btn.zigTopH === 24 && boot.btn.layers === 3 && boot.btn.icoSize[0] >= 24, '开启卡包按钮结构（上下锯齿封口/海蓝框层/软包徽）不完整', boot.btn);
+check(boot.btn.zigs === 2 && boot.btn.zigTopH === 12 && boot.btn.layers === 3 && boot.btn.icoSize[0] >= 12 && boot.btn.icoSize[1] === 23, '开启卡包按钮结构（上下锯齿封口/海蓝框层/软包徽 17×23）不完整', boot.btn);
 check(boot.btn.txtColor === 'rgb(10, 49, 86)' && boot.btn.fieldBg === 'rgb(255, 249, 232)', '开启卡包按钮应为深海蓝字 + 奶白面板（新配色）', boot.btn);
-check(boot.btn.rect[2] === 480 && boot.btn.rect[3] === 138 && boot.btn.txtInBtn && boot.btn.icoInField && boot.btn.hit === 'packBtn', '开启卡包按钮尺寸/内部布局/命中异常', boot.btn);
+check(boot.btn.rect[2] === 240 && boot.btn.rect[3] === 69 && boot.btn.txtInBtn && boot.btn.icoInField && boot.btn.hit === 'packBtn', '开启卡包按钮尺寸 240×69/内部布局/命中异常', boot.btn);
 const bootOwned = parseInt(boot.dexN, 10) || 0;
 // 旋转动画推进：约 0.75s 后帧号应变化、clock 递增
 const s1 = boot.stage;
@@ -184,7 +186,7 @@ out.quotaClaim = qc;
 check(qc.packN === '8', '领取额度后卡包应 3 → 8', qc.packN);
 check(qc.pipsOn === 0 && qc.qLeft === 0, '领取后 5 格额度应清空', qc);
 check(qc.btnDisabled && /cooling/.test(qc.btnCls), '领取后按钮应禁用并进入冷却样式', qc);
-check(/^冷却中 · \d\d:\d\d 后可再次领取$/.test(qc.sub), '冷却文案应显示 mm:ss 倒计时', qc.sub);
+check(/^冷却中 · \d\d:\d\d 后可领$/.test(qc.sub), '冷却文案应显示 mm:ss 倒计时', qc.sub);
 check(qc.progOn, '冷却中应显示进度条', qc);
 check(qc.waitMs > 110000 && qc.waitMs <= 120000, '冷却应为 2 分钟（约 120s）', qc.waitMs);
 check(qc.packSub === '消耗 1 个', '开启按钮副文案应保持「消耗 1 个」（持有数只在顶栏展示）', qc.packSub);
@@ -207,7 +209,7 @@ const qr = await page.evaluate(() => {
 out.quotaRefresh = qr;
 check(qr.pipsOn === 5 && qr.qLeft === 5, '到期后额度应自动回满 5 格', qr);
 check(!qr.btnDisabled && /^领取 ×5$/.test(qr.btnTxt), '到期后领取按钮应恢复可用', qr);
-check(/每 2 分钟可领取 5 个/.test(qr.sub), '回满后文案应恢复说明', qr.sub);
+check(/每 2 分钟可领 5 个/.test(qr.sub), '回满后文案应恢复说明', qr.sub);
 check(/已刷新/.test(qr.toast), '到期刷新应提示额度已刷新', qr.toast);
 check(qr.packN === '8', '刷新额度不应改变已持有卡包数', qr.packN);
 check(qr.qAt === 0 && !qr.progOn, '刷新后冷却字段与进度条应清空', qr);
@@ -217,7 +219,7 @@ await page.click('#packBtn');
 await page.waitForSelector('#gachaFx.on canvas.gacha-canvas', { timeout: 8000 });
 // 动画播放时：游戏 UI（顶栏 + 导航）必须可见可点，动画层只覆盖 y=122 以下的主内容区
 const duringAnim = await page.evaluate(() => {
-  const sc = document.getElementById('scaler').getBoundingClientRect().width / 720;
+  const sc = document.getElementById('scaler').getBoundingClientRect().width / 360;
   const fx = document.getElementById('gachaFx').getBoundingClientRect();
   const tb = document.getElementById('topbar').getBoundingClientRect();
   const nav = document.getElementById('nav').getBoundingClientRect();
@@ -227,15 +229,15 @@ const duringAnim = await page.evaluate(() => {
   return {
     fxTop: Math.round(fx.top / sc), fxLeft: Math.round(fx.left / sc), fxW: Math.round(fx.width / sc),
     topbarTop: Math.round(tb.top / sc), topbarH: Math.round(tb.height / sc), navTop: Math.round(nav.top / sc), navBottom: Math.round(nav.bottom / sc),
-    topVisible: getComputedStyle(document.getElementById('topbar')).display !== 'none' && Math.round(tb.height / sc) > 100,
-    navVisible: getComputedStyle(document.getElementById('nav')).display !== 'none' && nav.height > 20,
+    topVisible: getComputedStyle(document.getElementById('topbar')).display !== 'none' && Math.round(tb.height / sc) >= 60,
+    navVisible: getComputedStyle(document.getElementById('nav')).display !== 'none' && nav.height >= 18,
     navHit: hit ? (hit.closest('button') ? hit.closest('button').dataset.v : (hit.id || hit.tagName)) : null,
     cv: cvs ? [cvs.width, cvs.height] : null,
   };
 });
 out.uiDuringAnim = duringAnim;
-check(duringAnim.fxTop === 122 && duringAnim.fxLeft === 0 && duringAnim.fxW === 720 && duringAnim.cv && duringAnim.cv[0] === 720 && duringAnim.cv[1] === 1280, '动画层应只覆盖主内容区（y=122 以下）且画布仍为 720×1280', duringAnim);
-check(duringAnim.topVisible && duringAnim.navVisible && duringAnim.topbarTop === 0 && duringAnim.topbarH === 122 && duringAnim.navBottom <= 122 && duringAnim.navHit === 'tank', '抽卡动画播放时顶栏/导航应可见且可点（不被动画遮挡）', duringAnim);
+check(duringAnim.fxTop === 70 && duringAnim.fxLeft === 0 && duringAnim.fxW === 360 && duringAnim.cv && duringAnim.cv[0] === 360 && duringAnim.cv[1] === 640, '动画层应只覆盖主内容区（y=70 以下）且画布为 360×640（1 美术像素 = 1 逻辑像素）', duringAnim);
+check(duringAnim.topVisible && duringAnim.navVisible && duringAnim.topbarTop === 0 && duringAnim.topbarH === 70 && duringAnim.navBottom <= 70 && duringAnim.navHit === 'tank', '抽卡动画播放时顶栏/导航应可见且可点（不被动画遮挡）', duringAnim);
 let animState = null;
 for (let i = 0; i < 90; i++) {
   animState = await page.evaluate(() => (window.__packAnim ? { ...window.__packAnim.state(), meta: window.__packAnim.meta } : null));
@@ -265,7 +267,7 @@ const cvs = await page.evaluate(() => {
   return { w: cv.width, h: cv.height, painted: n };
 });
 out.animCanvas = cvs;
-check(cvs.w === 720 && cvs.h === 1280 && cvs.painted > 100000, '动画画布尺寸/绘制异常', cvs);
+check(cvs.w === 360 && cvs.h === 640 && cvs.painted > 50000, '动画画布尺寸应为 360×640 且已绘制', cvs);
 // 弹出瞬间（seek 2.92）：卡面 + 「获得新鱼」标签
 await page.evaluate(() => window.__packAnim.seek(2.92));
 await sleep(260);
@@ -295,7 +297,7 @@ const rev = await page.evaluate(() => {
   const img = v.querySelector('.card.card-v15 img.face');
   const card = v.querySelector('.card');
   const r = img ? img.getBoundingClientRect() : null;
-  const sc = document.getElementById('scaler').getBoundingClientRect().width / 720;
+  const sc = document.getElementById('scaler').getBoundingClientRect().width / 360;
   const cardCs = card ? getComputedStyle(card) : null;
   const btn = document.getElementById('btnNext');
   const br = btn ? btn.getBoundingClientRect() : null;
@@ -327,11 +329,11 @@ out.reveal = rev;
 check(rev.view, '未切到 v-reveal', rev);
 check(/card-v15/.test(rev.cardCls) && /^assets\/cards\/[a-z-]+\.png$/.test(rev.src), '揭示卡面应为 v15 卡 PNG', rev);
 check(rev.nat && rev.nat[0] === 300 && rev.nat[1] === 412, '卡面图原始尺寸应为 300×412', rev.nat);
-check(rev.rect && rev.rect[0] === 60 && rev.rect[1] === 156 && rev.rect[2] === 600 && rev.rect[3] === 824, '揭示卡面应落在六镜动画落定位置 (60,156,600,824)', rev.rect);
+check(rev.rect && rev.rect[0] === 30 && rev.rect[1] === 96 && rev.rect[2] === 300 && rev.rect[3] === 412, '揭示卡面应落在六镜动画落定位置 (30,96,300,412)（360×640 网格）', rev.rect);
 check(rev.animName === 'none' && rev.cardTransform === 'none', '揭示卡面不应再次播放入场浮出动画（cardIn）', { animName: rev.animName, transform: rev.cardTransform });
 check(!rev.peek && rev.btnCount === 1, '揭示页应仅保留「收好卡片」按钮（查看卡片已删除）', { peek: rev.peek, btnCount: rev.btnCount });
-check(rev.btnRect && rev.btnRect[2] === 420 && rev.btnRect[3] === 90 && Math.abs(rev.btnRect[0] + rev.btnRect[2] / 2 - 360) <= 1 && rev.btnIn, '「收好卡片」按钮应放大并居中在屏内', { rect: rev.btnRect, in: rev.btnIn });
-check(rev.btnFs >= 22 && rev.btnColor === 'rgb(255, 249, 232)' && rev.btnBg === 'rgb(30, 95, 148)', '「收好卡片」按钮应为海蓝底奶白大字', { fs: rev.btnFs, color: rev.btnColor, bg: rev.btnBg });
+check(rev.btnRect && rev.btnRect[2] === 210 && rev.btnRect[3] === 46 && Math.abs(rev.btnRect[0] + rev.btnRect[2] / 2 - 180) <= 1 && rev.btnIn, '「收好卡片」按钮应为 210×46 并居中在屏内', { rect: rev.btnRect, in: rev.btnIn });
+check(rev.btnFs === 24 && rev.btnColor === 'rgb(255, 249, 232)' && rev.btnBg === 'rgb(30, 95, 148)', '「收好卡片」按钮应为海蓝底奶白 24px 字', { fs: rev.btnFs, color: rev.btnColor, bg: rev.btnBg });
 check(rev.fxOn && rev.fxAmbient && rev.fxBg && rev.fxPointer === 'none' && !rev.badgeOn, '揭示页背后应继续播放背景动效：画布保留待机、透明底、不拦点击、标签已隐藏', { fxOn: rev.fxOn, fxAmbient: rev.fxAmbient, fxBg: rev.fxBg, fxPointer: rev.fxPointer, badgeOn: rev.badgeOn });
 const isNewRev = rev.ownedCount > bootOwned;
 check(rev.packN === (isNewRev ? '8' : '7'), '开包即结算：揭示页卡包数应立即为 8（新鱼返 1）或 7（重复）', { packN: rev.packN, isNewRev, ownedCount: rev.ownedCount });
@@ -377,7 +379,7 @@ const dex = await page.evaluate(() => {
   const first = cells[0];
   const th = first?.querySelector('.th15 img');
   const r = th ? th.getBoundingClientRect() : null;
-  const sc = document.getElementById('scaler').getBoundingClientRect().width / 720;
+  const sc = document.getElementById('scaler').getBoundingClientRect().width / 360;
   return {
     view: document.getElementById('v-dex').classList.contains('on'),
     total: cells.length, owned: cells.filter((c) => !c.classList.contains('lock')).length,
@@ -403,20 +405,32 @@ check(dex.hudPack === (dex.owned > bootOwned ? '8' : '7'), '卡包数应随「�
 check(/^assets\/thumbs\/[a-z-]+\.png$/.test(dex.firstSrc) && dex.firstNat[0] === 68 && dex.firstNat[1] === 92, '图鉴缩略应为 v15 68×92 PNG', dex);
 check(dex.cols === 4, '图鉴应为 4 列', dex.cols);
 check(dex.firstBg === 'rgba(0, 0, 0, 0)' && dex.firstBorder === 0 && dex.firstPadL === 0, '图鉴卡片不应再垫底色块/边框/内边距（裸卡相邻排列）', { bg: dex.firstBg, border: dex.firstBorder, pad: dex.firstPadL });
-check(dex.dxTop >= 118, '图鉴首排不应被顶栏遮挡（顶部应 ≥ 122 设计像素）', dex.dxTop);
-check(dex.firstRect && dex.firstRect[2] === 136 && dex.firstRect[3] === 184, '图鉴缩略显示尺寸应为 136×184（2× 68×92）', dex.firstRect);
+check(dex.dxTop >= 70, '图鉴首排不应被顶栏遮挡（顶部应 ≥ 70 逻辑像素）', dex.dxTop);
+check(dex.firstRect && dex.firstRect[0] === 26 && dex.firstRect[1] === 78 && dex.firstRect[2] === 68 && dex.firstRect[3] === 92, '图鉴缩略显示尺寸应为 68×92（1:1 颗粒，首卡 26,78）', dex.firstRect);
 await page.screenshot({ path: 'shots/online-dex.png' });
 
 // ── 5) 水族箱视图 ──
 await page.click('#nav button[data-v="tank"]');
 await sleep(1800);
-const tank = await page.evaluate(() => ({
-  view: document.getElementById('v-tank').classList.contains('on'),
-  bar: document.querySelectorAll('#tankBar > *').length,
-  err: (document.getElementById('err')?.textContent || '').slice(0, 160),
-}));
+const tank = await page.evaluate(() => {
+  const cv = document.getElementById('view');
+  const r = cv ? cv.getBoundingClientRect() : null;
+  const sc = document.getElementById('scaler').getBoundingClientRect().width / 360;
+  const chip = document.querySelector('.fishchip .thumb canvas');
+  const cr = chip ? chip.getBoundingClientRect() : null;
+  return {
+    view: document.getElementById('v-tank').classList.contains('on'),
+    bar: document.querySelectorAll('#tankBar > *').length,
+    cvBuf: cv ? [cv.width, cv.height] : null,
+    cvRect: r ? [r.left, r.top, r.width, r.height].map((v) => Math.round(v / sc)) : null,
+    chipRect: cr ? [cr.width / sc, cr.height / sc].map((v) => Math.round(v)) : null,
+    err: (document.getElementById('err')?.textContent || '').slice(0, 160),
+  };
+});
 out.tank = tank;
 check(tank.view && tank.bar >= 1, '水族箱视图异常', tank);
+check(tank.cvBuf && tank.cvBuf[0] === 360 && tank.cvBuf[1] === 640 && tank.cvRect && tank.cvRect[0] === 0 && tank.cvRect[1] === 0 && tank.cvRect[2] === 360 && tank.cvRect[3] === 640, '水族箱画布应为 360×640 并 1:1 铺满逻辑画布（不再出现缩小/压扁）', tank);
+check(tank.chipRect && tank.chipRect[0] === 84 && tank.chipRect[1] === 52, '底栏鱼缩略应为 84×52（与缸内鱼 1:1 同颗粒）', tank.chipRect);
 check(tank.err === '', '水族箱 err 非空', tank.err);
 await page.screenshot({ path: 'shots/online-tank.png' });
 
@@ -446,10 +460,11 @@ const desk = await dpage.evaluate(() => {
     fitIn: sc.top >= -1 && sc.bottom <= innerHeight + 1 && sc.left >= -1 && sc.right <= innerWidth + 1,
     btnIn: b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth,
     hit: hit ? (hit.id || hit.className || hit.tagName) : null,
-    scale: +(sc.width / 720).toFixed(3), err: (document.getElementById('err')?.textContent || '').slice(0, 120),
+    scale: +(sc.width / 360).toFixed(3), k: getComputedStyle(document.getElementById('scaler')).getPropertyValue('--k').trim(), err: (document.getElementById('err')?.textContent || '').slice(0, 120),
   };
 });
 check(desk.ready && desk.fitIn, '桌面 1366×768 整页未完整显示（缩放溢出裁切）', desk);
+check(desk.scaler[2] === 360 && desk.scaler[3] === 640 && desk.k === '1', '桌面 1366×768 应整数 1× 居中显示 360×640 像素画布（不得小数缩放糊化）', desk);
 check(desk.btnIn && desk.hit === 'packBtn', '桌面 1366×768「开启卡包」不在视口内或不可点', desk);
 check(desk.quotaIn && desk.qHit === 'qBtn', '桌面 1366×768 卡包额度条/领取按钮不可见或不可点', desk);
 check(desk.plaqueIn, '桌面 1366×768 卡池牌匾不在视口内', desk);
@@ -466,7 +481,7 @@ const deskReveal = await dpage.waitForSelector('#v-reveal.on', { timeout: 15000 
     const i = document.querySelector('#v-reveal .card.card-v15 img.face');
     if (!i) return false;
     const r = i.getBoundingClientRect();
-    return i.complete && i.naturalWidth === 300 && Math.abs(r.width - 360) < 2;
+    return i.complete && i.naturalWidth === 300 && Math.abs(r.width - 300) < 2;
   }, null, { timeout: 8000 }).catch(() => {});
   await dpage.waitForTimeout(300);
   return await dpage.evaluate(() => {
@@ -502,7 +517,7 @@ await sleep(800);
 const z0 = await zpage.evaluate(() => {
   const g = (id) => document.getElementById(id);
   const b = g('packBtn'); const r = b.getBoundingClientRect();
-  const sc = document.getElementById('scaler').getBoundingClientRect().width / 720;
+  const sc = document.getElementById('scaler').getBoundingClientRect().width / 360;
   const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   return {
     packN: g('packN').textContent, packSub: g('packBtnSub').textContent, packCls: b.className,
@@ -519,7 +534,7 @@ out.zeroPack = { boot: z0 };
 check(z0.packN === '0', '零卡包存档应显示 0 包', z0);
 check(z0.qLeft === 5 && z0.pipsOn === 5 && !z0.qDisabled, '旧存档迁移后应直接获得满额 5 格可领取额度', z0);
 check(/disabled/.test(z0.packCls) && z0.packSub.includes('先领取额度'), '零卡包时开包按钮应置灰并提示先领取额度', z0);
-check(z0.packRect[2] === 480 && z0.packRect[3] === 138 && z0.packHit === 'packBtn', '零卡包置灰按钮仍应保持结构尺寸并可点击提示', z0);
+check(z0.packRect[2] === 240 && z0.packRect[3] === 69 && z0.packHit === 'packBtn', '零卡包置灰按钮仍应保持结构尺寸 240×69 并可点击提示', z0);
 check(z0.sPackAlert === true && z0.packSub === '卡包已用完 · 先领取额度', '零卡包时顶栏「卡包」信息盒应转珊瑚告警（.alert）', { alert: z0.sPackAlert, sub: z0.packSub });
 check(z0.lv === '2' && z0.lvPipsOn === 2 && z0.dex === '4' && z0.dexTot === '/24' && z0.dexFill === '16.7%', '老存档 opened=5 时：等级应为 2、菱点 2 颗亮、图鉴 4/24', { lv: z0.lv, pips: z0.lvPipsOn, dex: z0.dex, tot: z0.dexTot, fill: z0.dexFill });
 check(/need/.test(z0.quotaCls), '零卡包时额度条应高亮引导（need）', z0.quotaCls);

@@ -84,11 +84,11 @@ function renderQuota(announce) {
   if (btn) { btn.disabled = !q.ready; btn.classList.toggle('ready', q.ready); btn.classList.toggle('cooling', !q.ready); }
   if (txt) txt.textContent = '领取 ×' + (q.ready ? q.left : QUOTA_MAX);
   if (q.ready) {
-    if (sub) sub.textContent = '每 2 分钟可领取 ' + QUOTA_MAX + ' 个 · 领取后重新计时';
+    if (sub) sub.textContent = '每 2 分钟可领 ' + QUOTA_MAX + ' 个';
     if (prog) prog.classList.remove('on');
     if (fill) fill.style.width = '0%';
   } else {
-    if (sub) sub.textContent = '冷却中 · ' + fmtWait(q.waitMs) + ' 后可再次领取';
+    if (sub) sub.textContent = '冷却中 · ' + fmtWait(q.waitMs) + ' 后可领';
     if (prog) prog.classList.add('on');
     if (fill) fill.style.width = Math.max(0, Math.min(100, (1 - q.waitMs / QUOTA_MS) * 100)).toFixed(1) + '%';
   }
@@ -229,22 +229,16 @@ async function initStage() {
   }
 }
 function fitPackCanvas(cv, W, H) {
-  const box = cv.parentElement;
-  if (!box) return;
-  const r = box.getBoundingClientRect();
-  if (r.width < 2) return;
-  // 整数倍缩放：像素精灵在非整数倍下会出现棋盘状撕裂，必须取整。
-  // 允许 2% 溢出（由容器 overflow:hidden 吸收），避免 floor 后尺寸骤降一档。
-  const raw = Math.min(r.width / W, (r.height || 360) / H);
-  const k = Math.max(1, Math.round(raw > 1.02 ? raw : raw));
-  cv.style.width = (W * k) + 'px';
-  cv.style.height = (H * k) + 'px';
+  // 360×640 逻辑像素画布上固定 1:1（240×240 源像素 = 240 逻辑像素）：
+  // 卡包精灵的每颗像素 = 1 逻辑像素 = 1080P 屏上的 3×3 设备像素方格，与 UI/卡面同颗粒。
+  cv.style.width = W + 'px';
+  cv.style.height = H + 'px';
 }
 
 /* ═══════════ 卡片：亚克力观鱼盒 ═══════════ */
 /* 构建一张卡（可复用于抽卡结果与图鉴浮卡） */
 function buildCard(f) {
-  // v15 卡面：docs/card-faces 导出的像素卡 PNG（300×412，按 2× 600×824 显示，像素块 2×2）
+  // v15 卡面：docs/card-faces 导出的像素卡 PNG（300×412，按 1:1 显示：1 texel = 1 逻辑像素 = 1080P 屏 3×3 方格）
   const el = document.createElement('div');
   el.className = 'card card-v15'; el.dataset.r = f.rarity;
   const img = document.createElement('img');
@@ -357,8 +351,7 @@ function renderDex() {
     const own = S.owned[f.id] || 0, R = RARITY[f.rarity];
     const el = document.createElement('div');
     el.className = 'dx' + (own ? '' : ' lock'); el.dataset.r = f.rarity;
-    // 每格 = 淡水鱼观察盒：水色分层 + 玻璃反光 + 底部刻度 + 稀有度标签
-    // v15 缩略卡（docs/card-faces 导出的 68×92 像素卡，按 2× 136×184 显示；未获得时压成暗剪影）
+    // v15 缩略卡（docs/card-faces 导出的 68×92 像素卡，按 1:1 显示：1 texel = 1 逻辑像素；未获得时压成暗剪影）
     el.innerHTML = `
       <div class="th15"><img src="assets/thumbs/${f.id}.png" alt="${f.zh}" width="68" height="92" draggable="false"></div>
       <div class="nm">${own ? f.zh : '未获得'}</div>
@@ -412,21 +405,15 @@ function renderTankBar() {
   c.textContent = n + ' 种在缸';
 }
 
-/* ═══════════ 水族箱画布：固定 320×480 像素画布（竖屏 3:2），贴合空间放大 ═══════════ */
-// 逻辑画布固定（场景按此烘焙）。显示时取能填满可用空间的最大倍数，
-// 用 image-rendering:pixelated 保证像素块锐利、无糊感；画面尽量饱满接近参考图。
-const TANK_W = 320, TANK_H = 480;
+/* ═══════════ 水族箱画布：固定 360×640 逻辑像素画布，与整站同颗粒 1:1 铺满 ═══════════ */
+// 画布 = 整块 360×640 逻辑画布（底图 360×640、鱼精灵 84×52 均按 1:1 绘制），
+// 由 #scaler 的整数倍最邻近放大输出为屏幕像素方格（1080P 屏 = 3×）。
+const TANK_W = 360, TANK_H = 640;
 function fitTankCanvas() {
-  const box = $('tankBox'), cv = $('view');
-  if (!box || !cv) return;
-  const r = box.getBoundingClientRect();
-  if (r.width < 2 || r.height < 2) return;
-  // 留极小内边距；贴合可用宽高的较大倍数（不再强制整数倍）
-  const pad = 8;
-  const k = Math.min((r.width - pad) / TANK_W, (r.height - pad) / TANK_H);
-  const kk = Math.max(0.5, k);
-  cv.style.width = Math.floor(TANK_W * kk) + 'px';
-  cv.style.height = Math.floor(TANK_H * kk) + 'px';
+  const cv = $('view');
+  if (!cv) return;
+  cv.style.width = TANK_W + 'px';
+  cv.style.height = TANK_H + 'px';
 }
 
 /* ═══════════ 视图切换 ═══════════ */

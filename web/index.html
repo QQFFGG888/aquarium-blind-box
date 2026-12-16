@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<!-- 固定像素画布：720×1280，整数倍放大铺屏，多出来的是黑边 -->
+<!-- 固定像素画布：360×640 逻辑像素（= 640×360 竖屏美术颗粒），按设备像素整数倍最邻近放大铺屏
+     （1080P 屏 = 3× → 每颗逻辑像素 = 3×3 设备像素方格），多出来的是黑边 -->
 <div id="screen"><div id="scaler">
 <!-- 加载界面：纯 HTML/CSS，先于脚本显示，boot 完成后淡出 -->
 <div id="loading" role="status" aria-live="polite">
@@ -93,7 +94,7 @@
             <span class="q-label">卡包补给</span>
             <span class="q-pips" id="qPips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           </div>
-          <div class="q-sub" id="qSub">每 2 分钟可领取 5 个 · 领取后重新计时</div>
+          <div class="q-sub" id="qSub">每 2 分钟可领 5 个</div>
           <div class="q-prog" id="qProg"><i id="qProgFill"></i></div>
         </div>
         <button id="qBtn" class="q-btn" type="button"><span id="qBtnTxt">领取 ×5</span></button>
@@ -148,14 +149,15 @@
 
 </div></div>
 <script>
-// 视口适配：以**设备像素**为基准。大屏（每画布像素 ≥2 设备像素）取整数倍，像素块大小一致；
-// 小屏 / 窄屏 / 桌面小窗口按实际比例等比缩放——绝不放大到溢出视口，否则底部的「开启卡包」会被裁到屏外。
+// 视口适配：逻辑画布固定 360×640 像素颗粒，以**设备像素**为基准取整数倍最邻近放大。
+// 1080×1920 屏 → k=3：每颗逻辑像素 = 3×3 设备像素方格（1080P 像素颗粒）；
+// 720×1280 → k=2；更高分辨率 → k=4…；桌面小窗口若不足 1 倍才退回等比缩小（避免裁到屏外）。
 (function () {
-  var W = 720, H = 1280, scaler = document.getElementById('scaler');
+  var W = 360, H = 640, scaler = document.getElementById('scaler');
   function fit() {
     var dpr = window.devicePixelRatio || 1;
-    var unit = Math.min(window.innerWidth * dpr / W, window.innerHeight * dpr / H); // 每画布像素可占的设备像素
-    var k = unit >= 2 ? Math.floor(unit) : unit;
+    var unit = Math.min(window.innerWidth * dpr / W, window.innerHeight * dpr / H); // 每逻辑像素可占的设备像素
+    var k = unit >= 1 ? Math.floor(unit) : unit;
     scaler.style.transform = 'scale(' + (k / dpr) + ')';
     scaler.style.setProperty('--k', k);
   }

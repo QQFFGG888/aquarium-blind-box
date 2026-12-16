@@ -3,13 +3,13 @@
 // ------------------------------------------------------------------
 // 镜 01 0.0s 起手待机 · 镜 02 0.4s 捞网出现 · 镜 03 1.0s 入水捞取
 // 镜 04 1.6s 搅动加快 · 镜 05 2.2s 搅动高潮 · 镜 06 2.56s 弹出卡片（2.8s 落定）
-// Canvas2D 绘制：画布 720×1280 = 360×640 美术像素 ×2（像素块 2×2，无 AA）
+// Canvas2D 绘制：画布 360×640 = 美术像素 1:1（与整站同颗粒，1080P 屏上每颗 = 3×3 设备像素方格，无 AA）
 // 素材复用：assets/pack/pack_spin.png（精灵堆叠旋转卡包，待机/搅动旋转帧）
 //           assets/cards/<id>.png（v15 像素卡面，弹出放大）
 // 稀有度强度（R/SR/SSR/UR）驱动：残像 / 涟漪 / 气泡 / 星芒 / 放射光 / 闪白 / 震屏
 
 const ATLAS_URL = 'assets/pack/pack_spin.png';
-const AW = 360, AH = 640, S = 2, CW = AW * S, CH = AH * S;
+const AW = 360, AH = 640, S = 1, CW = AW * S, CH = AH * S;
 
 // 新配色：深海蓝（海蓝）/ 奶白（封口与网圈）/ 珊瑚橙（点缀、光核、星芒）；深蓝描边（去绿）
 const C = {
@@ -36,7 +36,7 @@ const META = {
 const PACK_BOX = { x: 60, y: 150 };      // 240×240 卡包帧盒（中心 180,270；卡包正面中心 ≈ 180,268）
 const PACK_CX = 180, PACK_CY = 268;
 const STAGE = { x: 180, y: 286 };        // 搅动轨道/光核中心
-const CARD_CX = 180, CARD_CY = 284;      // 弹出卡面中心（300×412 @ scale 1）
+const CARD_CX = 180, CARD_CY = 302;      // 弹出卡面中心（300×412 @ scale 1 → 顶边 y=96，上方留给「获得新鱼」标签）
 const RIPPLE_C = { x: 180, y: 318 };     // 水面涟漪中心
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -82,7 +82,7 @@ export async function playPackSequence(wrap, fish) {
   let t = 0, frozen = false, raf = 0, start = performance.now(), resolveP = () => {};
   const promise = new Promise((r) => { resolveP = r; });
 
-  // ── 像素图元（坐标均为美术像素，内部 ×2 落盘） ──
+  // ── 像素图元（坐标均为美术像素，内部 ×S 落盘；S=1 → 1 美术像素 = 1 逻辑像素） ──
   function R(x, y, w, h, c, a = 1) {
     if (w <= 0 || h <= 0 || a <= 0) return;
     ctx.globalAlpha = a; ctx.fillStyle = c;

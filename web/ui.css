@@ -72,16 +72,23 @@ img, canvas { image-rendering: pixelated; }
   background: #04101f;
   overflow: hidden;
 }
-/* 四周叠底：暗色水族箱背景图铺满整个屏幕（画布 9:16 比例不变，屏幕多出的区域露出这层暗色背景） */
+/* 四周叠底：自绘低明度蓝色背景（深海蓝渐变 + 中心冷光 + 像素点阵 + 暗角），铺满整个屏幕；
+   画布固定 360×640（9:16 比例不变），屏幕多出的区域露出这层暗蓝背景，不放图片素材 */
 #backdrop {
   position: absolute; inset: 0;
-  background: #04162a url('assets/tank_bg.png') center center / cover no-repeat;
-  image-rendering: pixelated;
-  filter: brightness(.5) saturate(.5);
+  background-color: #04121f;
+  background-image:
+    radial-gradient(96% 62% at 50% 42%, rgba(30, 95, 148, .20) 0%, rgba(13, 44, 77, .10) 48%, transparent 78%),
+    radial-gradient(circle, rgba(168, 220, 245, .055) 1px, transparent 1px),
+    radial-gradient(circle, rgba(74, 160, 210, .05) 1px, transparent 1px),
+    repeating-linear-gradient(180deg, rgba(168, 220, 245, .022) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #071e35 0%, #05182b 46%, #030e1a 100%);
+  background-size: auto, 24px 24px, 36px 36px, auto, auto;
+  background-position: center, 5px 9px, 17px 21px, center, center;
 }
 #backdrop::after {
   content: ""; position: absolute; inset: 0;
-  background: rgba(3, 11, 22, .55);
+  background: radial-gradient(120% 100% at 50% 50%, transparent 44%, rgba(1, 7, 14, .74) 100%);
 }
 #scaler {
   position: absolute; left: 0; top: 0;

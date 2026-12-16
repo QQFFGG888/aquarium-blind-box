@@ -83,7 +83,7 @@ const R = {
     palette: ['#1e5f94', '#164a78', '#4aa0d2', '#4aa0d2', '#f0e3c4', '#fc7f60', '#082236'].every((c) => css.text.includes(c)) && !['#f3bd22', '#fbdc4a', '#452a08', '#11506d', '#1a6f8b', '#146662', '#1d7a78', '#36b09e', '#0d4a4c'].some((c) => css.text.includes(c)),
     reveal: css.text.includes('#cardSlot .card.card-v15 { animation: none; }') && css.text.includes('#btnNext {') && !css.text.includes('btnPeek'),
     px360: css.text.includes('width: 360px; height: 640px;') && css.text.includes('image-rendering: pixelated'),
-    backdrop: css.text.includes('#backdrop') && css.text.includes("url('assets/tank_bg.png')") && css.text.includes('#backdrop::after'),
+    backdrop: css.text.includes('#backdrop') && css.text.includes('#backdrop::after') && /#backdrop \{[^}]*linear-gradient/.test(css.text) && !/#backdrop \{[^}]*url\(/.test(css.text),
   },
   stage: {
     status: stage.status,

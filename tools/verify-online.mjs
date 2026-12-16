@@ -110,7 +110,7 @@ const boot = await page.evaluate(() => ({
   fx: { rays: document.querySelectorAll('#stageFx .ray').length, sparks: document.querySelectorAll('#stageFx .spark').length, bubs: document.querySelectorAll('#stageFx .bub').length, animated: [...document.querySelectorAll('#stageFx *')].filter((e) => getComputedStyle(e).animationName !== 'none').length },
   noScrollbar: getComputedStyle(document.getElementById('dex')).scrollbarWidth === 'none' && getComputedStyle(document.getElementById('tankBar')).scrollbarWidth === 'none',
   logical: [document.getElementById('scaler').clientWidth, document.getElementById('scaler').clientHeight],
-  backdrop: (() => { const b = document.getElementById('backdrop'); if (!b) return null; const r = b.getBoundingClientRect(); const cs = getComputedStyle(b); return { covers: r.left <= 0 && r.top <= 0 && r.width >= innerWidth - 0.5 && r.height >= innerHeight - 0.5, bg: cs.backgroundImage.includes('tank_bg.png') }; })(),
+  backdrop: (() => { const b = document.getElementById('backdrop'); if (!b) return null; const r = b.getBoundingClientRect(); const cs = getComputedStyle(b); return { covers: r.left <= 0 && r.top <= 0 && r.width >= innerWidth - 0.5 && r.height >= innerHeight - 0.5, bg: cs.backgroundImage.includes('gradient') && !cs.backgroundImage.includes('url(') }; })(),
   stage: window.__packStage ? window.__packStage.debug() : null,
   cvPaint: (() => { const cv = document.getElementById('packCanvas'); if (!cv) return null; const c = cv.getContext('2d'); if (!c) return null; const d = c.getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return { w: cv.width, h: cv.height, painted: n }; })(),
   quota: (() => {
@@ -144,7 +144,7 @@ const H = boot.header;
 check(H.tb && H.tb[0] === 0 && H.tb[1] === 0 && H.tb[2] === 360 && H.tb[3] === 70, '顶部信息栏应为 360×70 的卡框铭牌（360×640 逻辑像素网格）', H.tb);
 check(H.k === '2', '360×640 逻辑画布应按设备像素整数倍缩放（360×640@2 时 --k 应为 2）', H.k);
 check(boot.logical[0] === 360 && boot.logical[1] === 640, '逻辑画布应固定 360×640（画面比例 9:16 不随屏幕拉伸变形）', boot.logical);
-check(boot.backdrop && boot.backdrop.covers && boot.backdrop.bg, '画面四周应铺满暗色叠底的水族箱背景图（#backdrop，tank_bg.png）', boot.backdrop);
+check(boot.backdrop && boot.backdrop.covers && boot.backdrop.bg, '画面四周应铺满自绘低明度蓝色叠底背景（#backdrop：渐变/点阵，无图片素材）', boot.backdrop);
 check(H.title === '水族箱盲盒' && H.titleFs === 24, '标题「水族箱盲盒」应为 24px（Zpix 12px 字模 2×，放大突出且对齐颗粒网格）', { title: H.title, fs: H.titleFs });
 check(H.titleRect && H.plateRect && H.titleRect[0] > H.plateRect[0] && H.titleRect[0] + H.titleRect[2] <= H.plateRect[0] + H.plateRect[2] && H.titleRect[1] >= H.plateRect[1] && H.titleRect[1] + H.titleRect[3] <= H.plateRect[1] + H.plateRect[3], '放大标题应完整落在标题名牌内（不裁切/不溢出）', { title: H.titleRect, plate: H.plateRect });
 check(!H.crest && H.studs === 4 && H.sboxCount === 3, '标题左侧菱形徽章应已删除；四角菱钉/三信息盒结构应完整', { crest: H.crest, studs: H.studs, sbox: H.sboxCount });
@@ -467,7 +467,7 @@ const desk = await dpage.evaluate(() => {
     quotaIn: document.getElementById('quota').getBoundingClientRect().bottom <= innerHeight && document.getElementById('quota').getBoundingClientRect().top >= 0,
     plaqueGone: !document.getElementById('poolPlaque'),
     logical: [document.getElementById('scaler').clientWidth, document.getElementById('scaler').clientHeight],
-    backdrop: (() => { const b = document.getElementById('backdrop'); if (!b) return null; const r = b.getBoundingClientRect(); const cs = getComputedStyle(b); return { covers: r.left <= 0 && r.top <= 0 && r.width >= innerWidth - 0.5 && r.height >= innerHeight - 0.5, bg: cs.backgroundImage.includes('tank_bg.png') }; })(),
+    backdrop: (() => { const b = document.getElementById('backdrop'); if (!b) return null; const r = b.getBoundingClientRect(); const cs = getComputedStyle(b); return { covers: r.left <= 0 && r.top <= 0 && r.width >= innerWidth - 0.5 && r.height >= innerHeight - 0.5, bg: cs.backgroundImage.includes('gradient') && !cs.backgroundImage.includes('url(') }; })(),
     qHit: qhit ? (qhit.id || qhit.className || qhit.tagName) : null,
     fitIn: sc.top >= -1 && sc.bottom <= innerHeight + 1 && sc.left >= -1 && sc.right <= innerWidth + 1,
     btnIn: b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth,
@@ -476,7 +476,7 @@ const desk = await dpage.evaluate(() => {
   };
 });
 check(desk.ready && desk.fitIn, '桌面 1366×768 整页未完整显示（缩放溢出裁切）', desk);
-check(desk.scaler[2] === 360 && desk.scaler[3] === 640 && desk.k === '1' && desk.logical[0] === 360 && desk.logical[1] === 640 && desk.backdrop && desk.backdrop.covers && desk.backdrop.bg, '桌面 1366×768 应整数 1× 等比显示 360×640 画布（比例不变）居中，四周由暗色水族箱背景填满', desk);
+check(desk.scaler[2] === 360 && desk.scaler[3] === 640 && desk.k === '1' && desk.logical[0] === 360 && desk.logical[1] === 640 && desk.backdrop && desk.backdrop.covers && desk.backdrop.bg, '桌面 1366×768 应整数 1× 等比显示 360×640 画布（比例不变）居中，四周由自绘低明度蓝色背景填满', desk);
 check(desk.btnIn && desk.hit === 'packBtn', '桌面 1366×768「开启卡包」不在视口内或不可点', desk);
 check(desk.quotaIn && desk.qHit === 'qBtn', '桌面 1366×768 卡包额度条/领取按钮不可见或不可点', desk);
 check(desk.plaqueGone, '桌面 1366×768 仍存在已删除的卡池牌匾', desk);
@@ -627,12 +627,12 @@ const tall0 = await tpage.evaluate(() => {
   const sc = document.getElementById('scaler'); const sr = sc.getBoundingClientRect(); const cs = getComputedStyle(sc);
   const lsc = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); const k = sr.width / 360; return [Math.round((r.left - sr.left) / k), Math.round((r.top - sr.top) / k), Math.round(r.width / k), Math.round(r.height / k)]; };
   const bd = document.getElementById('backdrop'); const br = bd ? bd.getBoundingClientRect() : null;
-  return { k: cs.getPropertyValue('--k').trim(), H: cs.getPropertyValue('--H').trim(), logical: [sc.clientWidth, sc.clientHeight], rect: [Math.round(sr.left), Math.round(sr.top), Math.round(sr.width), Math.round(sr.height)], wrap: lsc('#packWrap'), btn: lsc('#packBtn'), cardTop: cs.getPropertyValue('--cardTop').trim(), backdrop: br ? { covers: br.left <= 0 && br.top <= 0 && br.width >= innerWidth - 0.5 && br.height >= innerHeight - 0.5, bg: getComputedStyle(bd).backgroundImage.includes('tank_bg.png') } : null };
+  return { k: cs.getPropertyValue('--k').trim(), H: cs.getPropertyValue('--H').trim(), logical: [sc.clientWidth, sc.clientHeight], rect: [Math.round(sr.left), Math.round(sr.top), Math.round(sr.width), Math.round(sr.height)], wrap: lsc('#packWrap'), btn: lsc('#packBtn'), cardTop: cs.getPropertyValue('--cardTop').trim(), backdrop: br ? { covers: br.left <= 0 && br.top <= 0 && br.width >= innerWidth - 0.5 && br.height >= innerHeight - 0.5, bg: getComputedStyle(bd).backgroundImage.includes('gradient') && !getComputedStyle(bd).backgroundImage.includes('url(') } : null };
 });
 out.tall = { boot: tall0 };
 check(tall0.k === '3' && tall0.H === '640px' && tall0.logical[0] === 360 && tall0.logical[1] === 640, '高屏 360×800@3 应保持 360×640 逻辑画布（9:16 比例不变）并按整数 3× 放大', tall0);
 check(tall0.rect[0] === 0 && tall0.rect[1] === 80 && tall0.rect[2] === 360 && tall0.rect[3] === 640, '高屏下 360×640 画布应整数居中显示（上下各留 80px 空余，不拉伸变形）', tall0);
-check(tall0.backdrop && tall0.backdrop.covers && tall0.backdrop.bg, '高屏上下空余应露出暗色叠底的水族箱背景图（#backdrop 铺满视口）', tall0);
+check(tall0.backdrop && tall0.backdrop.covers && tall0.backdrop.bg, '高屏上下空余应露出自绘低明度蓝色叠底背景（#backdrop 铺满视口）', tall0);
 check(tall0.wrap && tall0.wrap[1] === 172 && tall0.wrap[3] === 240 && tall0.btn && tall0.btn[1] === 560 && tall0.btn[3] === 60, '高屏下卡包舞台应在 360×640 画布内整数居中（y=172）', tall0);
 await tpage.click('#packBtn');
 await tpage.waitForSelector('#gachaFx.on canvas.gacha-canvas', { timeout: 8000 });

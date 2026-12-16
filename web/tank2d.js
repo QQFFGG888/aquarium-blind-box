@@ -2,19 +2,23 @@
 // 水族箱 Canvas2D 渲染器（默认路径）
 // 底图：程序化烘焙的精细像素场景（assets/tank_bg_360.png，360×640，1:1 颗粒）
 // 运行时：鱼群平移游动（84×52 鱼精灵 1:1 绘制，与整站同颗粒）
-// 固定像素画布 360×640：与 UI 共用同一套逻辑像素，由 #scaler 整数倍最邻近放大（1080P = 3×）
+// 画布 360×H：宽固定 360 逻辑像素，高随视口逻辑高度 H 伸展（上下占满屏幕）；
+// 底图 360×640 在画布内垂直居中，超出部分用底图上下边缘 1:1 平铺延展。
 import { FISH } from './data.js';
 
 export const TANK_W = 360, TANK_H = 640;
+const BASE_W = 360, BASE_H = 640;
 const BAND = { top: [0.16, 0.34], mid: [0.36, 0.58], bottom: [0.60, 0.74] };
 const SPEED = { 1: 2.1, 2: 2.5, 3: 2.9, 4: 3.3 };
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 export function createTank2D(canvas, PIX) {
   const ctx = canvas.getContext('2d', { alpha: false });
-  canvas.width = TANK_W; canvas.height = TANK_H;
+  const TW = TANK_W;
+  let TH = TANK_H;
+  canvas.width = TW; canvas.height = TH;
   ctx.imageSmoothingEnabled = false;
-  let pool = [], raf = 0, last = 0, running = false, t = 0, lastFishStep = 0;
+  let pool = [], raf = 0, last = 0, running = false, t = 0, lastFishStep = 0, lastMap = null;
   let bgReady = false;
   const bg = new Image();
 
@@ -35,14 +39,19 @@ export function createTank2D(canvas, PIX) {
     bg.src = 'assets/tank_bg_360.png';
   } catch (e) { bgReady = false; }
 
-  function drawFallbackBg() {
-    ctx.fillStyle = '#164a78';
-    ctx.fillRect(0, 0, TANK_W, TANK_H);
-  }
-
   function drawBackground() {
-    if (bgReady) ctx.drawImage(bg, 0, 0);
-    else drawFallbackBg();
+    if (!bgReady) {
+      ctx.fillStyle = '#164a78';
+      ctx.fillRect(0, 0, TW, TH);
+      return;
+    }
+    const dy = Math.round((TH - BASE_H) / 2);
+    if (dy > 0) {
+      // 顶部：用底图最上方 32 行水面色带 1:1 向上平铺；底部：用最下方 32 行细砂带 1:1 向下平铺（不缩放，保持颗粒）
+      for (let y = dy - 32; y > -32; y -= 32) ctx.drawImage(bg, 0, 0, BASE_W, 32, 0, y, BASE_W, 32);
+      for (let y = dy + BASE_H; y < TH + 32; y += 32) ctx.drawImage(bg, 0, BASE_H - 32, BASE_W, 32, 0, y, BASE_W, 32);
+    }
+    ctx.drawImage(bg, 0, dy, BASE_W, BASE_H);
   }
 
   // 缸体底图按 1:1 绘制；鱼精灵 84×52 同样 1:1（1 鱼像素 = 1 逻辑像素 = 1080P 屏 3×3 方格）
@@ -72,7 +81,7 @@ export function createTank2D(canvas, PIX) {
       o.x += o.dir * SPEED[o.f.rarity] * fishDt;
       o.drift += dt * 0.3;
       o.y = o.baseY + Math.round(Math.sin(o.drift));
-      if (o.x > TANK_W - o.half) { o.x = TANK_W - o.half; o.dir = -1; }
+      if (o.x > TW - o.half) { o.x = TW - o.half; o.dir = -1; }
       else if (o.x < o.half) { o.x = o.half; o.dir = 1; }
       drawFish(o);
     }
@@ -81,6 +90,7 @@ export function createTank2D(canvas, PIX) {
   }
 
   function rebuild(tankMap) {
+    lastMap = tankMap || {};
     pool = [];
     for (const f of FISH) {
       if (!tankMap || !tankMap[f.id]) continue;
@@ -92,8 +102,8 @@ export function createTank2D(canvas, PIX) {
         const half = (art[f.id].width >> 1) + 1;
         pool.push({
           f, dir, half, drift: hash(i * 21) * 6.28, y: 0,
-          x: Math.round(half + (0.1 + 0.8 * hash(i * 7 + f.rarity)) * (TANK_W - half * 2)),
-          baseY: Math.round(TANK_H * (b[0] + (b[1] - b[0]) * hash(i * 13 + 3))),
+          x: Math.round(half + (0.1 + 0.8 * hash(i * 7 + f.rarity)) * (TW - half * 2)),
+          baseY: Math.round(TH * (b[0] + (b[1] - b[0]) * hash(i * 13 + 3))),
         });
       }
     }
@@ -105,8 +115,18 @@ export function createTank2D(canvas, PIX) {
     for (const o of pool) drawFish(o);
   }
 
+  /** 逻辑高度变化（上下占满屏幕）：改画布高度并重算鱼群纵向分布，底图自动居中 + 边缘平铺 */
+  function resize(h) {
+    const nh = Math.max(TANK_H, Math.round(h || TANK_H));
+    if (nh === TH) return;
+    TH = nh;
+    canvas.height = TH;
+    if (lastMap) rebuild(lastMap);
+    redraw();
+  }
+
   return {
-    rebuild, redraw,
+    rebuild, redraw, resize,
     start() { if (running) return; running = true; last = 0; raf = requestAnimationFrame(frame); },
     stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
   };

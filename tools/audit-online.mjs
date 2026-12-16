@@ -31,16 +31,18 @@ const NEW14 = ['danio-rerio', 'poecilia-reticulata', 'tanichthys-albonubes', 'tr
 const R = {
   index: {
     status: index.status,
-    topbar: ['id="topbar"', 'class="crest"', 'titleplate', 'class="tp-txt"', 'id="sPack"', 'id="dexTot"', 'id="dexFill"', 'id="lvPips"', 'id="nav" class="tabs"', 'data-v="pack"', 'data-v="dex"', 'data-v="tank"'].every((k) => index.text.includes(k)),
+    topbar: ['id="topbar"', 'titleplate', 'class="tp-txt"', 'id="sPack"', 'id="dexTot"', 'id="dexFill"', 'id="lvPips"', 'id="nav" class="tabs"', 'data-v="pack"', 'data-v="dex"', 'data-v="tank"'].every((k) => index.text.includes(k)) && !index.text.includes('class="crest"'),
     noOldHeader: !index.text.includes('AQUARIUM · 24 种') && !index.text.includes('class="brand"') && !index.text.includes('ico-pack') && !index.text.includes('class="sub"') && !index.text.includes('id="top"') && !index.text.includes('pb-beads'),
     dex24: index.text.includes('id="dexTot"') && index.text.includes('/24'),
     hint: index.text.includes('轻点按钮 · 捞网出卡'),
     gachaFx: index.text.includes('id="gachaFx"'),
     quota: index.text.includes('id="quota"') && index.text.includes('id="qBtn"') && index.text.includes('id="qPips"') && index.text.includes('卡包补给') && !index.text.includes('卡包额度'),
     btnSub: index.text.includes('id="packBtnSub">消耗 1 个<') && !index.text.includes('剩余 3 个'),
-    plaque: index.text.includes('id="poolPlaque"') && index.text.includes('第 1 期卡池 · 淡水鱼') && index.text.includes('pp-bars'),
+    plaqueGone: !index.text.includes('poolPlaque') && !index.text.includes('第 1 期卡池'),
+    stageFx: index.text.includes('id="stageFx"') && index.text.includes('class="ray"') && index.text.includes('class="spark"') && index.text.includes('class="bub"'),
+    packWrap: index.text.includes('id="packWrap"'),
     corners: (index.text.match(/class="stc /g) || []).length === 4,
-    btn: index.text.includes('pb-zig-top') && index.text.includes('pb-zig-bot') && index.text.includes('pb-ico') && index.text.includes('pb-field') && index.text.includes('pb-txt') && index.text.includes('开启卡包') && index.text.includes('id="packBtnSub"') && !index.text.includes('pb-beads'),
+    btn: index.text.includes('pb-deep') && index.text.includes('pb-mid') && index.text.includes('pb-hi') && index.text.includes('pb-ico') && index.text.includes('pb-field') && index.text.includes('pb-txt') && index.text.includes('开启卡包') && index.text.includes('id="packBtnSub"') && !index.text.includes('pb-zig') && !index.text.includes('pb-beads'),
     revealBtn: index.text.includes('id="btnNext"') && !index.text.includes('btnPeek'),
     noIframe: !index.text.includes('gacha-stage.html'),
   },
@@ -66,14 +68,17 @@ const R = {
   },
   css: {
     status: css.status,
-    topbar: css.text.includes('#topbar') && css.text.includes('.titleplate') && css.text.includes('font-size: 24px') && css.text.includes('.sbox') && css.text.includes('.lvpips') && css.text.includes('#topbar .tabs') && css.text.includes('.s-pack.alert'),
+    topbar: css.text.includes('#topbar') && css.text.includes('.titleplate') && css.text.includes('font-size: 24px') && css.text.includes('.sbox') && css.text.includes('.lvpips') && css.text.includes('#topbar .tabs') && css.text.includes('.s-pack.alert') && !css.text.includes('#topbar .crest'),
     oldHeaderGone: !css.text.includes('#top {') && !css.text.includes('.brand-txt') && !css.text.includes('.ico-pack') && !css.text.includes('.stat .k'),
     gachaFx: css.text.includes('#gachaFx') && css.text.includes('.gacha-canvas') && css.text.includes('.ga-badge') && css.text.includes('#gachaFx.ambient') && css.text.includes('#v-reveal.fx-bg') && css.text.includes('top: 70px; bottom: 0; z-index: 45'),
     cardV15: css.text.includes('.card.card-v15') && css.text.includes('.dx .th15'),
     dex4: css.text.includes('grid-template-columns: repeat(4, 68px)') && css.text.includes('background: none; border: 0; box-shadow: none;'),
     quota: css.text.includes('.quota') && css.text.includes('.q-pips') && css.text.includes('.q-btn') && css.text.includes('.q-prog'),
-    plaque: css.text.includes('.pool-plaque') && css.text.includes('.pp-txt') && css.text.includes('.stc'),
-    btn: css.text.includes('.pb-zig-top') && css.text.includes('.pb-zig-bot') && css.text.includes('.pb-field') && css.text.includes('.pb-txt') && css.text.includes('clip-path') && !css.text.includes('.pb-beads') && !css.text.includes('.gacha-frame'),
+    plaqueGone: !css.text.includes('.pool-plaque') && !css.text.includes('.pp-txt') && css.text.includes('#packWrap .stc'),
+    stageFx: css.text.includes('#stageFx') && css.text.includes('@keyframes rayDrift') && css.text.includes('@keyframes bubUp') && css.text.includes('@keyframes twinkle') && css.text.includes('prefers-reduced-motion'),
+    noScrollbar: css.text.includes('scrollbar-width: none') && css.text.includes('::-webkit-scrollbar'),
+    claimBtn: css.text.includes('background-color: #164a78;') && !css.text.includes('background-color: #fc7f60;'),
+    btn: css.text.includes('.pb-deep') && css.text.includes('.pb-mid') && css.text.includes('.pb-hi') && css.text.includes('.pb-field') && css.text.includes('.pb-txt') && css.text.includes('clip-path') && !css.text.includes('.pb-zig') && !css.text.includes('.pb-beads') && !css.text.includes('.gacha-frame'),
     palette: ['#1e5f94', '#164a78', '#4aa0d2', '#4aa0d2', '#f0e3c4', '#fc7f60', '#082236'].every((c) => css.text.includes(c)) && !['#f3bd22', '#fbdc4a', '#452a08', '#11506d', '#1a6f8b', '#146662', '#1d7a78', '#36b09e', '#0d4a4c'].some((c) => css.text.includes(c)),
     reveal: css.text.includes('#cardSlot .card.card-v15 { animation: none; }') && css.text.includes('#btnNext {') && !css.text.includes('btnPeek'),
     px360: css.text.includes('width: 360px; height: 640px;') && css.text.includes('image-rendering: pixelated'),
@@ -101,10 +106,10 @@ const R = {
   spin: { status: spin.status, bytes: spin.text.length },
 };
 
-need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaque && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
+need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
 need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
-need(css.status === 200 && R.css.topbar && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaque && R.css.btn && R.css.palette && R.css.reveal && R.css.px360, 'ui.css 标记不完整', R.css);
+need(css.status === 200 && R.css.topbar && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.palette && R.css.reveal && R.css.px360, 'ui.css 标记不完整', R.css);
 need(stage.status === 200 && R.stage.spinAtlas && R.stage.frames24 && R.stage.canvas2d && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 不符', R.stage);
 need(anim.status === 200 && R.anim.atlas && R.anim.card && R.anim.six && R.anim.pop && R.anim.rarity && R.anim.net && R.anim.debug && R.anim.ambient && R.anim.noIframe, 'packanim.js 不符', R.anim);
 need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 图集不可取', R.spin);

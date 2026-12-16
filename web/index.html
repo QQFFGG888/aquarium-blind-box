@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="ui.css">
 </head>
 <body>
-<!-- 固定像素画布：360×640 逻辑像素（= 640×360 竖屏美术颗粒），按设备像素整数倍最邻近放大铺屏
-     （1080P 屏 = 3× → 每颗逻辑像素 = 3×3 设备像素方格），多出来的是黑边 -->
+<!-- 像素画布：固定 360 逻辑像素宽（= 640×360 竖屏美术颗粒），逻辑高度随视口按设备像素整数倍填满
+     （1080P 屏 = 3× → 每颗逻辑像素 = 3×3 设备像素方格），上下占满屏幕，不出现小数倍缩放 -->
 <div id="screen"><div id="scaler">
 <!-- 加载界面：纯 HTML/CSS，先于脚本显示，boot 完成后淡出 -->
 <div id="loading" role="status" aria-live="polite">
@@ -32,10 +32,7 @@
       <i class="stud tl" aria-hidden="true"></i><i class="stud tr" aria-hidden="true"></i>
       <i class="stud bl" aria-hidden="true"></i><i class="stud br" aria-hidden="true"></i>
 
-      <!-- 品牌徽章：阶梯板 + 2px 方格珊瑚宝石（对应卡面画窗左上宝石徽章） -->
-      <div class="crest" aria-hidden="true"><span class="gem"><i></i></span></div>
-
-      <!-- 标题名牌（放大突出）：左珊瑚色条 + 36px 奶白描边字 -->
+      <!-- 标题名牌（左对齐 · 放大突出）：左珊瑚色条 + 24px 奶白描边字（去掉左侧菱形徽章） -->
       <div class="titleplate">
         <i class="tp-bar" aria-hidden="true"></i>
         <h1 class="tp-txt">水族箱盲盒</h1>
@@ -76,16 +73,18 @@
     <!-- 抽卡 -->
     <section class="view on" id="v-pack">
       <div id="stage">
-        <!-- 卡池牌匾（金框深蓝底，与 v15 卡框/卡包同语言） -->
-        <div id="poolPlaque" class="pool-plaque">
-          <i class="pp-gem" aria-hidden="true"></i>
-          <span class="pp-txt">第 1 期卡池 · 淡水鱼</span>
-          <span class="pp-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <!-- 静态背景 UX 动效：缓移像素光柱 + 上浮像素气泡 + 闪烁星芒（全部整数像素步进，低透明度） -->
+        <div id="stageFx" aria-hidden="true">
+          <i class="ray"></i><i class="ray"></i><i class="ray"></i>
+          <i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i>
+          <i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i>
         </div>
-        <!-- 舞台四角金色 L 形角饰 + 菱形钉 -->
-        <i class="stc tl" aria-hidden="true"></i><i class="stc tr" aria-hidden="true"></i>
-        <i class="stc bl" aria-hidden="true"></i><i class="stc br" aria-hidden="true"></i>
-        <canvas id="packCanvas"></canvas>
+        <!-- 卡包舞台：240×240 1:1 颗粒；由 layout() 在舞台内整数居中（#packWrap margin-top），四角奶白 L 形角饰 + 珊瑚菱钉 -->
+        <div id="packWrap">
+          <i class="stc tl" aria-hidden="true"></i><i class="stc tr" aria-hidden="true"></i>
+          <i class="stc bl" aria-hidden="true"></i><i class="stc br" aria-hidden="true"></i>
+          <canvas id="packCanvas"></canvas>
+        </div>
       </div>
       <!-- 卡包补给（避免与持有卡包同名）：每 2 分钟可领取 5 个 · 领取后刷新 -->
       <div id="quota" class="quota">
@@ -99,10 +98,8 @@
         </div>
         <button id="qBtn" class="q-btn" type="button"><span id="qBtnTxt">领取 ×5</span></button>
       </div>
-      <!-- 开启卡包：枕形软包同款按钮 —— 上下奶白锯齿封口 + 海蓝浮雕框 + 奶白竖褶面板 + 迷你软包徽 -->
+      <!-- 开启卡包：无锯齿的阶梯圆角按钮 —— 深海蓝描边 + 海蓝浮雕框 + 奶白竖褶面板 + 迷你软包徽 -->
       <button id="packBtn" class="packbtn" type="button">
-        <span class="pb-zig pb-zig-top" aria-hidden="true"><i></i></span>
-        <span class="pb-zig pb-zig-bot" aria-hidden="true"><i></i></span>
         <span class="pb-l pb-deep" aria-hidden="true"></span>
         <span class="pb-l pb-mid" aria-hidden="true"></span>
         <span class="pb-l pb-hi" aria-hidden="true"></span>
@@ -153,13 +150,23 @@
 // 1080×1920 屏 → k=3：每颗逻辑像素 = 3×3 设备像素方格（1080P 像素颗粒）；
 // 720×1280 → k=2；更高分辨率 → k=4…；桌面小窗口若不足 1 倍才退回等比缩小（避免裁到屏外）。
 (function () {
-  var W = 360, H = 640, scaler = document.getElementById('scaler');
+  var W = 360, H0 = 640, scaler = document.getElementById('scaler');
   function fit() {
     var dpr = window.devicePixelRatio || 1;
-    var unit = Math.min(window.innerWidth * dpr / W, window.innerHeight * dpr / H); // 每逻辑像素可占的设备像素
+    var vw = window.innerWidth * dpr, vh = window.innerHeight * dpr;
+    var unit = Math.min(vw / W, vh / H0); // 每逻辑像素可占的设备像素
     var k = unit >= 1 ? Math.floor(unit) : unit;
-    scaler.style.transform = 'scale(' + (k / dpr) + ')';
+    // 逻辑宽度固定 360；逻辑高度按整数倍填满视口（上下占满屏幕；不足 640 时保底 640）
+    var H = k >= 1 ? Math.floor(vh / k) : H0;
+    if (H < H0) H = H0;
+    var ox = Math.max(0, Math.floor((vw - W * k) / 2));   // 水平剩余设备像素取整居中（<k 的误差不产生半像素）
+    var oy = Math.max(0, Math.floor((vh - H * k) / 2));   // 垂直剩余 < k 设备像素
+    scaler.style.width = W + 'px';
+    scaler.style.height = H + 'px';
+    scaler.style.transform = 'translate(' + (ox / dpr) + 'px,' + (oy / dpr) + 'px) scale(' + (k / dpr) + ')';
     scaler.style.setProperty('--k', k);
+    scaler.style.setProperty('--H', H + 'px');
+    window.dispatchEvent(new CustomEvent('scalerfit', { detail: { W: W, H: H, k: k } }));
   }
   fit();
   window.addEventListener('resize', fit);

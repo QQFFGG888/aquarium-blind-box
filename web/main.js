@@ -325,6 +325,7 @@ function useFallback(ui) {
   state.renderer = 'fallback';
   canvas = freshCanvas();
   const fb = createTank2D(canvas, ui.PIX);
+  fb.resize(ui.getH ? ui.getH() : TANK_H);
   fb.rebuild(ui.S.tank); fb.redraw();
   state.fallback = fb;
   state.scene = {
@@ -333,11 +334,19 @@ function useFallback(ui) {
     stop() { fb.stop(); },
     rebuild: (t) => fb.rebuild(t),
     syncOnce: () => fb.redraw(),
+    resize: (h) => fb.resize(h),
   };
   window.__scene = state.scene;
   if (state.view === 'tank') fb.start();
   window.__ready = true;
 }
+
+/* 逻辑画布尺寸变化（上下占满屏幕 / 旋转屏幕）：同步水族箱画布高度与 CSS 尺寸 */
+window.addEventListener('ui-layout', (e) => {
+  const H = (e.detail && e.detail.H) || (state.ui && state.ui.getH && state.ui.getH()) || TANK_H;
+  if (state.scene && typeof state.scene.resize === 'function') state.scene.resize(H);
+  if (state.ui && typeof state.ui.fitTankCanvas === 'function') state.ui.fitTankCanvas();
+});
 
 /* ── 启动：UI 优先，WebGL2 默认，失败降级 ── */
 /* ── 加载界面控制 ── */

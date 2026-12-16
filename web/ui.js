@@ -159,6 +159,39 @@ function stopGachaFx() {
   if (rv) rv.classList.remove('fx-bg');
 }
 
+/* 整数像素布局：逻辑宽度固定 360，逻辑高度 H 由 fit() 按设备像素整数倍填满视口（上下占满屏幕）。
+   这里计算随高度变化的整数坐标：揭示卡顶边 --cardTop（卡面+按钮整体垂直居中）、
+   卡包舞台 #packWrap 在舞台内的整数 margin-top（垂直居中）。 */
+let scalerH = 640;
+function computeLayout() {
+  const sc = $('scaler'); if (!sc) return;
+  const H = sc.clientHeight || 640;      // 未变换的逻辑高度
+  scalerH = H;
+  // 揭示页：卡面 412 + 间距 4 + 按钮 46 = 462，在顶栏（70）下方剩余空间内整数居中
+  const cardTop = 70 + Math.max(26, Math.floor((H - 70 - 462) / 2));
+  sc.style.setProperty('--cardTop', cardTop + 'px');
+  // 抽卡舞台：240×240 卡包在舞台内整数居中
+  const stageEl = $('stage'), wrapEl = $('packWrap');
+  if (stageEl && wrapEl) {
+    const sh = stageEl.clientHeight;
+    if (sh > 0) wrapEl.style.marginTop = Math.max(0, Math.floor((sh - 240) / 2)) + 'px';
+  }
+  window.dispatchEvent(new CustomEvent('ui-layout', { detail: { H } }));
+}
+/* 开包动画所需的当前布局（逻辑像素）：H、卡包舞台顶边 packTop、揭示卡面顶边 cardTop */
+function animLayout() {
+  const sc = $('scaler'); const sr = sc ? sc.getBoundingClientRect() : null;
+  const kScale = sr && sr.width ? sr.width / 360 : 1;
+  const wrapEl = $('packWrap') || $('packCanvas');
+  let packTop = 172;
+  if (wrapEl && sr) {
+    const r = wrapEl.getBoundingClientRect();
+    if (r.height > 0) packTop = Math.round((r.top - sr.top) / kScale);
+  }
+  const H = scalerH;
+  return { H, packTop, cardTop: 70 + Math.max(26, Math.floor((H - 70 - 462) / 2)) };
+}
+
 /* 开包动画：捞网 → 搅动 → 出卡（6 镜关键帧 · 2.8s + 落定停留 · Canvas2D 像素动画）
    抽中的鱼按稀有度驱动动效强度；动画落定后切到卡面揭示页；点击画面可跳过。
    落定后背景动效继续在揭示页背后播放（不突然消失），直到 stopGachaFx() 才停。 */
@@ -172,7 +205,7 @@ async function playGachaAnim(f) {
   wrap.appendChild(badge);
   wrap.classList.add('on');
   try {
-    const seq = await playPackSequence(wrap, f);
+    const seq = await playPackSequence(wrap, f, animLayout());
     gachaSeq = seq;
     await seq.promise;       // 落定即返回（进入背景待机）；背景动效继续播放
     return seq;
@@ -229,7 +262,7 @@ async function initStage() {
   }
 }
 function fitPackCanvas(cv, W, H) {
-  // 360×640 逻辑像素画布上固定 1:1（240×240 源像素 = 240 逻辑像素）：
+  // 逻辑像素画布上固定 1:1（240×240 源像素 = 240 逻辑像素）：
   // 卡包精灵的每颗像素 = 1 逻辑像素 = 1080P 屏上的 3×3 设备像素方格，与 UI/卡面同颗粒。
   cv.style.width = W + 'px';
   cv.style.height = H + 'px';
@@ -405,15 +438,17 @@ function renderTankBar() {
   c.textContent = n + ' 种在缸';
 }
 
-/* ═══════════ 水族箱画布：固定 360×640 逻辑像素画布，与整站同颗粒 1:1 铺满 ═══════════ */
-// 画布 = 整块 360×640 逻辑画布（底图 360×640、鱼精灵 84×52 均按 1:1 绘制），
+/* ═══════════ 水族箱画布：360×H 逻辑像素画布（H = 逻辑屏高），与整站同颗粒 1:1 铺满 ═══════════ */
+// 宽固定 360，高随视口逻辑高度 H 伸展（上下占满屏幕）：底图 360×640 在画布内垂直居中，
+// 超出部分用底图上下边缘 1:1 平铺延展；鱼精灵 84×52 按 1:1 绘制。
 // 由 #scaler 的整数倍最邻近放大输出为屏幕像素方格（1080P 屏 = 3×）。
 const TANK_W = 360, TANK_H = 640;
 function fitTankCanvas() {
   const cv = $('view');
   if (!cv) return;
+  const H = ($('scaler') && $('scaler').clientHeight) || TANK_H;
   cv.style.width = TANK_W + 'px';
-  cv.style.height = TANK_H + 'px';
+  cv.style.height = Math.max(TANK_H, H) + 'px';
 }
 
 /* ═══════════ 视图切换 ═══════════ */
@@ -434,6 +469,7 @@ function showView(v) {
   if (v !== 'reveal') stopShines();
   if (v === 'pack') {
     refreshHud();
+    computeLayout();
     if (stage) { stage.idle(); stage.start(); setTimeout(() => fitPackCanvas($('packCanvas'), STAGE_W, STAGE_H), 30); }
   } else if (stage) {
     stage.stop();
@@ -506,8 +542,35 @@ export async function initUI(hooks = {}) {
     save();
   }
   refreshHud();
+  computeLayout();
+  window.addEventListener('scalerfit', computeLayout);
   addEventListener('resize', fitTankCanvas);
+  // 水族箱底栏：隐藏原生横向滚动条后，补上滚轮横滚与指针拖拽（触摸仍走原生滚动）
+  const bar = $('tankBar');
+  if (bar) {
+    bar.addEventListener('wheel', (e) => {
+      if (bar.scrollWidth <= bar.clientWidth) return;
+      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (!d) return;
+      bar.scrollLeft += d;
+      e.preventDefault();
+    }, { passive: false });
+    let dragOn = false, dragX = 0, dragL = 0;
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      dragOn = true; dragX = e.clientX; dragL = bar.scrollLeft;
+    });
+    bar.addEventListener('pointermove', (e) => {
+      if (!dragOn) return;
+      const sc = $('scaler'); const kw = sc && sc.clientWidth ? sc.clientWidth / 360 : 1;
+      bar.scrollLeft = dragL - (e.clientX - dragX) / kw;
+    });
+    const endDrag = () => { dragOn = false; };
+    bar.addEventListener('pointerup', endDrag);
+    bar.addEventListener('pointercancel', endDrag);
+    bar.addEventListener('pointerleave', endDrag);
+  }
   // seqDemo：验证/截图用，直接播放指定鱼的开包动画（不改存档状态）
   const seqDemo = (id) => { const f = FISH.find((x) => x.id === id) || FISH[0]; return playGachaAnim(f); };
-  return { PIX, S, showView, renderTankBar, fitTankCanvas, seqDemo, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS } };
+  return { PIX, S, showView, renderTankBar, fitTankCanvas, layout: computeLayout, getH: () => scalerH, seqDemo, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS } };
 }

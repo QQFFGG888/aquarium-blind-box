@@ -9,7 +9,9 @@
 // 稀有度强度（R/SR/SSR/UR）驱动：残像 / 涟漪 / 气泡 / 星芒 / 放射光 / 闪白 / 震屏
 
 const ATLAS_URL = 'assets/pack/pack_spin.png';
-const AW = 360, AH = 640, S = 1, CW = AW * S, CH = AH * S;
+const AW = 360, S = 1;
+// 画布高度 AH 随逻辑屏高 H 变化（上下占满屏幕）；以下为模块级当前布局（每次播放按 layout 重设）
+let AH = 640, CW = AW, CH = 640;
 
 // 新配色：深海蓝（海蓝）/ 奶白（封口与网圈）/ 珊瑚橙（点缀、光核、星芒）；深蓝描边（去绿）
 const C = {
@@ -32,12 +34,16 @@ const META = {
   4: { tag: 'UR', ghosts: 3, ripples: 4, sparks: 14, rays: 16, burst: 16, flash: 0.36, shake: 4, confetti: 14 },
 };
 
-// 舞台布局（美术坐标 360×640）
-const PACK_BOX = { x: 60, y: 150 };      // 240×240 卡包帧盒（中心 180,270；卡包正面中心 ≈ 180,268）
-const PACK_CX = 180, PACK_CY = 268;
-const STAGE = { x: 180, y: 286 };        // 搅动轨道/光核中心
-const CARD_CX = 180, CARD_CY = 302;      // 弹出卡面中心（300×412 @ scale 1 → 顶边 y=96，上方留给「获得新鱼」标签）
-const RIPPLE_C = { x: 180, y: 318 };     // 水面涟漪中心
+// 舞台布局（基准 360×640 美术坐标；实际每次播放按 layout { H, packTop, cardTop } 纵向平移，
+// 与界面层的整数像素布局（#packWrap 居中 / 揭示卡 --cardTop）逐像素对齐）
+let PACK_BOX = { x: 60, y: 150 };        // 240×240 卡包帧盒（中心 180,packTop+120；卡包正面中心 ≈ 180,packTop+118）
+let PACK_CX = 180, PACK_CY = 268;
+let STAGE = { x: 180, y: 286 };          // 搅动轨道/光核中心
+const CARD_CX = 180;
+let CARD_CY = 302;                       // 弹出卡面中心（300×412 @ scale 1 → 顶边 = CARD_CY-206）
+let RIPPLE_C = { x: 180, y: 318 };       // 水面涟漪中心
+let PY = 0;                              // 卡包舞台区纵向偏移（packTop - 150）
+const ORB = { cx: 180, cy: 286, rx: 58, ry: 30 };   // 搅动轨道（cy 随舞台纵向偏移）
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -65,14 +71,29 @@ function loadCard(id) { if (!cardCache.has(id)) cardCache.set(id, loadImg(`asset
  * @param {{id:string, rarity:number, zh?:string}} fish
  * @returns {Promise<{promise:Promise<void>, skip:()=>void}>}
  */
-export async function playPackSequence(wrap, fish) {
+export async function playPackSequence(wrap, fish, layout = {}) {
   const [atlas, card] = await Promise.all([loadAtlas(), loadCard(fish.id)]);
   const meta = META[fish.rarity] || META[1];
   if (!wrap.isConnected) return { promise: Promise.resolve(), skip() {}, stop() {} };
 
+  // 按界面层传来的整数布局设定本次画布高度与舞台位置
+  const H = Math.max(640, Math.round(layout.H || 640));
+  const packTop = Math.round(layout.packTop == null ? 150 : layout.packTop);
+  const cardTop = Math.round(layout.cardTop == null ? 96 : layout.cardTop);
+  AH = H; CW = AW; CH = AH;
+  PY = packTop - 150;
+  PACK_BOX = { x: 60, y: packTop };
+  PACK_CY = 268 + PY;
+  STAGE = { x: 180, y: 286 + PY };
+  CARD_CY = cardTop + 206;
+  RIPPLE_C = { x: 180, y: 318 + PY };
+  ORB.cy = 286 + PY;
+
   const canvas = document.createElement('canvas');
   canvas.className = 'gacha-canvas';
   canvas.width = CW; canvas.height = CH;
+  canvas.style.width = CW + 'px';
+  canvas.style.height = CH + 'px';
   wrap.insertBefore(canvas, wrap.firstChild);
   const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
   if (!ctx) throw new Error('no 2d context');
@@ -133,12 +154,13 @@ export async function playPackSequence(wrap, fish) {
   // ── 背景：深海四阶 + 缓动光柱 + 上浮微粒 ──
   function drawBackdrop(tt) {
     const bands = ['#051c30', '#082236', '#0a2a44', '#0c324f'];
-    for (let i = 0; i < 4; i++) R(0, i * 160, AW, 160, bands[i]);
+    const bh = Math.ceil(AH / 4);
+    for (let i = 0; i < 4; i++) R(0, i * bh, AW, bh, bands[i]);
     // 舞台背光：中心阶梯椭圆（呼吸）
     const br = 1 + 0.05 * Math.sin(tt * 2.2);
-    ellipseFill(180, 286, Math.round(118 * br), Math.round(128 * br), C.sea3, 0.07);
-    ellipseFill(180, 286, Math.round(94 * br), Math.round(102 * br), C.sea3, 0.08);
-    ellipseFill(180, 286, Math.round(68 * br), Math.round(76 * br), C.sea4, 0.08);
+    ellipseFill(180, STAGE.y, Math.round(118 * br), Math.round(128 * br), C.sea3, 0.07);
+    ellipseFill(180, STAGE.y, Math.round(94 * br), Math.round(102 * br), C.sea3, 0.08);
+    ellipseFill(180, STAGE.y, Math.round(68 * br), Math.round(76 * br), C.sea4, 0.08);
     // 斜向光柱（缓动）
     for (let s = 0; s < 3; s++) {
       const off = (tt * (4 + s * 2) + s * 140) % 460 - 50;
@@ -240,26 +262,25 @@ export async function playPackSequence(wrap, fish) {
   }
 
   // ── 搅动轨道上的弧线轨迹与残像 ──
-  const ORB = { cx: 180, cy: 286, rx: 58, ry: 30 };
   const orbitPos = (ang) => ({ x: ORB.cx + Math.cos(ang) * ORB.rx, y: ORB.cy + Math.sin(ang) * ORB.ry });
 
   // 各阶段网口位置（确定性）
   function netAt(tt) {
     // 默认：离场在右下
-    const off = { x: 432, y: 596, rot: 0.82 };
+    const off = { x: 432, y: 596 + PY, rot: 0.82 };
     if (tt < T.appear) return null;
     if (tt < T.dip) { // 镜02 捞网出现：自右下斜入 → 悬停缸上方
       const p = clamp01((tt - T.appear) / 0.58);
       const k = easeOut(p);
-      const x = lerp(off.x, 268, k), y = lerp(off.y, 222, k) + (p >= 1 ? Math.sin(tt * 9) * 1.5 : 0);
+      const x = lerp(off.x, 268, k), y = lerp(off.y, 222 + PY, k) + (p >= 1 ? Math.sin(tt * 9) * 1.5 : 0);
       return { x, y, rot: lerp(0.82, 0.62, k) };
     }
     if (tt < T.stir) { // 镜03 入水捞取：由悬停转为探入水位面并小幅试探
       const p = clamp01((tt - T.dip) / 0.6);
-      if (p < 0.28) { const k = easeInOut(p / 0.28); return { x: lerp(268, 228, k), y: lerp(222, 296, k), rot: lerp(0.62, 0.72, k) }; }
+      if (p < 0.28) { const k = easeInOut(p / 0.28); return { x: lerp(268, 228, k), y: lerp(222 + PY, 296 + PY, k), rot: lerp(0.62, 0.72, k) }; }
       const k = (p - 0.28) / 0.72;
       const ang = 2.4 + k * 2.6;
-      return { x: 224 + Math.cos(ang) * 14, y: 296 + Math.sin(ang) * 9, rot: 0.74 + Math.sin(ang) * 0.2 };
+      return { x: 224 + Math.cos(ang) * 14, y: 296 + PY + Math.sin(ang) * 9, rot: 0.74 + Math.sin(ang) * 0.2 };
     }
     if (tt < T.peak) { // 镜04 搅动加快：绕卡包椭圆轨道加速划动
       const p = clamp01((tt - T.stir) / (T.peak - T.stir));
@@ -291,7 +312,7 @@ export async function playPackSequence(wrap, fish) {
       const age = tt - spawns[i];
       if (age < 0 || age > 0.62) continue;
       const p = age / 0.62;
-      const ox = 198 + (rnd(i + 2) - 0.5) * 62, oy = 322 + (rnd(i + 5) - 0.5) * 14;
+      const ox = 198 + (rnd(i + 2) - 0.5) * 62, oy = 322 + PY + (rnd(i + 5) - 0.5) * 14;
       const x = ox + Math.sin(age * 9 + i * 1.3) * 3;
       const y = oy - age * (46 + (i % 3) * 10);
       const r = (i % 3 === 0) ? 4 : 3;
@@ -393,7 +414,7 @@ export async function playPackSequence(wrap, fish) {
     for (let i = 0; i < meta.confetti; i++) {
       const side = i % 2 ? 1 : -1;
       const x0 = 180 + side * (132 + rnd(i + 1) * 34);
-      const y0 = 96 + rnd(i + 4) * 60;
+      const y0 = CARD_CY - 206 + rnd(i + 4) * 60;
       const x = x0 + Math.sin(age * 5 + i) * 8;
       const y = y0 + age * (70 + rnd(i + 8) * 60);
       if (y > AH - 6) continue;
@@ -432,7 +453,7 @@ export async function playPackSequence(wrap, fish) {
     }
 
     // 2) 涟漪
-    if (tt >= 1.1) drawRipple(tt, 1.1, 226, 314, 46, 0.5);
+    if (tt >= 1.1) drawRipple(tt, 1.1, 226, 314 + PY, 46, 0.5);
     if (tt >= 1.72) drawRipple(tt, 1.72, RIPPLE_C.x, RIPPLE_C.y, 56, 0.5);
     if (tt >= 1.94) drawRipple(tt, 1.94, RIPPLE_C.x, RIPPLE_C.y, 64, 0.52);
     if (meta.ripples >= 4) drawRipple(tt, 2.12, RIPPLE_C.x, RIPPLE_C.y, 72, 0.56);
@@ -500,7 +521,7 @@ export async function playPackSequence(wrap, fish) {
         const k = (tt - 1.1) / 0.2;
         for (let i = 0; i < 6; i++) {
           const dx = -12 + i * 5, dy = -Math.sin(k * Math.PI) * (6 + (i % 3) * 3);
-          R(226 + dx, 318 + dy, 2, 2, C.bubble, (1 - k) * 0.9);
+          R(226 + dx, 318 + PY + dy, 2, 2, C.bubble, (1 - k) * 0.9);
         }
       }
     }

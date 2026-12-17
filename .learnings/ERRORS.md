@@ -136,6 +136,8 @@
 | W40 | 第九轮改版后 `verify-online.mjs` 首跑唯一失败：`sbox: 2`（断言期望 3） | 顶栏第三信息盒 `s-lv` 被经验条 `#xpBox` 取代，旧断言仍按「三信息盒」硬编码。→ 断言改为 2 个信息盒（卡包/图鉴）+ `#xpBox` 独立断言。教训：调整顶栏结构后同步核对 sbox 计数与 audit 标记。 |
 | W41 | 升级瞬间 Lv 铭牌 / 经验条出现橄榄灰中间色（实测 rgb(89,108,103)），粒子每格位移带 0.25px 小数 | `steps(3)` 只离散时间、颜色仍在首尾关键帧间线性插值（蓝 #164a78 → 金 #dfb045 中段发浑）；粒子 `steps(8)` 而 `--dx/--dy` 非 8 的倍数 → 小数位移。修：配色闪改用 `step-end`（蓝↔金两态硬切）；粒子位移取 8 的倍数配合 `steps(8)`，每格整数像素。 |
 | W42 | 补丁脚本在 CSS 段抛 `ValueError: unsupported format character ')' (0x29)`，且 index.html 已被改写一半需 `git checkout` 重来 | 把含大量 CSS `%`（`100%` / `50%`）的模板字符串用 Python `%` 格式化，未转义的单个 `%` 触发解析错误。→ 模板改用 `__CUT6__` 之类占位符 + `.replace()`，不对含 `%` 的 CSS 文本做 `%` 格式化；并尽量先把所有片段渲染好再统一落盘。 |
+| W43 | CSS 文件里明明有 `#hint { ... }` 规则，浏览器却不生效（computed backgroundColor 透明、CSSOM 里查不到该选择器） | 前几轮遗留的 `@keyframes pbPulse { ... } 50% { transform: translateY(-2px); } }` 多出一段：解析器把 `50% {...}` 当无效规则丢弃后，紧跟的孤立 `}` 又吞掉了下一条 `#hint` 规则。→ 删除残留片段；教训：规则「写了没生效」先去 CSSOM 查 `rules.findIndex(r => r.selectorText === ...)`，能区分「选择器/优先级问题」与「被解析器吞掉」。 |
+| W44 | 给 `#hint` 加玻璃底(padding 2px 6px)后，整个抽卡页底部流式布局上移 4px（packWrap 145→143、quota 464→460、packBtn 506→502） | hint 是 #v-pack 纵向 flex 的普通流成员，高度 +4 会挤压 `#stage:flex-1`。→ `#hint` 改为固定 `height: 14px` + 仅横向 padding + 1px 边框（12+2=14，与原高度一致），流式布局不动；验证里对 packWrap/quota/packBtn 的整数坐标断言全部保持。 |
 
 ---
 

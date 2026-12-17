@@ -138,6 +138,8 @@
 | W42 | 补丁脚本在 CSS 段抛 `ValueError: unsupported format character ')' (0x29)`，且 index.html 已被改写一半需 `git checkout` 重来 | 把含大量 CSS `%`（`100%` / `50%`）的模板字符串用 Python `%` 格式化，未转义的单个 `%` 触发解析错误。→ 模板改用 `__CUT6__` 之类占位符 + `.replace()`，不对含 `%` 的 CSS 文本做 `%` 格式化；并尽量先把所有片段渲染好再统一落盘。 |
 | W43 | CSS 文件里明明有 `#hint { ... }` 规则，浏览器却不生效（computed backgroundColor 透明、CSSOM 里查不到该选择器） | 前几轮遗留的 `@keyframes pbPulse { ... } 50% { transform: translateY(-2px); } }` 多出一段：解析器把 `50% {...}` 当无效规则丢弃后，紧跟的孤立 `}` 又吞掉了下一条 `#hint` 规则。→ 删除残留片段；教训：规则「写了没生效」先去 CSSOM 查 `rules.findIndex(r => r.selectorText === ...)`，能区分「选择器/优先级问题」与「被解析器吞掉」。 |
 | W44 | 给 `#hint` 加玻璃底(padding 2px 6px)后，整个抽卡页底部流式布局上移 4px（packWrap 145→143、quota 464→460、packBtn 506→502） | hint 是 #v-pack 纵向 flex 的普通流成员，高度 +4 会挤压 `#stage:flex-1`。→ `#hint` 改为固定 `height: 14px` + 仅横向 padding + 1px 边框（12+2=14，与原高度一致），流式布局不动；验证里对 packWrap/quota/packBtn 的整数坐标断言全部保持。 |
+| W45 | 改完 CSS 后 `#qBtn` 计算样式变成透明底、无 clip-path，且文件末尾规则疑似未生效（CSSOM 规则数停在 `.q-l`，后面的 `.q-btn`/stc/gachaFx/reduced-motion 全丢） | 用 `slice_between(start, end, new + end)` 时把 end 标记又拼进了 new，结果产出 `.q-l {.q-l {`、`.q-btn span {.q-btn span {` 这类重复左花括号，解析器从那里开始吞掉后续所有规则。→ 修正重复开头；教训：改完 CSS 用 `[...document.styleSheets[0].cssRules]` 看规则总数与末尾规则（应包含 `@media (prefers-reduced-motion)`），比肉眼读文件可靠。 |
+| W46 | 补丁脚本再次因 `%` 格式化报 `TypeError: not enough arguments for format string`（把含 `%xx` 的 SVG data URI 拼进带 `100%` 的 CSS 模板） | 即使已有 W42 的教训，新脚本又用了 `% URI` 写法（data URI 经 quote 含大量 `%`，模板里还有 `100%`）。→ 一律 `__URI_X__` 占位符 + `.replace()` 注入；另：补丁脚本要么先渲染完所有片段再落盘，避免半途失败留下半改文件需 `git checkout` 重来。 |
 
 ---
 

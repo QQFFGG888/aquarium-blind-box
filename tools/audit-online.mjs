@@ -1,4 +1,4 @@
-// 线上内容审计（v15 卡面 + 新版顶部信息栏（放大标题/信息盒/页签）+ 开包即结算 + 等级菱点 + 旋转卡包 + 卡包补给 + 六镜动画 + 背景动效延续 + 图鉴 4 列裸卡）：只读文本标记，不跑渲染。
+// 线上内容审计（v15 卡面 + 顶部信息栏 + 开包即结算 + 等级菱点 + 鱼缸捞网待机 + 卡包补给 + 四阶段捞鱼开包动画 + 屏幕像素边框 + 图鉴 4 列裸卡）：只读文本标记，不跑渲染。
 // 用法：node tools/audit-online.mjs   （全部通过 exit 0）
 const BASE = 'https://aquarium-blind-box.app.workbuddy.host/';
 const URL = BASE + '?sharecode=X6JFOVOWX3';
@@ -26,6 +26,7 @@ const ui = await get('ui.js');
 const css = await get('ui.css');
 const stage = await get('packstage.js');
 const anim = await get('packanim.js');
+const scene = await get('tankscene.js');
 const spin = await get('assets/pack/pack_spin.png');
 const tankjs = await get('tank2d.js');
 const sizesRaw = await get('fish/sizes.json');
@@ -61,6 +62,7 @@ const R = {
     revealBtn: index.text.includes('id="btnNext"') && !index.text.includes('btnPeek'),
     rvTag: /id="v-reveal"[\s\S]{0,120}?class="rv-tag"[\s\S]{0,40}?获得新鱼/.test(index.text),
     btnShine: /id="packBtn"[\s\S]{0,700}?class="pb-field"[\s\S]{0,80}?class="pb-shine"/.test(index.text),
+    frameCanvas: index.text.includes('<canvas id="frameCanvas" aria-hidden="true"></canvas>') && index.text.includes('id="backdrop" aria-hidden="true"></div><canvas id="frameCanvas"') && index.text.includes('function paintFrame(vw, vh, ox, oy, k)') && index.text.includes("ring(15, 13, 14, 12, '#03101f')") && index.text.includes("ring(13, 9, 12, 10, '#2f7fb4')") && index.text.includes('chamferPath') && index.text.includes('#fc7f60') && index.text.includes('sideMotif(180, -10, true)') && index.text.includes('sideMotif(370, 320, false)'),
     noIframe: !index.text.includes('gacha-stage.html'),
   },
   data: {
@@ -91,6 +93,7 @@ const R = {
     pixelScroll: ui.text.includes('initPixelScroll') && ui.text.includes('pxsb-thumb') && ui.text.includes('refreshScrollbars'),
     dexNoText: ui.text.includes("el.title = own ? f.zh : '未获得'") && !ui.text.includes('class="lt"'),
     barArt: ui.text.includes('BAR_PIX') && ui.text.includes('assets/barfish/') && ui.text.includes('BAR_W = 84, BAR_H = 52') && ui.text.includes('function paintFishCanvas') && ui.text.includes('putImageData') && !ui.text.includes("cv.classList.toggle('tall'"),
+    stageSyn: ui.text.includes("classList.add('playing')") && ui.text.includes("classList.remove('playing')") && ui.text.includes('stage.stop()') && ui.text.includes('stage.idle()'),
   },
   css: {
     status: css.status,
@@ -124,24 +127,29 @@ const R = {
     reveal: css.text.includes('#cardSlot .card.card-v15 { animation: none; }') && css.text.includes('#btnNext {') && !css.text.includes('btnPeek'),
     px360: css.text.includes('width: 360px; height: 640px;') && css.text.includes('image-rendering: pixelated'),
     backdrop: css.text.includes('#backdrop') && css.text.includes('#backdrop::after') && /#backdrop \{[^}]*linear-gradient/.test(css.text) && !/#backdrop \{[^}]*url\(/.test(css.text),
+    frame: css.text.includes('#frameCanvas {') && css.text.includes('z-index: 1; pointer-events: none; image-rendering: pixelated;') && css.text.includes('position: absolute; left: 0; top: 0; z-index: 2;') && css.text.includes('#stage.playing #packCanvas { visibility: hidden; }') && css.text.includes('.gacha-canvas { position: absolute; left: 0; top: -70px; display: block; width: 360px; height: 640px; filter: var(--art-fx); }') && css.text.includes('background-color: transparent;   /* 待机→入水→捞起阶段透明露出舞台场景'),
   },
   stage: {
-    status: stage.status,
-    spinAtlas: stage.text.includes('assets/pack/pack_spin.png'),
-    frames24: /FRAMES\s*=\s*24/.test(stage.text) && /FPS\s*=\s*8/.test(stage.text),
-    canvas2d: stage.text.includes('drawImage') && stage.text.includes("getContext('2d')"),
+    status: stage.status, sceneStatus: scene.status,
+    tank: stage.text.includes("from './tankscene.js'") && stage.text.includes('drawTankScene') && stage.text.includes('window.__packStage') && stage.text.includes('tick:') && stage.text.includes("getContext('2d')"),
+    noSpin: !stage.text.includes('pack_spin') && !stage.text.includes('drawImage') && !stage.text.includes('FRAMES'),
     noOldAtlas: !stage.text.includes('atlas.png'),
     debug: stage.text.includes('window.__packStage'),
   },
+  scene: {
+    status: scene.status,
+    draw: scene.text.includes('export function drawTankScene') && scene.text.includes('export const SCENE') && ['NET_HOVER', 'NET_DIP', 'NET_LIFT', 'NET_EXIT', 'WATER_Y', 'FISH_IDLE'].every((k) => scene.text.includes(k)) && scene.text.includes('function drawPlant') && scene.text.includes('function drawNet') && scene.text.includes('function drawFishShadow'),
+  },
   anim: {
     status: anim.status, len: anim.text.length,
-    atlas: anim.text.includes('assets/pack/pack_spin.png'),
+    tank: anim.text.includes("from './tankscene.js'") && anim.text.includes('drawTankScene') && anim.text.includes('function netPose') && anim.text.includes('function fishAt') && anim.text.includes('function ripplesAt') && anim.text.includes('function bubblesAt') && anim.text.includes('function drawPopBubbles'),
+    noSpin: !anim.text.includes('pack_spin') && !anim.text.includes('loadAtlas'),
     card: anim.text.includes('assets/cards/'),
-    six: ['idle', 'appear', 'dip', 'stir', 'peak', 'pop', 'hold'].every((k) => anim.text.includes(`'${k}'`)),
-    pop: anim.text.includes('pop: 2.56') && anim.text.includes('const TOTAL = T.end;') && !anim.text.includes('HOLD'),
+    phases: ['idle', 'dip', 'lift', 'pop', 'hold'].every((k) => anim.text.includes(`'${k}'`)),
+    pop: anim.text.includes('const T = { idle: 0, dip: 0.9, lift: 1.8, pop: 2.8, end: 3.06 };') && anim.text.includes('const TOTAL = T.end;') && !anim.text.includes('HOLD'),
     rarity: ['SSR', 'UR'].every((k) => anim.text.includes(k)),
     tiers: ["aura: 'mist'", "aura: 'ring'", "aura: 'gold'", "aura: 'prism'"].every((k) => anim.text.includes(k)) && ['tier: 1', 'tier: 2', 'tier: 3', 'tier: 4'].every((k) => anim.text.includes(k)) && ['drawHalo', 'drawOrbit', 'drawCornerFlares', 'drawShockRings', 'frameRing'].every((k) => anim.text.includes(k)),
-    net: anim.text.includes('drawNet') && anim.text.includes('drawRipple') && anim.text.includes('drawCore') && anim.text.includes('drawRays'),
+    net: anim.text.includes('drawTankScene') && anim.text.includes('ripplesAt') && anim.text.includes('bubblesAt') && anim.text.includes('drawBackdrop') && anim.text.includes('drawPopBubbles') && anim.text.includes('drawRays'),
     sync: anim.text.includes('if (!frozen && t >= TOTAL) enterAmbient()'),
     debug: anim.text.includes('window.__packAnim') && anim.text.includes('seek('),
     ambient: anim.text.includes('ambient') && anim.text.includes('AMBIENT_MS') && anim.text.includes('!ambient') && anim.text.includes('function stop()'),
@@ -151,13 +159,14 @@ const R = {
   tank: { status: tankjs.status, speed: tankjs.text.includes('speciesSpeed') && tankjs.text.includes('f.speed'), speeds: tankjs.text.includes('speeds()') && tankjs.text.includes('resize'), display: tankjs.text.includes('displayCmOf(f.size, f.id)') && tankjs.text.includes('displayPxOf(f.size, f.id)') && tankjs.text.includes('display()') },
 };
 
-need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.scrollbars && R.index.xpUi && R.index.xpAnim && R.index.navChamfer && R.index.revealOct && R.index.packScene && R.index.corners && R.index.btn && R.index.revealBtn && R.index.rvTag && R.index.btnShine && R.index.noIframe, 'index.html 标记不完整', R.index);
+need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.scrollbars && R.index.xpUi && R.index.xpAnim && R.index.navChamfer && R.index.revealOct && R.index.packScene && R.index.corners && R.index.btn && R.index.revealBtn && R.index.rvTag && R.index.btnShine && R.index.frameCanvas && R.index.noIframe, 'index.html 标记不完整', R.index);
 need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed && R.data.rarAlbonubes && R.data.rarCarassius && R.data.displayRule && R.data.actualSizeKept, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
-need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.xpAnim && R.css.revealOct && R.css.navChamfer && R.css.pxCapsule && R.css.chromeDim && R.css.artBright && R.css.translucent && R.css.pixelFx && R.css.noSmoothGradient && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.btnChunky && R.css.btnShine && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.revealSync && R.css.px360 && R.css.backdrop, 'ui.css 标记不完整', R.css);
-need(stage.status === 200 && R.stage.spinAtlas && R.stage.frames24 && R.stage.canvas2d && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 不符', R.stage);
-need(anim.status === 200 && R.anim.atlas && R.anim.card && R.anim.six && R.anim.pop && R.anim.rarity && R.anim.tiers && R.anim.net && R.anim.sync && R.anim.debug && R.anim.ambient && R.anim.noIframe, 'packanim.js 不符', R.anim);
-need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 图集不可取', R.spin);
+need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.xpAnim && R.css.revealOct && R.css.navChamfer && R.css.pxCapsule && R.css.chromeDim && R.css.artBright && R.css.translucent && R.css.pixelFx && R.css.noSmoothGradient && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.btnChunky && R.css.btnShine && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.revealSync && R.css.px360 && R.css.backdrop && R.css.frame, 'ui.css 标记不完整', R.css);
+need(stage.status === 200 && R.stage.tank && R.stage.noSpin && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 应改为鱼缸捞网待机场景', R.stage);
+need(scene.status === 200 && R.scene.draw, 'tankscene.js 鱼缸像素场景不符', R.scene);
+need(anim.status === 200 && R.anim.tank && R.anim.noSpin && R.anim.card && R.anim.phases && R.anim.pop && R.anim.rarity && R.anim.tiers && R.anim.net && R.anim.sync && R.anim.debug && R.anim.ambient && R.anim.noIframe, 'packanim.js 应为四阶段鱼缸捞鱼开包动画', R.anim);
+need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 历史图集仍应保留（旧资产不删）', R.spin);
 need(tankjs.status === 200 && R.tank.speed && R.tank.speeds && R.tank.display, 'tank2d.js 鱼速/尺寸标记不符', R.tank);
 {
   let so = null; try { so = JSON.parse(sizesRaw.text); } catch (e) {}

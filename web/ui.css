@@ -75,7 +75,7 @@ img, canvas { image-rendering: pixelated; }
 /* 四周叠底：自绘低明度蓝色背景（深海蓝渐变 + 中心冷光 + 像素点阵 + 暗角），铺满整个屏幕；
    画布固定 360×640（9:16 比例不变），屏幕多出的区域露出这层暗蓝背景，不放图片素材 */
 #backdrop {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; z-index: 0;
   background-color: #04121f;
   background-image:
     radial-gradient(96% 62% at 50% 42%, rgba(30, 95, 148, .20) 0%, rgba(13, 44, 77, .10) 48%, transparent 78%),
@@ -90,8 +90,13 @@ img, canvas { image-rendering: pixelated; }
   content: ""; position: absolute; inset: 0;
   background: radial-gradient(120% 100% at 50% 50%, transparent 44%, rgba(1, 7, 14, .74) 100%);
 }
+/* 画布外围：像素风屏幕边框（由 index.html fit() 在设备像素网格上绘制；画布无法填满屏幕时围绕四周） */
+#frameCanvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 1; pointer-events: none; image-rendering: pixelated;
+}
 #scaler {
-  position: absolute; left: 0; top: 0;
+  position: absolute; left: 0; top: 0; z-index: 2;
   width: 360px; height: 640px;  /* 固定 360×640 逻辑像素（9:16 比例不变）；由 fit() 取整数倍 k 居中放大 */
   overflow: hidden;
   transform-origin: 0 0;        /* fit() 用 translate(整数设备像素) + scale(k/dpr) 对齐，无半像素偏移 */
@@ -405,6 +410,8 @@ img, canvas { image-rendering: pixelated; }
 /* 卡包舞台容器：240×240，由 layout() 在舞台内按整数像素垂直居中（#packWrap margin-top） */
 #packWrap { position: relative; z-index: 1; width: 240px; height: 240px; flex: 0 0 auto; }
 #packCanvas { position: absolute; left: 0; top: 0; display: block; width: 240px; height: 240px; z-index: 1; filter: var(--art-fx); }
+/* 开包动画播放时隐藏待机鱼缸场景画布（动画画布用同一 tankscene 接管，避免双层叠影） */
+#stage.playing #packCanvas { visibility: hidden; }
 
 /* ═══ 稀有度菱形徽章（参考卡背四周漂浮的 R / SR / SSR / UR 像素菱形）：36×40 阶梯像素菱形 + 内凹深色菱形 + 12px 标签 ═══ */
 #stage .rar-d {
@@ -617,7 +624,7 @@ img, canvas { image-rendering: pixelated; }
 /* 开包动画层：只覆盖主内容区（y=70 以下），顶栏/导航始终可见、可点，不被动画遮挡 */
 #gachaFx {
   position: absolute; left: 0; right: 0; top: 70px; bottom: 0; z-index: 45; display: none;
-  background-color: #082236;
+  background-color: transparent;   /* 待机→入水→捞起阶段透明露出舞台场景；弹出阶段由画布自绘深海背景 */
   overflow: hidden;
 }
 #gachaFx.on { display: block; }
@@ -1010,7 +1017,7 @@ img, canvas { image-rendering: pixelated; }
 #packWrap .stc.br::after { right: -3px; bottom: -3px; }
 
 /* 开包动画覆盖层/* 开包动画覆盖层：Canvas2D 六镜（宽 360、高 = 逻辑屏高 H 的画布，容器自 y=70 起裁切）+ 「获得新鱼」像素标签 */
-.gacha-canvas { position: absolute; left: 0; top: -70px; display: block; width: 360px; height: 640px; }
+.gacha-canvas { position: absolute; left: 0; top: -70px; display: block; width: 360px; height: 640px; filter: var(--art-fx); }
 .ga-badge {
   position: absolute; left: 0; right: 0; top: calc(var(--cardTop, 124px) - 94px); z-index: 2; text-align: center; pointer-events: none;
   font-size: 24px; font-weight: 400; letter-spacing: 3px; line-height: 24px; color: #fff9e8;

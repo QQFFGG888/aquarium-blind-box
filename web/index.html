@@ -10,7 +10,7 @@
 <body>
 <!-- 像素画布：固定 360×640 逻辑像素（9:16 比例不变；= 640×360 竖屏美术颗粒），按设备像素取整数倍最邻近放大
      居中铺屏（1080P 屏 = 3× → 每颗逻辑像素 = 3×3 设备像素方格）；无法整除的四周空余露出暗色叠底的水族箱背景图 -->
-<div id="screen"><div id="backdrop" aria-hidden="true"></div><div id="scaler">
+<div id="screen"><div id="backdrop" aria-hidden="true"></div><canvas id="frameCanvas" aria-hidden="true"></canvas><div id="scaler">
 <!-- 加载界面：纯 HTML/CSS，先于脚本显示，boot 完成后淡出 -->
 <div id="loading" role="status" aria-live="polite">
   <div class="ld-box">
@@ -213,6 +213,108 @@
 // 720×1280 → k=2；更高分辨率 → k=4…；桌面小窗口若不足 1 倍才退回等比缩小（避免裁到屏外）。
 (function () {
   var W = 360, H0 = 640, scaler = document.getElementById('scaler');
+  var frameCv = document.getElementById('frameCanvas');
+  // 像素风屏幕边框：围绕 360×640 画布外侧绘制（切角 + 多层浮雕 + 角饰/刻度纹样），
+  // 逻辑像素网格与画布一致（1 逻辑像素 = k 设备像素），随 fit() 每次重算重绘；不遮挡画布内容。
+  function paintFrame(vw, vh, ox, oy, k) {
+    if (!frameCv) return;
+    var cw = Math.round(vw), ch = Math.round(vh);
+    if (frameCv.width !== cw || frameCv.height !== ch) { frameCv.width = cw; frameCv.height = ch; }
+    var g = frameCv.getContext('2d');
+    if (!g) return;
+    g.clearRect(0, 0, cw, ch);
+    g.imageSmoothingEnabled = false;
+    // 逻辑坐标 (x,y) → 设备像素；w/h 至少 1 设备像素
+    function P(x, y, w, h, color, alpha) {
+      if (w <= 0 || h <= 0) return;
+      var x0 = Math.round(ox + x * k), y0 = Math.round(oy + y * k);
+      var x1 = Math.round(ox + (x + w) * k), y1 = Math.round(oy + (y + h) * k);
+      if (x1 <= x0) x1 = x0 + 1;
+      if (y1 <= y0) y1 = y0 + 1;
+      g.globalAlpha = alpha == null ? 1 : alpha;
+      g.fillStyle = color;
+      g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      g.globalAlpha = 1;
+    }
+    // 2px 颗粒阶梯切角矩形路径
+    function chamferPath(x0, y0, w, h, c) {
+      var step = 2, n = Math.floor(c / step), pts = [], i;
+      function add(x, y) { pts.push([x, y]); }
+      add(x0 + c, y0); add(x0 + w - c, y0);
+      for (i = 0; i < n; i++) { var yy = y0 + (i + 1) * step; add(x0 + w - c + i * step, yy); add(x0 + w - c + (i + 1) * step, yy); }
+      add(x0 + w, y0 + c); add(x0 + w, y0 + h - c);
+      for (i = 0; i < n; i++) { var xx = x0 + w - (i + 1) * step; add(xx, y0 + h - c + i * step); add(xx, y0 + h - c + (i + 1) * step); }
+      add(x0 + w - c, y0 + h); add(x0 + c, y0 + h);
+      for (i = 0; i < n; i++) { var yb = y0 + h - (i + 1) * step; add(x0 + c - i * step, yb); add(x0 + c - (i + 1) * step, yb); }
+      add(x0, y0 + h - c); add(x0, y0 + c);
+      for (i = 0; i < n; i++) { var xt = x0 + (i + 1) * step; add(xt, y0 + c - i * step); add(xt, y0 + c - (i + 1) * step); }
+      var p = new Path2D();
+      p.moveTo(Math.round(ox + pts[0][0] * k), Math.round(oy + pts[0][1] * k));
+      for (i = 1; i < pts.length; i++) p.lineTo(Math.round(ox + pts[i][0] * k), Math.round(oy + pts[i][1] * k));
+      p.closePath();
+      return p;
+    }
+    function ring(dO, dI, cO, cI, color, alpha) {
+      var p = new Path2D();
+      p.addPath(chamferPath(-dO, -dO, W + 2 * dO, H0 + 2 * dO, cO));
+      p.addPath(chamferPath(-dI, -dI, W + 2 * dI, H0 + 2 * dI, cI));
+      g.globalAlpha = alpha == null ? 1 : alpha;
+      g.fillStyle = color;
+      g.fill(p, 'evenodd');
+      g.globalAlpha = 1;
+    }
+    function diamond(cx, cy, r, color, alpha) {
+      for (var dy = -r; dy <= r; dy++) {
+        var w = r - Math.abs(dy);
+        P(cx - w, cy + dy, 2 * w + 1, 1, color, alpha);
+      }
+    }
+    // 多层像素边框（外扩 4..15px，与主按钮同语言的 2px 颗粒阶梯切角 14/12/10/8/6）
+    ring(15, 13, 14, 12, '#03101f');
+    ring(13, 9, 12, 10, '#2f7fb4');
+    // 浮雕高光（上/左 2px 亮边）与暗边（下/右 2px）
+    P(-1, -13, 362, 2, '#6cc0f4');
+    P(-13, -1, 2, 642, '#4aa0d2');
+    P(-1, 651, 362, 2, '#0d2c4d');
+    P(371, -1, 2, 642, '#1b5a8e');
+    ring(9, 7, 10, 8, '#082236');
+    ring(7, 5, 8, 6, '#3a93dd');
+    ring(5, 4, 6, 5, '#082236');
+    // 四角菱形角饰（珊瑚橙，与激活页签/卡框点缀同色）：深色描边 + 亮边
+    var corners = [[-9, -9], [369, -9], [-9, 649], [369, 649]];
+    for (var ci = 0; ci < 4; ci++) {
+      var cx = corners[ci][0], cy = corners[ci][1];
+      diamond(cx, cy, 5, '#03101f');
+      diamond(cx, cy, 4, '#fc7f60');
+      diamond(cx, cy, 2, '#ffb29a');
+      P(cx - 2, cy - 2, 2, 2, '#ffe3d6');
+    }
+    // 四边中点纹样：菱形饰 + 短刻度排（长 12 / 短 4，2px 粗，与按钮刻度排同语言）
+    function sideMotif(cx, cy, horiz) {
+      diamond(cx, cy, 5, '#03101f');
+      diamond(cx, cy, 4, '#6cc0f4');
+      diamond(cx, cy, 2, '#fff9e8');
+      var offs = [9, 25, 33], lens = [12, 12, 4];
+      for (var s = -1; s <= 1; s += 2) {
+        for (var j = 0; j < 3; j++) {
+          var a = offs[j], len = lens[j];
+          if (horiz) {
+            var x = s > 0 ? cx + a : cx - a - len;
+            P(x, cy - 1, len, 2, '#4aa0d2');
+            P(x, cy - 1, len, 1, '#6cc0f4', 0.55);
+          } else {
+            var y = s > 0 ? cy + a : cy - a - len;
+            P(cx - 1, y, 2, len, '#4aa0d2');
+            P(cx - 1, y, 1, len, '#6cc0f4', 0.55);
+          }
+        }
+      }
+    }
+    sideMotif(180, -10, true);
+    sideMotif(180, 650, true);
+    sideMotif(-10, 320, false);
+    sideMotif(370, 320, false);
+  }
   function fit() {
     var dpr = window.devicePixelRatio || 1;
     var vw = window.innerWidth * dpr, vh = window.innerHeight * dpr;
@@ -226,6 +328,7 @@
     scaler.style.transform = 'translate(' + (ox / dpr) + 'px,' + (oy / dpr) + 'px) scale(' + (k / dpr) + ')';
     scaler.style.setProperty('--k', k);
     scaler.style.setProperty('--H', H0 + 'px');
+    paintFrame(vw, vh, ox, oy, k);
     window.dispatchEvent(new CustomEvent('scalerfit', { detail: { W: W, H: H0, k: k } }));
   }
   fit();

@@ -180,6 +180,8 @@ function stopGachaFx() {
   if (wrap) { wrap.classList.remove('on', 'ambient'); wrap.innerHTML = ''; }
   const rv = $('v-reveal');
   if (rv) rv.classList.remove('fx-bg');
+  const stEl = $('stage');
+  if (stEl) stEl.classList.remove('playing');   // 揭下待机画布遮罩，恢复 idk 待机鱼缸场景
 }
 
 /* 整数像素布局：逻辑画布固定 360×640（9:16 比例不变；四周空余由 #backdrop 暗色水族箱背景填充）。
@@ -220,15 +222,18 @@ function animLayout() {
   return { H, packTop, cardTop: revealCardTop(H) };
 }
 
-/* 开包动画：捞网 → 搅动 → 出卡（6 镜关键帧 · 2.82s 落定即交棒 · Canvas2D 像素动画）
-   抽中的鱼按稀有度驱动动画复杂度、动效强度与卡面环绕光效；点击画面可跳过。
-   卡面落定的同一帧即切到揭示页：卡面 + 「获得新鱼」+「收好卡片」按钮 + 经验标签同步出现（无落定停顿延迟）。
-   落定后背景与环绕光效继续在揭示页背后播放（不突然消失），直到 stopGachaFx() 才停。 */
+/* 开包动画：concept A 玻璃鱼缸捞网捕捞（4 阶段：静水待机 0.0s / 入水搅动 0.9s / 捞起鱼影 1.8s / 弹出卡牌 2.8s，3.06s 落定即交棒）
+   抽中的鱼按稀有度驱动卡面环绕光效与弹出强度；点击画面可跳过。
+   待机鱼缸画布在动画期间隐藏（由动画画布绘制同一套 tankscene 场景，无缝衔接），落定同一帧切到揭示页：
+   卡面 + 「获得新鱼」+「收好卡片」按钮 + 经验标签同步出现；落定后背景与环绕光效继续在揭示页背后播放。 */
 async function playGachaAnim(f) {
   const wrap = $('gachaFx');
   if (!wrap) return null;
   stopGachaFx();
   wrap.innerHTML = '';
+  const stEl = $('stage');
+  if (stEl) stEl.classList.add('playing');   // 隐藏待机鱼缸画布，由动画画布接管同一场景
+  if (stage) stage.stop();
   const badge = document.createElement('div');
   badge.className = 'ga-badge'; badge.setAttribute('aria-hidden', 'true'); badge.textContent = '获得新鱼';
   wrap.appendChild(badge);
@@ -241,6 +246,7 @@ async function playGachaAnim(f) {
   } catch (e) {
     console.warn('[pack] 动画失败', e);
     stopGachaFx();
+    if (stage) { stage.idle(); stage.start(); }
     return null;
   }
 }

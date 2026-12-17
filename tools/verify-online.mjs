@@ -176,7 +176,7 @@ const boot = await page.evaluate(() => ({
       rayImg: cs('#stageFx .ray') ? cs('#stageFx .ray').backgroundImage : '', rayClip: cs('#stageFx .ray') ? (cs('#stageFx .ray').clipPath || '') : '',
       rars: [...document.querySelectorAll('#stage .rar-d')].map((e) => ({ r: e.dataset.r, txt: e.textContent, rect: lsc('#stage .rar-d[data-r="' + e.dataset.r + '"]'), bg: getComputedStyle(e).backgroundColor, clip: (getComputedStyle(e).clipPath || '').slice(0, 40), inner: getComputedStyle(e, '::before').backgroundColor, fstyle: getComputedStyle(e.querySelector('b')).fontStyle })),
       quotaClip: cs('#quota').clipPath || '', quotaInner: cs('#quota', '::before') ? cs('#quota', '::before').backgroundColor : '', qbtnClip: cs('#qBtn').clipPath || '', qbtnBg: cs('#qBtn').backgroundColor,
-      packFieldImg: cs('#packBtn .pb-field').backgroundImage || '', packFieldDot: (cs('#packBtn .pb-field').backgroundImage || '').includes('data:image/svg+xml'), packTicks: (cs('#packBtn .pb-field', '::before').backgroundImage || '').includes('data:image/svg+xml'), packTicksSize: cs('#packBtn .pb-field', '::before').backgroundSize,
+      packFieldImg: cs('#packBtn .pb-field').backgroundImage || '', packFieldDot: (cs('#packBtn .pb-field').backgroundImage || '').includes('data:image/svg+xml'), packFieldSize: cs('#packBtn .pb-field').backgroundSize, packTicks: (cs('#packBtn .pb-field', '::before').backgroundImage || '').includes('data:image/svg+xml'), packTicksSize: cs('#packBtn .pb-field', '::before').backgroundSize,
       tbPanelImg: cs('#topbar .tb-panel').backgroundImage || '',
     };
   })(),
@@ -213,6 +213,19 @@ const boot = await page.evaluate(() => ({
       txtInBtn: txt.left >= br.left && txt.right <= br.right && txt.top >= br.top && txt.bottom <= br.bottom,
       icoInField: ico.left >= field.left && ico.right <= field.right && ico.top >= field.top && ico.bottom <= field.bottom,
       icoSize: [Math.round(ico.width / sc), Math.round(ico.height / sc)], txtFs: getComputedStyle(document.querySelector('#packBtn .pb-txt')).fontSize,
+      layerGeom: (() => {
+        const deep = document.querySelector('#packBtn .pb-deep'), mid = document.querySelector('#packBtn .pb-mid'), hi = document.querySelector('#packBtn .pb-hi'), fld = document.querySelector('#packBtn .pb-field');
+        if (!deep || !mid || !hi || !fld) return null;
+        const r0 = deep.getBoundingClientRect();
+        const ins = (e) => Math.round((e.getBoundingClientRect().top - r0.top) / sc);
+        return {
+          midInset: ins(mid), hiInset: ins(hi), fieldInset: ins(fld),
+          fieldW: Math.round(fld.getBoundingClientRect().width / sc), fieldH: Math.round(fld.getBoundingClientRect().height / sc),
+          midShadow: getComputedStyle(mid).boxShadow, fieldShadow: getComputedStyle(fld).boxShadow,
+          deepClip: (getComputedStyle(deep).clipPath || '').slice(0, 100), fieldClip: (getComputedStyle(fld).clipPath || '').slice(0, 100),
+          fieldBgSize: getComputedStyle(fld).backgroundSize, shine: !!document.querySelector('#packBtn .pb-field .pb-shine'),
+        };
+      })(),
     };
   })(),
 }));
@@ -324,7 +337,7 @@ const rarRects = rars.map((x) => (x.rect || []).join(',')).join(' ');
 check(rars.length === 4 && rarTxt === 'R/SR/SSR/UR' && new Set(rars.map((x) => x.bg)).size === 4 && rars.every((x) => x.rect && x.rect[2] === 36 && x.rect[3] === 40 && /^polygon\(16px/.test(x.clip) && x.inner !== x.bg && x.fstyle === 'normal'), '抽卡舞台应漂浮 R/SR/SSR/UR 四枚 36×40 阶梯像素菱形徽章（正体 12px 标签 + 内凹深色菱形）', rars);
 check(rarRects === '22,164,36,40 302,164,36,40 22,328,36,40 302,328,36,40', '稀有度菱形徽章应左右对称分布在卡包两侧（不重叠卡包 60..300）', rarRects);
 check(PX && /^polygon\(5px 0/.test(PX.quotaClip || '') && /^polygon\(3px 0/.test(PX.qbtnClip || '') && PX.qbtnBg === 'rgb(22, 74, 120)', '卡包补给条应为像素阶梯圆角线框（切角 5/4）与切角领取按钮（切角 3）', { quota: PX && PX.quotaClip.slice(0, 32), qbtn: PX && PX.qbtnClip.slice(0, 32), bg: PX && PX.qbtnBg });
-check(PX && PX.packFieldDot && PX.packTicks && PX.packTicksSize === '140px 5px', '开启卡包按钮面板应为像素点阵贴图 + 顶部刻度排（1:1 像素，无渐变）', { dot: PX && PX.packFieldDot, ticks: PX && PX.packTicks, size: PX && PX.packTicksSize });
+check(PX && PX.packFieldDot && PX.packFieldSize === '8px 8px' && PX.packTicks && PX.packTicksSize === '156px 7px', '开启卡包按钮面板应为 8px 大颗粒点阵贴图 + 顶部加粗刻度排（156×7，1:1 像素，无渐变）', { dot: PX && PX.packFieldDot, tile: PX && PX.packFieldSize, ticks: PX && PX.packTicks, size: PX && PX.packTicksSize });
 check(H.title === '水族箱盲盒' && H.titleFs === 24, '标题「水族箱盲盒」应为 24px（Zpix 12px 字模 2×，放大突出且对齐颗粒网格）', { title: H.title, fs: H.titleFs });
 check(H.titleRect && H.plateRect && H.titleRect[0] > H.plateRect[0] && H.titleRect[0] + H.titleRect[2] <= H.plateRect[0] + H.plateRect[2] && H.titleRect[1] >= H.plateRect[1] && H.titleRect[1] + H.titleRect[3] <= H.plateRect[1] + H.plateRect[3], '放大标题应完整落在标题名牌内（不裁切/不溢出）', { title: H.titleRect, plate: H.plateRect });
 check(!H.crest && H.studs === 4 && H.sboxCount === 2, '标题左侧菱形徽章应已删除；四角菱钉/两信息盒（卡包/图鉴）结构应完整', { crest: H.crest, studs: H.studs, sbox: H.sboxCount });
@@ -353,6 +366,8 @@ check(boot.btn.zigs === 0 && boot.btn.layers === 3 && boot.btn.icoSize[0] >= 12 
 check(boot.btn.txtColor === 'rgb(255, 249, 232)' && boot.btn.fieldBg === 'rgb(16, 57, 92)', '开启卡包按钮应为奶白字 + 深蓝卡框面板（卡牌边框同语言新配色）', boot.btn);
 check(boot.btn.octClip && boot.btn.fieldBgImg.length > 0 && !/gradient/.test(boot.btn.fieldBgImg), '开启卡包按钮应为八边形阶梯切角边框，且面板不使用条纹/渐变填充（点阵贴图）', { oct: boot.btn.octClip, bgImg: boot.btn.fieldBgImg.slice(0, 60) });
 check(boot.btn.rect[2] === 240 && boot.btn.rect[3] === 66 && boot.btn.txtInBtn && boot.btn.icoInField && boot.btn.hit === 'packBtn', '开启卡包按钮尺寸 240×66/内部布局/命中异常', boot.btn);
+check(boot.btn.layerGeom && boot.btn.layerGeom.midInset === 2 && boot.btn.layerGeom.hiInset === 6 && boot.btn.layerGeom.fieldInset === 8 && boot.btn.layerGeom.fieldW === 224 && boot.btn.layerGeom.fieldH === 50 && boot.btn.layerGeom.fieldBgSize === '8px 8px', '开启卡包按钮边框应加粗：2px 外描边 + 4px 浮雕边 + 2px 内暗线 + 2px 内亮线（inset 2/6/8，面板 224×50，8px 大颗粒点阵）', boot.btn.layerGeom);
+check(boot.btn.layerGeom && / 3px 0px 0px 0px inset/.test(boot.btn.layerGeom.midShadow) && /0px 0px 0px 2px inset/.test(boot.btn.layerGeom.fieldShadow) && /^polygon\(14px 0(px)?, calc\(100% - 14px\) 0(px)?, calc\(100% - 14px\) 2px, calc\(100% - 12px\) 2px/.test(boot.btn.layerGeom.deepClip || '') && /^polygon\(6px 0(px)?, calc\(100% - 6px\) 0(px)?, calc\(100% - 6px\) 2px, calc\(100% - 4px\) 2px/.test(boot.btn.layerGeom.fieldClip || ''), '按钮边框应为加粗浮雕（3px 高光斜面）+ 2px 颗粒阶梯切角（4 角对称阶梯）', { midShadow: boot.btn.layerGeom && boot.btn.layerGeom.midShadow.slice(0, 70), fieldShadow: boot.btn.layerGeom && boot.btn.layerGeom.fieldShadow.slice(0, 70), deep: (boot.btn.layerGeom && boot.btn.layerGeom.deepClip || '').slice(0, 70), field: (boot.btn.layerGeom && boot.btn.layerGeom.fieldClip || '').slice(0, 70) });
 const bootOwned = parseInt(boot.dexN, 10) || 0;
 // 旋转动画推进：约 0.75s 后帧号应变化、clock 递增
 const s1 = boot.stage;
@@ -361,6 +376,34 @@ const s2 = await page.evaluate(() => window.__packStage.debug());
 out.stageMove = { from: s1, to: s2 };
 check(s2.frame !== s1.frame && s2.clock > s1.clock, '旋转卡包帧未随时间推进', out.stageMove);
 await page.screenshot({ path: 'shots/online-pack.png' });
+// 开启卡包按钮循环反光：慢速扫过（约 2.56s/轮）→ 停约 5.44s → 循环（WAAPI 定位到指定相位验证）
+const shine = await page.evaluate(() => {
+  const el = document.querySelector('#packBtn .pb-shine');
+  if (!el) return null;
+  const cs = getComputedStyle(el);
+  const a = document.getElementById('packBtn').getAnimations({ subtree: true }).find((x) => x.animationName === 'pbSheen');
+  const tx = () => { const m = /matrix\(([^)]+)\)/.exec(getComputedStyle(el).transform); if (!m) return null; const p = m[1].split(',').map(Number); return p.length >= 6 ? Math.round(p[4]) : null; };
+  const o = { exists: true, animName: cs.animationName, dur: cs.animationDuration, timing: cs.animationTimingFunction, iter: cs.animationIterationCount, bg: (cs.backgroundImage || '').includes('data:image/svg+xml'), bgSize: cs.backgroundSize, hasAnim: !!a };
+  if (a) {
+    const dur = a.effect.getTiming().duration;
+    o.durMs = dur;
+    a.pause();
+    a.currentTime = 0; o.tx0 = tx();
+    a.currentTime = dur * 0.20; o.txSweep = tx();
+    a.currentTime = dur * 0.32; o.txEnd = tx();
+    a.currentTime = dur * 0.60; o.txIdle = tx();
+    a.currentTime = dur * 0.20;   // 停在扫过中段供截图
+    window.__shineAnim = a;
+  }
+  return o;
+});
+out.btnShine = shine;
+check(shine && shine.exists && shine.animName === 'pbSheen' && shine.dur === '8s' && shine.iter === 'infinite' && /^steps\(30/.test(shine.timing || '') && shine.bg && shine.bgSize === '56px 62px' && shine.hasAnim, '开启卡包按钮应有循环反光动画（pbSheen 8s infinite steps(30) 像素光带）', shine);
+check(shine && shine.durMs === 8000 && shine.tx0 === -64 && shine.txSweep > -20 && shine.txSweep < 260 && shine.txEnd === 296 && shine.txIdle === 296, '反光动画应慢速扫过（约 2.56s/轮）后停约 5.44s 再播（空闲段光带回屏外再循环）', shine);
+await sleep(180);
+await page.screenshot({ path: 'shots/online-pack-shine.png' });
+await page.locator('#packBtn').screenshot({ path: 'shots/online-pack-btn.png' });
+await page.evaluate(() => { const a = window.__shineAnim; if (a) { a.currentTime = 0; a.play(); } });
 
 // ── 2.5) 卡包补给：领取 5 个 → 2:00 冷却倒计时 → 到期自动刷新回满 ──
 await page.click('#qBtn');
@@ -545,6 +588,20 @@ const rev = await page.evaluate(() => {
     btnLayers: btn ? btn.querySelectorAll('.pb-l').length : 0,
     btnField: !!(btn && btn.querySelector('.pb-field')), btnIco: !!(btn && btn.querySelector('.pb-ico')),
     btnClip: (() => { const d = btn?.querySelector('.pb-deep'); return d ? (getComputedStyle(d).clipPath || '') : ''; })(),
+    btnGeom: (() => {
+      if (!btn) return null;
+      const deep = btn.querySelector('.pb-deep'), mid = btn.querySelector('.pb-mid'), hi = btn.querySelector('.pb-hi'), fld = btn.querySelector('.pb-field');
+      if (!deep || !mid || !hi || !fld) return null;
+      const r0 = deep.getBoundingClientRect();
+      const ins = (e) => Math.round((e.getBoundingClientRect().top - r0.top) / sc);
+      return {
+        midInset: ins(mid), hiInset: ins(hi), fieldInset: ins(fld),
+        fieldW: Math.round(fld.getBoundingClientRect().width / sc), fieldH: Math.round(fld.getBoundingClientRect().height / sc),
+        midShadow: getComputedStyle(mid).boxShadow, fieldShadow: getComputedStyle(fld).boxShadow,
+        deepClip: (getComputedStyle(deep).clipPath || '').slice(0, 100), fieldClip: (getComputedStyle(fld).clipPath || '').slice(0, 100),
+        fieldBgSize: getComputedStyle(fld).backgroundSize, shine: btn.querySelectorAll('.pb-shine').length,
+      };
+    })(),
     btnCount: v.querySelectorAll('.btns .btn').length, peek: !!document.getElementById('btnPeek'),
     packN: document.getElementById('packN')?.textContent || '', dexN: document.getElementById('dexN')?.textContent || '',
     ownedCount: Object.keys(window.__ui.S.owned).length, opened: window.__ui.S.opened,
@@ -571,7 +628,8 @@ check(rev.animName === 'none' && rev.cardTransform === 'none', '揭示卡面不�
 check(!rev.peek && rev.btnCount === 1, '揭示页应仅保留「收好卡片」按钮（查看卡片已删除）', { peek: rev.peek, btnCount: rev.btnCount });
 check(rev.btnRect && rev.btnRect[2] === 210 && rev.btnRect[3] === 46 && Math.abs(rev.btnRect[0] + rev.btnRect[2] / 2 - 180) <= 1 && rev.btnIn, '「收好卡片」按钮应为 210×46 并居中在屏内', { rect: rev.btnRect, in: rev.btnIn });
 check(rev.btnFs === 24 && rev.btnColor === 'rgb(255, 249, 232)' && rev.btnBg === 'rgb(16, 57, 92)', '「收好卡片」按钮应为深海蓝卡框面板（#10395c）+ 奶白 24px 字', { fs: rev.btnFs, color: rev.btnColor, bg: rev.btnBg });
-check(rev.btnLayers === 3 && rev.btnField && rev.btnIco && /^polygon\(8px 0(px)?,/.test(rev.btnClip || ''), '「收好卡片」按钮应与「开启卡包」同风格：三层八边形切角（8/7/5/4px）+ 面板 + 迷你卡框徽', { layers: rev.btnLayers, field: rev.btnField, ico: rev.btnIco, clip: (rev.btnClip || '').slice(0, 40) });
+check(rev.btnLayers === 3 && rev.btnField && rev.btnIco && /^polygon\(12px 0(px)?,/.test(rev.btnClip || ''), '「收好卡片」按钮应与「开启卡包」同风格：三层八边形 2px 颗粒阶梯切角（12/10/6/4px）+ 面板 + 迷你卡框徽', { layers: rev.btnLayers, field: rev.btnField, ico: rev.btnIco, clip: (rev.btnClip || '').slice(0, 40) });
+check(rev.btnGeom && rev.btnGeom.midInset === 2 && rev.btnGeom.hiInset === 6 && rev.btnGeom.fieldInset === 8 && rev.btnGeom.fieldW === 194 && rev.btnGeom.fieldH === 30 && rev.btnGeom.fieldBgSize === '8px 8px' && / 3px 0px 0px 0px inset/.test(rev.btnGeom.midShadow) && /0px 0px 0px 2px inset/.test(rev.btnGeom.fieldShadow) && rev.btnGeom.shine === 0, '「收好卡片」按钮边框应同步加粗（inset 2/6/8、3px 浮雕高光、2px 内亮线、8px 大颗粒点阵；仅开启卡包按钮带反光层）', rev.btnGeom);
 check(brightOf(rev.faceFilter) > 1.02 && satOf(rev.faceFilter) >= 1, '揭示页卡面应微提明（brightness>1.02），使核心画面更突出', rev.faceFilter);
 check(rev.fxOn && rev.fxAmbient && rev.fxBg && rev.fxPointer === 'none' && !rev.badgeOn, '揭示页背后应继续播放背景动效：画布保留待机、透明底、不拦点击、动画层标签已交接', { fxOn: rev.fxOn, fxAmbient: rev.fxAmbient, fxBg: rev.fxBg, fxPointer: rev.fxPointer, badgeOn: rev.badgeOn });
 check(rev.rvTag && rev.rvTag.text === '获得新鱼' && rev.rvTag.display !== 'none' && rev.rvTag.opacity > 0.9 && rev.rvTag.top === 72, '揭示页「获得新鱼」标签应在卡面上方原位显示（与原动画标签同一位置，落定后不消失）', rev.rvTag);

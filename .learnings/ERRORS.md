@@ -132,6 +132,8 @@
 | W36 | 为「上下占满屏幕」把逻辑高度改成自适应（360×800），画面比例被改坏（9:16 → 9:20），布局纵向变形 | 像素游戏的整数倍缩放必须**保持设计宽高比**：逻辑画布固定 360×640，只放大不拉伸；除不尽的空余区域用暗色叠底的水族箱背景层（`#backdrop`：tank_bg.png cover + brightness/saturate + 深蓝遮罩）填充，而不是改逻辑尺寸。→ 见 `LEARNINGS.md` §2.16、提交 `4af77e9`。 |
 | W37 | 自定义滚动条一直不显示（`.off` 常驻，rect 全 0） | `measure()` 先读 `bar.clientHeight` 再移除 `.off`，隐藏态 `display:none` 下恒为 0 直接 return → 永远回不来。→ 测量前先 `bar.classList.remove('off')`，量完不满足再 add。 |
 | W38 | 删掉图鉴 HTML 名称/拉丁名后，卡片下方仍显示鱼名 | 缩略卡 PNG 本身由 `docs/card-faces/cards.js drawThumb` 烘焙了 `drawText(card.short||card.name)` 名牌文字。→ 改 `drawThumb` 名牌只画菱形饰并 `node tools/export_web_cards.mjs` 重导 24 张 thumb（只改 cards.js 不够，web/assets/thumbs 必须重导）。 |
+| W39 | 本地截图 `shots/r8-pack.png` 卡包页发灰、带一层半透明遮罩 | 只 `sleep(700)` 时 `#loading`（450ms 淡出）尚未加 `.done`，遮罩还在画面上。→ 截图前等 `#loading.done`（或 `sleep(1300)`）再截。 |
+| W40 | 第九轮改版后 `verify-online.mjs` 首跑唯一失败：`sbox: 2`（断言期望 3） | 顶栏第三信息盒 `s-lv` 被经验条 `#xpBox` 取代，旧断言仍按「三信息盒」硬编码。→ 断言改为 2 个信息盒（卡包/图鉴）+ `#xpBox` 独立断言。教训：调整顶栏结构后同步核对 sbox 计数与 audit 标记。 |
 
 ---
 

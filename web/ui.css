@@ -107,8 +107,8 @@ img, canvas { image-rendering: pixelated; }
 #loading, #cardModal, #sheet, #toast { position: absolute; }
 
 /* ───────── 顶部信息栏（卡框铭牌 · 卡面 v15 设计语言 · 深海蓝/奶白/珊瑚橙） ─────────
-   总高 70：外框 (4,3) 352×66；第一行 32（标题名牌左对齐 146×32 / 分隔线 / 三信息盒 54/50/46）；
-   第二行 20（三枚 104×18 页签，激活 104×20）。 */
+   总高 70：外框 (4,3) 352×66；第一行 32（标题名牌左对齐 146×32 / 分隔线 / 卡包·图鉴信息盒 70/84）；
+   第二行 18（等级经验条：Lv 铭牌 46×18 + 经验进度条 + 当前/所需数值）。 */
 #topbar {
   position: absolute; left: 0; top: 0; width: 360px; height: 70px; z-index: 5;
 }
@@ -177,9 +177,8 @@ img, canvas { image-rendering: pixelated; }
 #topbar .s-k { position: absolute; left: 6px; top: 2px; display: flex; align-items: center; gap: 2px; height: 12px; font-size: 12px; line-height: 12px; letter-spacing: 0; color: #a9d8ef; text-shadow: 1px 1px 0 #03101f; white-space: nowrap; }
 #topbar .kd { display: block; width: 3px; height: 3px; background: #4aa0d2; clip-path: polygon(1px 0, 2px 0, 2px 1px, 3px 1px, 3px 2px, 2px 2px, 2px 3px, 1px 3px, 1px 2px, 0 2px, 0 1px, 1px 1px); flex: 0 0 auto; }
 #topbar .s-v { position: absolute; left: 6px; top: 14px; display: block; height: 12px; font-size: 12px; line-height: 12px; font-weight: 400; color: #fff9e8; white-space: nowrap; text-shadow: 0 1px 0 #03101f; }
-#topbar .s-pack { left: 184px; width: 54px; }
-#topbar .s-dex { left: 241px; width: 50px; }
-#topbar .s-lv { left: 294px; width: 46px; }
+#topbar .s-pack { left: 174px; width: 70px; }
+#topbar .s-dex { left: 256px; width: 84px; }
 #topbar .s-pack .s-k, #topbar .s-pack .s-v { left: 8px; }
 #topbar .s-accent { position: absolute; left: 0; top: 4px; width: 2px; height: 20px; background: #fc7f60; box-shadow: inset 1px 0 0 #ffb29a; }
 #topbar .s-pack .kd { background: #fc7f60; }
@@ -188,35 +187,71 @@ img, canvas { image-rendering: pixelated; }
 #topbar .dexv em { font-style: normal; font-size: 12px; line-height: 12px; color: #a9d8ef; text-shadow: 1px 1px 0 #03101f; }
 #topbar .pbar { position: absolute; left: 4px; right: 4px; bottom: 1px; height: 2px; background: #03101f; }
 #topbar .pbar i { display: block; height: 100%; width: 0; background: #4aa0d2; box-shadow: 1px 0 0 #a8dcf5; }
-#topbar .lvpips { position: absolute; right: 4px; top: 17px; display: flex; gap: 2px; }
-#topbar .lvpips i { display: block; width: 3px; height: 3px; background: #235f8a; clip-path: polygon(1px 0, 2px 0, 2px 1px, 3px 1px, 3px 2px, 2px 2px, 2px 3px, 1px 3px, 1px 2px, 0 2px, 0 1px, 1px 1px); }
-#topbar .lvpips i.on { background: #4aa0d2; }
 #topbar .s-pack.alert { border-color: #ce4a34; box-shadow: inset 0 1px 0 #ffb29a, inset 0 -1px 0 #5c1d12, inset 1px 0 0 #fc7f60, inset -1px 0 0 #5c1d12; }
 #topbar .s-pack.alert .s-accent { background: #ffb29a; box-shadow: inset 1px 0 0 #fff9e8; }
 #topbar .s-pack.alert .s-v { color: #ffb29a; text-shadow: 0 1px 0 #5c1d12; }
 
-/* 导航页签（对应卡面分页条）：三枚 104×18 缎带牌；激活上浮 2px（104×20）+ 两侧 4×4 菱钉 + 2px 珊瑚底线 */
-#topbar .tabs { position: absolute; left: 14px; top: 40px; width: 324px; height: 20px; display: flex; gap: 6px; align-items: flex-end; }
-#topbar .tab {
-  position: relative; width: 104px; height: 18px; display: flex; align-items: center; justify-content: center;
+/* 等级经验条组件（顶栏第二行）：Lv 铭牌 46×18 + 分段经验进度条 + 「当前/所需」数值 */
+#topbar .xp { position: absolute; left: 8px; top: 40px; width: 336px; height: 18px; }
+#topbar .xp-lv {
+  position: absolute; left: 0; top: 0; width: 46px; height: 18px;
+  display: flex; align-items: center; justify-content: center; gap: 2px;
+  background-color: #164a78; border: 1px solid #04162a;
+  box-shadow: inset 0 2px 0 #2f7fb4, inset 0 -2px 0 #0b3558, inset 2px 0 0 #2070a6, inset -2px 0 0 #0e3c61;
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 1px) calc(100% - 2px), calc(100% - 1px) calc(100% - 1px), calc(100% - 2px) calc(100% - 1px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 1px 2px, 1px 1px, 2px 1px);
+  color: #fff9e8; font-size: 12px; line-height: 12px; text-shadow: 0 1px 0 #03101f; white-space: nowrap;
+}
+#topbar .xp-lv .xpl { color: #a9d8ef; }
+#topbar .xp-lv b { font-weight: 400; }
+#topbar .xp-bar {
+  position: absolute; left: 50px; right: 0; top: 0; height: 18px; background: #04162a;
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 1px) calc(100% - 2px), calc(100% - 1px) calc(100% - 1px), calc(100% - 2px) calc(100% - 1px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 1px 2px, 1px 1px, 2px 1px);
+}
+#topbar .xp-track { position: absolute; inset: 1px; display: block; background: #061b2e; box-shadow: inset 0 1px 0 #2f7fb4, inset 2px 0 0 #1a4f7a, inset 0 -1px 0 #0b2a44; }
+#topbar .xp-fill {
+  position: absolute; left: 3px; top: 3px; bottom: 3px; width: 0; overflow: hidden;
+  background-color: #1e5f94;
+  background-image: repeating-linear-gradient(90deg, transparent 0 7px, rgba(4, 22, 42, .55) 7px 8px), linear-gradient(180deg, rgba(168, 220, 245, .35), transparent 55%);
+  box-shadow: inset 0 1px 0 #6ec0e8, inset 0 -1px 0 #0d2c4d;
+}
+#topbar .xp-txt { position: absolute; right: 5px; top: 3px; display: block; height: 12px; font-size: 12px; line-height: 12px; color: #fff9e8; text-shadow: 1px 0 0 #03101f, -1px 0 0 #03101f, 0 1px 0 #03101f, 0 -1px 0 #03101f; white-space: nowrap; }
+#topbar .xp.lvup .xp-bar { animation: xpFlash .36s steps(3) 3; }
+#topbar .xp.lvup .xp-lv { animation: lvPulse .36s steps(3) 3; }
+@keyframes xpFlash { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.65); } }
+@keyframes lvPulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+#topbar .s-v.bump { animation: numBump .36s steps(3) 2; }
+@keyframes numBump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+
+/* ═══════════ 底部导航栏：抽卡 / 图鉴 / 水族箱（固定于页面底端，三枚缎带页签） ═══════════ */
+#nav.bnav {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 46px; z-index: 50;
+  display: flex; align-items: flex-end; gap: 6px;
+  padding: 0 12px 4px;
+  background-color: #082a44;
+  background-image: linear-gradient(180deg, rgba(168, 220, 245, .07), transparent 45%);
+  border-top: 2px solid #4aa0d2;
+  box-shadow: 0 -1px 0 #04162a, inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #051624;
+}
+#nav .tab {
+  position: relative; flex: 1 1 0; height: 32px; display: flex; align-items: center; justify-content: center;
   margin: 0; padding: 0; font-family: inherit; font-size: 12px; line-height: 12px; letter-spacing: 1px; cursor: pointer;
   color: #9fcbe4; background: #0b2c47; border: 1px solid #04162a; text-shadow: 0 1px 0 #03101f;
   box-shadow: inset 0 1px 0 #03101f, inset 0 -1px 0 #14466d, inset 1px 0 0 #06182a, inset -1px 0 0 #06182a;
   clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 1px) calc(100% - 2px), calc(100% - 1px) calc(100% - 1px), calc(100% - 2px) calc(100% - 1px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 1px 2px, 1px 1px, 2px 1px);
   outline: none;
 }
-#topbar .tab.on {
-  height: 20px; color: #fff9e8; background-color: #1e5f94;
+#nav .tab.on {
+  height: 34px; color: #fff9e8; background-color: #1e5f94;
   background-image: linear-gradient(180deg, rgba(168, 220, 245, .22), transparent 45%);
   box-shadow: inset 0 2px 0 #6ec0e8, inset 0 -2px 0 #0d2c4d, inset 2px 0 0 rgba(168, 220, 245, .40), inset -2px 0 0 rgba(13, 44, 77, .55);
   text-shadow: 1px 0 0 #04162a, -1px 0 0 #04162a, 0 -1px 0 #04162a, 0 1px 0 #04162a, 1px 1px 0 #04162a, -1px 1px 0 #04162a, 1px -1px 0 #04162a, -1px -1px 0 #04162a, 0 2px 0 #03101f;
 }
-#topbar .tab.on::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 1px; height: 2px; background: #fc7f60; box-shadow: inset 0 1px 0 #ffb29a; }
-#topbar .tstud { display: none; position: absolute; top: 7px; width: 4px; height: 4px; background: #04162a; clip-path: polygon(1px 0, 3px 0, 3px 1px, 4px 1px, 4px 3px, 3px 3px, 3px 4px, 1px 4px, 1px 3px, 0 3px, 0 1px, 1px 1px); }
-#topbar .tstud::before { content: ""; position: absolute; left: 1px; top: 1px; width: 2px; height: 2px; background: #f0e3c4; }
-#topbar .tstud.l { left: 5px; }
-#topbar .tstud.r { right: 5px; }
-#topbar .tab.on .tstud { display: block; }
+#nav .tab.on::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 1px; height: 2px; background: #fc7f60; box-shadow: inset 0 1px 0 #ffb29a; }
+#nav .tstud { display: none; position: absolute; top: 12px; width: 4px; height: 4px; background: #04162a; clip-path: polygon(1px 0, 3px 0, 3px 1px, 4px 1px, 4px 3px, 3px 3px, 3px 4px, 1px 4px, 1px 3px, 0 3px, 0 1px, 1px 1px); }
+#nav .tstud::before { content: ""; position: absolute; left: 1px; top: 1px; width: 2px; height: 2px; background: #f0e3c4; }
+#nav .tstud.l { left: 8px; }
+#nav .tstud.r { right: 8px; }
+#nav .tab.on .tstud { display: block; }
 
 /* ───────── 视图 ───────── */
 #main { position: static; flex: 1; min-height: 0; }
@@ -226,7 +261,7 @@ img, canvas { image-rendering: pixelated; }
 /* ═══════════ 抽卡舞台 ═══════════ */
 #v-pack {
   flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
-  padding: 70px 0 4px;
+  padding: 70px 0 50px;   /* 底部留出 46px 导航栏 */
   background-color: #04162a;
 }
 
@@ -406,6 +441,22 @@ img, canvas { image-rendering: pixelated; }
 }
 #btnNext:active { transform: translateY(2px); filter: drop-shadow(0 1px 0 rgba(2, 12, 14, .66)) brightness(.95); }
 
+/* 抽卡正向反馈：稀有度经验标签 + 升级奖励标签（位于「收好卡片」下方） */
+.gain { display: flex; align-items: center; justify-content: center; gap: 6px; height: 18px; }
+.gain.empty { visibility: hidden; }
+.gain .g-xp {
+  display: inline-block; height: 18px; padding: 2px 6px; font-size: 12px; line-height: 12px; white-space: nowrap;
+  color: #fff9e8; background-color: #0f3d62; border: 1px solid #4aa0d2;
+  box-shadow: inset 0 1px 0 #2f7fb4, 0 1px 0 #03101f; text-shadow: 1px 1px 0 #03101f;
+}
+.gain .g-lv {
+  display: none; height: 18px; padding: 2px 6px; font-size: 12px; line-height: 12px; white-space: nowrap;
+  color: #2a0d07; background-color: #fc7f60; border: 1px solid #7a2a1c;
+  box-shadow: inset 0 2px 0 #ffb29a, inset 0 -2px 0 #ce4a34, 0 1px 0 #03101f; text-shadow: 1px 1px 0 rgba(255, 226, 210, .55);
+}
+.gain .g-lv.on { display: inline-block; animation: lvPop .32s steps(4); }
+@keyframes lvPop { 0% { transform: translateY(6px); opacity: 0; } 60% { transform: translateY(-2px); opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
+
 /* ═══════════ v15 卡面（pixelcore / docs/card-faces 像素卡） ═══════════ */
 #cardSlot { position: relative; width: 300px; }
 .card.card-v15 {
@@ -433,7 +484,7 @@ img, canvas { image-rendering: pixelated; }
 #gachaFx.ambient .ga-badge { display: none; }
 
 /* ═══════════ 图鉴：v15 缩略卡 4 列裸卡网格（68×92 = 1:1 颗粒） ═══════════ */
-#v-dex { top: 70px; flex-direction: column; }
+#v-dex { top: 70px; bottom: 46px; flex-direction: column; }
 #dex {
   flex: 1; overflow-y: auto; padding: 8px 0 12px;
   display: grid; grid-template-columns: repeat(4, 68px); justify-content: center;
@@ -458,7 +509,7 @@ img, canvas { image-rendering: pixelated; }
 
 /* ═══════════ 图鉴浮卡 ═══════════ */
 #cardModal {
-  position: absolute; inset: 0; z-index: 30; display: none;
+  position: absolute; inset: 0; z-index: 55; display: none;
   flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   background-color: rgba(5, 17, 32, .86);
   background-image: radial-gradient(rgba(120, 180, 220, .10) 1px, transparent 1px);
@@ -509,11 +560,11 @@ img, canvas { image-rendering: pixelated; }
 }
 .pxsb.vsb { right: 2px; top: 6px; bottom: 8px; width: 4px; }
 .pxsb.vsb .pxsb-thumb { height: 16px; }
-.pxsb.hsb { left: 12px; right: 12px; bottom: 2px; height: 4px; }
+.pxsb.hsb { left: 12px; right: 12px; bottom: 48px; height: 4px; }
 .pxsb.hsb .pxsb-thumb { width: 16px; height: 4px; box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #1e5f94; }
 /* ═══════════ 水族箱底栏（已收集鱼种 · 可勾选入缸，鱼缩略 84×52 与缸内同颗粒） ═══════════ */
 #tankBar {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+  position: absolute; left: 0; right: 0; bottom: 46px; z-index: 6;   /* 位于底部导航栏上方 */
   display: flex; align-items: stretch; gap: 3px;
   padding: 4px 5px;
   background-color: rgba(8, 22, 38, .90);

@@ -9,6 +9,8 @@ const URL = process.env.VERIFY_URL || 'https://aquarium-blind-box.app.workbuddy.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fails = [];
 const check = (ok, msg, extra) => { if (!ok) fails.push(msg + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : '')); return ok; };
+const needFn = (lv) => 20 + (lv - 1) * 10;
+const applyXp = (lv, xp, gain) => { xp += gain; let levels = 0; while (xp >= needFn(lv)) { xp -= needFn(lv); lv += 1; levels += 1; } return { lv, xp, levels }; };
 
 const browser = await chromium.launch({
   headless: true,
@@ -92,7 +94,6 @@ const boot = await page.evaluate(() => ({
       labels: [...document.querySelectorAll('#topbar .s-k')].map((e) => e.textContent.trim()),
       sboxCount: document.querySelectorAll('#topbar .sbox').length,
       dexTot: g('dexTot')?.textContent || '', dexFill: g('dexFill')?.style.width || '',
-      lvpips: [...document.querySelectorAll('#lvPips i')].map((e) => e.classList.contains('on')),
       packN: g('packN')?.textContent || '', dexN: g('dexN')?.textContent || '', lv: g('lvN')?.textContent || '',
       packSub: g('packBtnSub')?.textContent || '', qLabel: q('#quota .q-label')?.textContent || '',
       oldGone: !q('#top') && !q('.brand') && !q('.stat') && !q('.ico-pack') && !q('.mark') && !q('.sub'),
@@ -104,6 +105,8 @@ const boot = await page.evaluate(() => ({
   hint: document.getElementById('hint')?.textContent || '',
   err: (document.getElementById('err')?.textContent || '').slice(0, 160),
   scaler: (() => { const r = document.getElementById('scaler').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })(),
+  navBox: (() => { const e = document.getElementById('nav'); if (!e) return null; const sr = document.getElementById('scaler').getBoundingClientRect(); const k = sr.width / 360; const r = e.getBoundingClientRect(); return [Math.round((r.left - sr.left) / k), Math.round((r.top - sr.top) / k), Math.round(r.width / k), Math.round(r.height / k)]; })(),
+  xp: (() => { const g = (id) => document.getElementById(id); const bar = document.querySelector('#topbar .xp-bar'); const fill = g('xpFill'); const fr = fill ? fill.getBoundingClientRect() : null; return { lv: g('lvN')?.textContent || '', txt: g('xpTxt')?.textContent || '', fillW: fr ? Math.round(fr.width) : 0, fillStyle: fill?.style.width || '', barW: bar ? bar.clientWidth : 0, lvpipsGone: !document.getElementById('lvPips') && !document.querySelector('#topbar .lvpips') }; })(),
   plaque: { exists: !!document.querySelector('#poolPlaque'), title: document.body.textContent.includes('第 1 期卡池 · 淡水鱼') },
   corners: document.querySelectorAll('#packWrap .stc').length,
   packWrap: (() => { const e = document.getElementById('packWrap'); if (!e) return null; const sr = document.getElementById('scaler').getBoundingClientRect(); const k = sr.width / 360; const r = e.getBoundingClientRect(); return [Math.round((r.left - sr.left) / k), Math.round((r.top - sr.top) / k), Math.round(r.width / k), Math.round(r.height / k)]; })(),
@@ -142,6 +145,13 @@ const boot = await page.evaluate(() => ({
 }));
 out.boot = boot;
 check(boot.ready, '主站未就绪 window.__ready', boot);
+// 稀有度 → 经验映射：R10 / SR24 / SSR60 / UR150（高稀有度大幅经验），每级升级奖励 2 个卡包
+const XP = await page.evaluate(() => (window.__ui && window.__ui.xp ? { by: window.__ui.xp.BY_RARITY, reward: window.__ui.xp.reward } : null));
+out.xpApi = XP;
+check(!!XP && XP.by[1] === 10 && XP.by[2] === 24 && XP.by[3] === 60 && XP.by[4] === 150 && XP.reward === 2, '稀有度经验表应为 R10 / SR24 / SSR60 / UR150，升级奖励 2 个卡包', XP);
+check(!!XP && XP.by[4] >= XP.by[1] * 10 && XP.by[3] >= XP.by[2] * 2, '高稀有度卡牌应获得大幅经验（UR≥10×R，SSR≥2×SR）', XP && XP.by);
+const XPB = XP ? XP.by : { 1: 10, 2: 24, 3: 60, 4: 150 };
+const XPREW = XP ? XP.reward : 2;
 // 荷兰凤凰鱼精灵应已重绘增艳（84×52，饱和度与亮度较旧版明显提高）
 const ram = await page.evaluate(async () => {
   const im = new Image(); im.src = 'fish/mikrogeophagus-ramirezi.png';
@@ -167,10 +177,12 @@ check(boot.logical[0] === 360 && boot.logical[1] === 640, '逻辑画布应固定
 check(boot.backdrop && boot.backdrop.covers && boot.backdrop.bg, '画面四周应铺满自绘低明度蓝色叠底背景（#backdrop：渐变/点阵，无图片素材）', boot.backdrop);
 check(H.title === '水族箱盲盒' && H.titleFs === 24, '标题「水族箱盲盒」应为 24px（Zpix 12px 字模 2×，放大突出且对齐颗粒网格）', { title: H.title, fs: H.titleFs });
 check(H.titleRect && H.plateRect && H.titleRect[0] > H.plateRect[0] && H.titleRect[0] + H.titleRect[2] <= H.plateRect[0] + H.plateRect[2] && H.titleRect[1] >= H.plateRect[1] && H.titleRect[1] + H.titleRect[3] <= H.plateRect[1] + H.plateRect[3], '放大标题应完整落在标题名牌内（不裁切/不溢出）', { title: H.titleRect, plate: H.plateRect });
-check(!H.crest && H.studs === 4 && H.sboxCount === 3, '标题左侧菱形徽章应已删除；四角菱钉/三信息盒结构应完整', { crest: H.crest, studs: H.studs, sbox: H.sboxCount });
+check(!H.crest && H.studs === 4 && H.sboxCount === 2, '标题左侧菱形徽章应已删除；四角菱钉/两信息盒（卡包/图鉴）结构应完整', { crest: H.crest, studs: H.studs, sbox: H.sboxCount });
 check(H.tabs.join('/') === '抽卡/图鉴/水族箱' && H.activeTabs.join(',') === 'pack', '导航页签应为 抽卡/图鉴/水族箱 且默认激活抽卡', { tabs: H.tabs, active: H.activeTabs });
-check(H.labels.join('/') === '卡包/图鉴/等级' && H.dexTot === '/24' && boot.dexN === '4' && H.dexFill === '16.7%', '信息盒标签/图鉴计数/进度条初始值异常', { labels: H.labels, dex: boot.dexN, tot: H.dexTot, fill: H.dexFill });
-check(H.lvpips.length === 3 && H.lvpips.every((v) => v === false) && H.lv === '1', '等级菱点初始应为 3 颗未点亮（opened=0）', { pips: H.lvpips, lv: H.lv });
+check(H.labels.join('/') === '卡包/图鉴' && H.dexTot === '/24' && boot.dexN === '4' && H.dexFill === '16.7%', '信息盒标签应为 卡包/图鉴，图鉴计数/进度条初始值异常', { labels: H.labels, dex: boot.dexN, tot: H.dexTot, fill: H.dexFill });
+check(boot.navBox && boot.navBox[0] === 0 && boot.navBox[1] === 594 && boot.navBox[2] === 360 && boot.navBox[3] === 46, '抽卡/图鉴/水族箱导航栏应固定在页面底端（360×46 @ y=594）', boot.navBox);
+check(boot.xp.lv === '1' && boot.xp.txt === '0/20' && boot.xp.fillW === 0 && boot.xp.barW > 200 && boot.xp.lvpipsGone, '顶栏应显示等级经验进度条（初始 Lv1 / 0/20，旧等级菱点已移除）', boot.xp);
+check(H.lv === '1', '等级初始应为 Lv1', H.lv);
 check(H.oldGone, '旧顶栏结构（徽标/副标题/图标芯片）应已删除', H.oldGone);
 check(H.packSub === '消耗 1 个' && !H.packSub.includes('剩余'), '开启按钮副文案不应重复卡包数（应为「消耗 1 个」）', H.packSub);
 check(H.qLabel === '卡包补给', '额度条标题应为「卡包补给」（避免与持有卡包同名）', H.qLabel);
@@ -178,7 +190,7 @@ check(boot.hint.includes('捞网出卡'), '提示文案应更新为捞网出卡'
 check(boot.err === '', '页面 err 框非空', boot.err);
 check(!boot.plaque.exists && !boot.plaque.title, '卡池牌匾（第 1 期卡池 · 淡水鱼）应已删除', boot.plaque);
 check(boot.corners === 4, '舞台四角角饰数量应为 4', boot.corners);
-check(boot.packWrap && boot.packWrap[0] === 60 && boot.packWrap[1] === 168 && boot.packWrap[2] === 240 && boot.packWrap[3] === 240, '卡包舞台应在舞台内整数居中（360×640 时 60,168,240,240）', boot.packWrap);
+check(boot.packWrap && boot.packWrap[0] === 60 && boot.packWrap[1] === 145 && boot.packWrap[2] === 240 && boot.packWrap[3] === 240, '卡包舞台应在舞台内整数居中（360×640 时 60,145,240,240）', boot.packWrap);
 check(boot.fx.rays === 3 && boot.fx.sparks === 6 && boot.fx.bubs === 8 && boot.fx.animated >= 15, '抽卡静态背景 UX 动效（光柱/星芒/气泡）未就绪', boot.fx);
 check(boot.noScrollbar, '图鉴 / 水族箱底栏不应显示浏览器原生滚动条（scrollbar-width:none）');
 check(boot.stage && boot.stage.frames === 24 && boot.stage.fps === 8 && boot.stage.running === true, '旋转卡包舞台未就绪', boot.stage);
@@ -268,7 +280,7 @@ const duringAnim = await page.evaluate(() => {
 });
 out.uiDuringAnim = duringAnim;
 check(duringAnim.fxTop === 70 && duringAnim.fxLeft === 0 && duringAnim.fxW === 360 && duringAnim.cv && duringAnim.cv[0] === 360 && duringAnim.cv[1] === 640, '动画层应只覆盖主内容区（y=70 以下）且画布为 360×640（1 美术像素 = 1 逻辑像素）', duringAnim);
-check(duringAnim.topVisible && duringAnim.navVisible && duringAnim.topbarTop === 0 && duringAnim.topbarH === 70 && duringAnim.navBottom <= 70 && duringAnim.navHit === 'tank', '抽卡动画播放时顶栏/导航应可见且可点（不被动画遮挡）', duringAnim);
+check(duringAnim.topVisible && duringAnim.navVisible && duringAnim.topbarTop === 0 && duringAnim.topbarH === 70 && duringAnim.navTop === 594 && duringAnim.navBottom === 640 && duringAnim.navHit === 'tank', '抽卡动画播放时顶栏与底部导航应可见且可点（不被动画遮挡）', duringAnim);
 let animState = null;
 for (let i = 0; i < 90; i++) {
   animState = await page.evaluate(() => (window.__packAnim ? { ...window.__packAnim.state(), meta: window.__packAnim.meta } : null));
@@ -352,7 +364,12 @@ const rev = await page.evaluate(() => {
     ownedCount: Object.keys(window.__ui.S.owned).length, opened: window.__ui.S.opened,
     ownedTotal: Object.values(window.__ui.S.owned).reduce((a, b) => a + b, 0),
     lv: document.getElementById('lvN')?.textContent || '',
-    lvpipsOn: [...document.querySelectorAll('#lvPips i')].filter((e) => e.classList.contains('on')).length,
+    xpTxt: document.getElementById('xpTxt')?.textContent || '',
+    fillW: Math.round((document.getElementById('xpFill')?.getBoundingClientRect().width) || 0),
+    barW: document.querySelector('#topbar .xp-bar')?.clientWidth || 0,
+    gainXp: document.getElementById('gainXp')?.textContent || '',
+    gainLv: document.getElementById('gainLv')?.textContent || '',
+    gainLvOn: !!document.getElementById('gainLv')?.classList.contains('on'),
     dexFill: document.getElementById('dexFill')?.style.width || '',
   };
 });
@@ -360,16 +377,22 @@ out.reveal = rev;
 check(rev.view, '未切到 v-reveal', rev);
 check(/card-v15/.test(rev.cardCls) && /^assets\/cards\/[a-z-]+\.png$/.test(rev.src), '揭示卡面应为 v15 卡 PNG', rev);
 check(rev.nat && rev.nat[0] === 300 && rev.nat[1] === 412, '卡面图原始尺寸应为 300×412', rev.nat);
-check(rev.rect && rev.rect[0] === 30 && rev.rect[1] === 124 && rev.rect[2] === 300 && rev.rect[3] === 412, '揭示卡面应落在六镜动画落定位置 (30,124,300,412)（360×640 网格，内容垂直居中）', rev.rect);
+check(rev.rect && rev.rect[0] === 30 && rev.rect[1] === 96 && rev.rect[2] === 300 && rev.rect[3] === 412, '揭示卡面应落在六镜动画落定位置 (30,96,300,412)（360×640 网格，顶栏与底部导航之间居中）', rev.rect);
 check(rev.animName === 'none' && rev.cardTransform === 'none', '揭示卡面不应再次播放入场浮出动画（cardIn）', { animName: rev.animName, transform: rev.cardTransform });
 check(!rev.peek && rev.btnCount === 1, '揭示页应仅保留「收好卡片」按钮（查看卡片已删除）', { peek: rev.peek, btnCount: rev.btnCount });
 check(rev.btnRect && rev.btnRect[2] === 210 && rev.btnRect[3] === 46 && Math.abs(rev.btnRect[0] + rev.btnRect[2] / 2 - 180) <= 1 && rev.btnIn, '「收好卡片」按钮应为 210×46 并居中在屏内', { rect: rev.btnRect, in: rev.btnIn });
 check(rev.btnFs === 24 && rev.btnColor === 'rgb(255, 249, 232)' && rev.btnBg === 'rgb(30, 95, 148)', '「收好卡片」按钮应为海蓝底奶白 24px 字', { fs: rev.btnFs, color: rev.btnColor, bg: rev.btnBg });
 check(rev.fxOn && rev.fxAmbient && rev.fxBg && rev.fxPointer === 'none' && !rev.badgeOn, '揭示页背后应继续播放背景动效：画布保留待机、透明底、不拦点击、标签已隐藏', { fxOn: rev.fxOn, fxAmbient: rev.fxAmbient, fxBg: rev.fxBg, fxPointer: rev.fxPointer, badgeOn: rev.badgeOn });
 const isNewRev = rev.ownedCount > bootOwned;
-check(rev.packN === (isNewRev ? '8' : '7'), '开包即结算：揭示页卡包数应立即为 8（新鱼返 1）或 7（重复）', { packN: rev.packN, isNewRev, ownedCount: rev.ownedCount });
+const rGain = XPB[animState.rarity] || XPB[1];
+const rXp = applyXp(1, 0, rGain);
+const rNeed = needFn(rXp.lv);
+const expectPacksAfterOpen = 8 - 1 + (isNewRev ? 1 : 0) + rXp.levels * XPREW;
+check(rev.packN === String(expectPacksAfterOpen), '开包即结算：卡包数应为 8-1(+新鱼返1)+升级奖励(每级 2 包)', { packN: rev.packN, isNewRev, levels: rXp.levels, expect: expectPacksAfterOpen });
 check(rev.opened === 1 && rev.ownedTotal === 5, '开包即结算：揭示页显示时已写入 opened=1 且 owned 总数=5（不依赖点收好卡片）', { opened: rev.opened, ownedTotal: rev.ownedTotal });
-check(rev.lv === '1' && rev.lvpipsOn === 1 && rev.dexFill === ((rev.ownedCount / 24) * 100).toFixed(1) + '%', '开包后顶栏等级菱点/图鉴进度应立即刷新（opened=1 → 1 颗菱点）', { lv: rev.lv, pips: rev.lvpipsOn, fill: rev.dexFill, ownedCount: rev.ownedCount });
+check(rev.lv === String(rXp.lv) && rev.xpTxt === rXp.xp + '/' + rNeed && rev.fillW === Math.round((rev.barW - 6) * rXp.xp / rNeed) && rev.barW > 200, '开包后顶栏等级经验条应立即按稀有度经验刷新（等级/数值/进度条像素宽）', { lv: rev.lv, xpTxt: rev.xpTxt, fillW: rev.fillW, barW: rev.barW, rGain, rXp, rNeed });
+check(rev.gainXp === '经验 +' + rGain && (rXp.levels > 0 ? (rev.gainLv === '升级 Lv.' + rXp.lv + ' · 卡包 +' + rXp.levels * XPREW && rev.gainLvOn) : (rev.gainLv === '' && !rev.gainLvOn)), '揭示页应显示经验获得与升级奖励反馈标签（升级时显示 升级 Lv.N · 卡包 +X）', { gainXp: rev.gainXp, gainLv: rev.gainLv, gainLvOn: rev.gainLvOn, rGain, rXp });
+check(rev.dexFill === ((rev.ownedCount / 24) * 100).toFixed(1) + '%', '图鉴进度条应即时刷新', rev.dexFill);
 check(animState && rev.src.endsWith('/' + animState.fish + '.png') && rev.rar === String(animState.rarity), '揭晓卡面应与动画抽中的鱼一致', { fish: animState && animState.fish, rar: rev.rar, src: rev.src });
 check(animState && rev.alt === res.zh[animState.fish], '揭晓卡面中文名应与动画鱼一致', { alt: rev.alt, fish: animState && animState.fish });
 await page.screenshot({ path: 'shots/online-reveal.png' });
@@ -435,7 +458,7 @@ check(dex.owned >= bootOwned, '收好卡片后图鉴已获得数不应减少', {
 check(dex.owned === bootOwned || dex.owned === bootOwned + 1, '收好卡片后图鉴应 +0（重复）或 +1（新鱼）', { before: bootOwned, after: dex.owned });
 check(dex.hudDex === String(dex.owned) && dex.dexTot === '/24', '顶栏图鉴计数应与图鉴已获得一致（当前值 + /总数）', { hud: dex.hudDex, tot: dex.dexTot, owned: dex.owned });
 check(dex.dexFill === ((dex.owned / 24) * 100).toFixed(1) + '%', '图鉴进度条宽度应与已获得数一致', dex.dexFill);
-check(dex.hudPack === (dex.owned > bootOwned ? '8' : '7'), '卡包数应随「是否新鱼」结算（新鱼 8 / 重复 7）', { hudPack: dex.hudPack, newFish: dex.owned > bootOwned });
+check(dex.hudPack === String(expectPacksAfterOpen), '卡包数应随新鱼返包与升级奖励结算', { hudPack: dex.hudPack, expect: expectPacksAfterOpen });
 check(/^assets\/thumbs\/[a-z-]+\.png$/.test(dex.firstSrc) && dex.firstNat[0] === 68 && dex.firstNat[1] === 92, '图鉴缩略应为 v15 68×92 PNG', dex);
 check(dex.cols === 4, '图鉴应为 4 列', dex.cols);
 check(dex.firstBg === 'rgba(0, 0, 0, 0)' && dex.firstBorder === 0 && dex.firstPadL === 0, '图鉴卡片不应再垫底色块/边框/内边距（裸卡相邻排列）', { bg: dex.firstBg, border: dex.firstBorder, pad: dex.firstPadL });
@@ -578,7 +601,7 @@ const z0 = await zpage.evaluate(() => {
     qDisabled: g('qBtn').disabled, quotaCls: g('quota').className, sub: g('qSub').textContent,
     packRect: [r.left, r.top, r.width, r.height].map((v) => Math.round(v / sc)), packHit: hit ? (hit.id || hit.tagName) : null,
     sPackAlert: g('sPack').classList.contains('alert'), lv: g('lvN').textContent,
-    lvPipsOn: [...g('lvPips').children].filter((e) => e.classList.contains('on')).length,
+    xpTxt: g('xpTxt').textContent,
     dex: g('dexN').textContent, dexTot: g('dexTot').textContent, dexFill: g('dexFill').style.width,
   };
 });
@@ -588,7 +611,7 @@ check(z0.qLeft === 5 && z0.pipsOn === 5 && !z0.qDisabled, '旧存档迁移后应
 check(/disabled/.test(z0.packCls) && z0.packSub.includes('先领取额度'), '零卡包时开包按钮应置灰并提示先领取额度', z0);
 check(z0.packRect[2] === 240 && z0.packRect[3] === 66 && z0.packHit === 'packBtn', '零卡包置灰按钮仍应保持结构尺寸 240×66 并可点击提示', z0);
 check(z0.sPackAlert === true && z0.packSub === '卡包已用完 · 先领取额度', '零卡包时顶栏「卡包」信息盒应转珊瑚告警（.alert）', { alert: z0.sPackAlert, sub: z0.packSub });
-check(z0.lv === '2' && z0.lvPipsOn === 2 && z0.dex === '4' && z0.dexTot === '/24' && z0.dexFill === '16.7%', '老存档 opened=5 时：等级应为 2、菱点 2 颗亮、图鉴 4/24', { lv: z0.lv, pips: z0.lvPipsOn, dex: z0.dex, tot: z0.dexTot, fill: z0.dexFill });
+check(z0.lv === '2' && z0.xpTxt === '20/30' && z0.dex === '4' && z0.dexTot === '/24' && z0.dexFill === '16.7%', '老存档迁移（opened=5）：等级 Lv2 / 经验 20/30 / 图鉴 4/24', { lv: z0.lv, xp: z0.xpTxt, dex: z0.dex, tot: z0.dexTot, fill: z0.dexFill });
 check(/need/.test(z0.quotaCls), '零卡包时额度条应高亮引导（need）', z0.quotaCls);
 await zpage.screenshot({ path: 'shots/online-zero.png' });
 await zpage.click('#packBtn');
@@ -626,7 +649,10 @@ const zRev = await zpage.waitForSelector('#v-reveal.on', { timeout: 15000 }).the
       ownedCount: Object.keys(window.__ui.S.owned).length, opened: window.__ui.S.opened,
       ownedTotal: Object.values(window.__ui.S.owned).reduce((a, b) => a + b, 0),
       lv: document.getElementById('lvN').textContent,
-      lvPipsOn: [...document.querySelectorAll('#lvPips i')].filter((e) => e.classList.contains('on')).length,
+      xpTxt: document.getElementById('xpTxt')?.textContent || '',
+      gainXp: document.getElementById('gainXp')?.textContent || '',
+      gainLv: document.getElementById('gainLv')?.textContent || '',
+      gainLvOn: !!document.getElementById('gainLv')?.classList.contains('on'),
       dexFill: document.getElementById('dexFill')?.style.width || '',
     };
   });
@@ -634,8 +660,13 @@ const zRev = await zpage.waitForSelector('#v-reveal.on', { timeout: 15000 }).the
 out.zeroPack.reveal = zRev;
 check(zRev.shown && zRev.inVp && /^assets\/cards\/[a-z-]+\.png$/.test(zRev.src || '') && zanim && zRev.src.endsWith('/' + zanim.fish + '.png') && zRev.animName === 'none' && zRev.btnIn, '零卡包领取后应能进入揭晓页并完整显示卡面（无重复入场、按钮在屏内）', zRev);
 const zNew = zRev.ownedCount > 4;
-check(zRev.packN === (zNew ? '5' : '4'), '零卡包场景开包即结算：揭示页卡包应为 5（新鱼返 1）或 4（重复）', { packN: zRev.packN, zNew });
-check(zRev.opened === 6 && zRev.ownedTotal === 5 && zRev.lv === '3' && zRev.lvPipsOn === 0, '开包即结算：zero 场景揭示页已写入 opened=6 / owned 总数=5 / 等级 3 / 菱点 0（6%3）', { opened: zRev.opened, ownedTotal: zRev.ownedTotal, lv: zRev.lv, pips: zRev.lvPipsOn });
+const zRar = zanim ? zanim.rarity : 1;
+const zGain = XPB[zRar] || XPB[1];
+const zXp = applyXp(2, 20, zGain);
+const zExpectPacks = 5 - 1 + (zNew ? 1 : 0) + zXp.levels * XPREW;
+check(zRev.packN === String(zExpectPacks), '零卡包场景开包即结算：卡包数应为 5-1(+新鱼返1)+升级奖励(每级 2 包)', { packN: zRev.packN, zNew, levels: zXp.levels, expect: zExpectPacks });
+check(zRev.opened === 6 && zRev.ownedTotal === 5 && zRev.lv === String(zXp.lv) && zRev.xpTxt === zXp.xp + '/' + needFn(zXp.lv), '开包即结算：zero 场景已写入 opened=6 / owned 总数=5 / 等级与经验按稀有度结算（Lv2 20/30 起算）', { opened: zRev.opened, ownedTotal: zRev.ownedTotal, lv: zRev.lv, xp: zRev.xpTxt, zGain, zXp });
+check(zRev.gainXp === '经验 +' + zGain && (zXp.levels > 0 ? (zRev.gainLv === '升级 Lv.' + zXp.lv + ' · 卡包 +' + zXp.levels * XPREW && zRev.gainLvOn) : (zRev.gainLv === '' && !zRev.gainLvOn)), 'zero 场景揭示页应显示经验/升级奖励反馈', { gainXp: zRev.gainXp, gainLv: zRev.gainLv });
 check(zRev.dexFill === ((zRev.ownedCount / 24) * 100).toFixed(1) + '%', 'zero 场景开包后图鉴进度条应即时刷新', zRev.dexFill);
 check(zerrs.length === 0, '零卡包场景存在页面错误', zerrs);
 await zpage.screenshot({ path: 'shots/online-zero-reveal.png' });
@@ -673,7 +704,7 @@ out.tall = { boot: tall0 };
 check(tall0.k === '3' && tall0.H === '640px' && tall0.logical[0] === 360 && tall0.logical[1] === 640, '高屏 360×800@3 应保持 360×640 逻辑画布（9:16 比例不变）并按整数 3× 放大', tall0);
 check(tall0.rect[0] === 0 && tall0.rect[1] === 80 && tall0.rect[2] === 360 && tall0.rect[3] === 640, '高屏下 360×640 画布应整数居中显示（上下各留 80px 空余，不拉伸变形）', tall0);
 check(tall0.backdrop && tall0.backdrop.covers && tall0.backdrop.bg, '高屏上下空余应露出自绘低明度蓝色叠底背景（#backdrop 铺满视口）', tall0);
-check(tall0.wrap && tall0.wrap[1] === 168 && tall0.wrap[3] === 240 && tall0.btn && tall0.btn[1] === 552 && tall0.btn[3] === 66, '高屏下卡包舞台应在 360×640 画布内整数居中（y=168）', tall0);
+check(tall0.wrap && tall0.wrap[1] === 145 && tall0.wrap[3] === 240 && tall0.btn && tall0.btn[1] === 506 && tall0.btn[3] === 66, '高屏下卡包舞台应在 360×640 画布内整数居中（y=145）', tall0);
 await tpage.click('#packBtn');
 await tpage.waitForSelector('#gachaFx.on canvas.gacha-canvas', { timeout: 8000 });
 await tpage.waitForFunction(() => !!window.__packAnim, null, { timeout: 8000 }).catch(() => {});
@@ -684,7 +715,7 @@ await tpage.waitForSelector('#v-reveal.on', { timeout: 8000 });
 await sleep(400);
 const tallRev = await tpage.evaluate(() => { const sr = document.getElementById('scaler').getBoundingClientRect(); const k = sr.width / 360; const r = document.querySelector('#cardSlot .face').getBoundingClientRect(); const b = document.getElementById('btnNext').getBoundingClientRect(); return { card: [Math.round((r.left - sr.left) / k), Math.round((r.top - sr.top) / k), Math.round(r.width / k), Math.round(r.height / k)], btn: [Math.round((b.top - sr.top) / k), Math.round(b.height / k)] }; });
 out.tall.reveal = tallRev;
-check(tallRev.card[1] === 124 && tallRev.card[2] === 300 && tallRev.card[3] === 412 && tallRev.btn[0] === 540 && tallRev.btn[1] === 46, '高屏揭示页：卡面与按钮应在 360×640 画布内整数垂直居中（卡顶 124 / 按钮顶 540）', tallRev);
+check(tallRev.card[1] === 96 && tallRev.card[2] === 300 && tallRev.card[3] === 412 && tallRev.btn[0] === 512 && tallRev.btn[1] === 46, '高屏揭示页：卡面与按钮应在 360×640 画布内整数垂直居中（卡顶 96 / 按钮顶 512）', tallRev);
 await tpage.click('#nav button[data-v="tank"]');
 await sleep(1200);
 const tallTank = await tpage.evaluate(() => { const cv = document.getElementById('view'); const r = cv.getBoundingClientRect(); const sr = document.getElementById('scaler').getBoundingClientRect(); const k = sr.width / 360; return { buf: [cv.width, cv.height], rect: [Math.round(r.width / k), Math.round(r.height / k)] }; });
@@ -692,6 +723,50 @@ out.tall.tank = tallTank;
 check(tallTank.buf[0] === 360 && tallTank.buf[1] === 640 && tallTank.rect[0] === 360 && tallTank.rect[1] === 640, '高屏水族箱画布应保持 360×640', tallTank);
 check(terrs.length === 0, '高屏场景存在页面错误', terrs);
 await tctx.close();
+
+// ── 9) 升级奖励专项（确定性）：预置 Lv1 经验 18/20 + 2 卡包，任意开包必升级并奖励一组卡牌 ──
+const lctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
+const lpage = await lctx.newPage();
+const lerrs = [];
+lpage.on('pageerror', (e) => lerrs.push('pageerror: ' + e.message));
+lpage.on('console', (m) => { if (m.type() === 'error') lerrs.push('console: ' + m.text()); });
+await lpage.addInitScript(() => {
+  try { localStorage.setItem('aquarium-blind-box:v1', JSON.stringify({ v: 1, packs: 2, opened: 0, lv: 1, xp: 18, owned: { 'paracheirodon-innesi': 1, 'hoplisoma-panda': 1, 'betta-splendens': 1, 'carassius-auratus': 1 }, tank: { 'paracheirodon-innesi': 1 } })); } catch (e) {}
+});
+await lpage.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await lpage.waitForFunction(() => window.__ready === true, null, { timeout: 30000 }).catch(() => {});
+await lpage.waitForFunction(() => { const l = document.getElementById('loading'); return !l || l.classList.contains('done'); }, null, { timeout: 5000 }).catch(() => {});
+await sleep(700);
+const l0 = await lpage.evaluate(() => ({ lv: document.getElementById('lvN').textContent, txt: document.getElementById('xpTxt').textContent, fill: document.getElementById('xpFill').style.width, packs: document.getElementById('packN').textContent }));
+await lpage.click('#packBtn');
+await lpage.waitForSelector('#gachaFx.on canvas.gacha-canvas', { timeout: 8000 });
+await lpage.waitForFunction(() => !!window.__packAnim, null, { timeout: 8000 }).catch(() => {});
+const lRar = await lpage.evaluate(() => window.__packAnim.state().rarity);
+await lpage.evaluate(() => window.__packAnim.skip());
+await lpage.waitForSelector('#v-reveal.on', { timeout: 8000 });
+await sleep(700);
+const l1 = await lpage.evaluate(() => ({
+  lv: document.getElementById('lvN').textContent, txt: document.getElementById('xpTxt').textContent,
+  fill: document.getElementById('xpFill').style.width, barW: document.querySelector('#topbar .xp-bar').clientWidth,
+  packN: document.getElementById('packN').textContent, S: { lv: window.__ui.S.lv, xp: window.__ui.S.xp, packs: window.__ui.S.packs },
+  ownedLen: Object.keys(window.__ui.S.owned).length,
+  gainXp: document.getElementById('gainXp').textContent, gainLv: document.getElementById('gainLv').textContent,
+  gainLvOn: document.getElementById('gainLv').classList.contains('on'),
+}));
+const lGain = XPB[lRar] || XPB[1];
+const lXp = applyXp(1, 18, lGain);
+const lIsNew = l1.ownedLen > 4;
+const lExpectPacks = 2 - 1 + (lIsNew ? 1 : 0) + lXp.levels * XPREW;
+out.levelUp = { before: l0, rarity: lRar, after: l1, expect: { ...lXp, packs: lExpectPacks } };
+check(l0.lv === '1' && l0.txt === '18/20' && l0.fill === '252px', '升级测试预置态应为 Lv1 / 18/20 / 填充 252px', l0);
+check(lXp.levels >= 1, '预置 18/20 经验时任意开包都应至少升 1 级', { rarity: lRar, lXp });
+check(l1.S.lv === lXp.lv && l1.S.xp === lXp.xp && l1.lv === String(lXp.lv) && l1.txt === lXp.xp + '/' + needFn(lXp.lv), '升级后等级/经验应正确结算（溢出经验保留）', { after: l1, expect: lXp });
+check(l1.S.packs === lExpectPacks && l1.packN === String(lExpectPacks), '每次升级应奖励一组卡牌（卡包 +2/级）并立即计入持有数', { packs: l1.S.packs, packN: l1.packN, expect: lExpectPacks, levels: lXp.levels });
+check(l1.gainXp === '经验 +' + lGain && l1.gainLv === '升级 Lv.' + lXp.lv + ' · 卡包 +' + lXp.levels * XPREW && l1.gainLvOn, '揭示页应展示经验与升级奖励反馈标签', { gainXp: l1.gainXp, gainLv: l1.gainLv, gainLvOn: l1.gainLvOn });
+check(l1.fill === Math.round((l1.barW - 6) * lXp.xp / needFn(lXp.lv)) + 'px' && l0.fill !== l1.fill, '顶部经验条宽度应随经验按比例更新', { before: l0.fill, after: l1.fill });
+await lpage.screenshot({ path: 'shots/online-levelup.png' });
+check(lerrs.length === 0, '升级奖励场景存在页面错误', lerrs);
+await lctx.close();
 
 out.errs = errs;
 check(errs.length === 0, '页面存在错误', errs);

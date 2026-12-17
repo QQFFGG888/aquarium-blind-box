@@ -25,7 +25,7 @@
   </div>
 </div>
 <div id="app">
-  <!-- 顶部信息栏（卡框铭牌 · 卡面 v15 设计语言）：标题名牌（放大）/ 卡包·图鉴·等级信息盒 / 三枚分页条页签 -->
+  <!-- 顶部信息栏（卡框铭牌 · 卡面 v15 设计语言）：标题名牌（左对齐）/ 卡包·图鉴信息盒 / 等级经验条组件 -->
   <header id="topbar" class="tb">
     <div class="tb-frame">
       <i class="tb-l tb-rim" aria-hidden="true"></i><i class="tb-l tb-line" aria-hidden="true"></i><i class="tb-l tb-panel" aria-hidden="true"></i>
@@ -41,7 +41,7 @@
       <!-- 竖向分隔饰线（对应卡面直线 + 菱形组） -->
       <div class="vorn" aria-hidden="true"><i class="vd-gem"></i></div>
 
-      <!-- 信息盒：卡包 / 图鉴 / 等级（对应卡面切角信息盒） -->
+      <!-- 信息盒：卡包 / 图鉴（对应卡面切角信息盒） -->
       <div class="sbox s-pack" id="sPack" title="持有卡包（开包即结算）">
         <i class="cutline" aria-hidden="true"></i><i class="s-accent" aria-hidden="true"></i>
         <span class="s-k"><i class="kd" aria-hidden="true"></i>卡包</span>
@@ -53,19 +53,15 @@
         <span class="s-v dexv"><b class="num" id="dexN">0</b><em id="dexTot">/24</em></span>
         <i class="pbar" aria-hidden="true"><i id="dexFill"></i></i>
       </div>
-      <div class="sbox s-lv" title="等级（每开 3 包升 1 级）">
-        <i class="cutline" aria-hidden="true"></i>
-        <span class="s-k"><i class="kd" aria-hidden="true"></i>等级</span>
-        <span class="s-v num" id="lvN">1</span>
-        <span class="lvpips" id="lvPips" aria-hidden="true"><i></i><i></i><i></i></span>
-      </div>
 
-      <!-- 导航页签：三枚缎带牌（对应卡面分页条：激活上浮 + 两侧菱钉 + 珊瑚底线） -->
-      <nav id="nav" class="tabs" role="tablist" aria-label="视图切换">
-        <button class="tab on" data-v="pack" type="button"><i class="tstud l" aria-hidden="true"></i>抽卡<i class="tstud r" aria-hidden="true"></i></button>
-        <button class="tab" data-v="dex" type="button"><i class="tstud l" aria-hidden="true"></i>图鉴<i class="tstud r" aria-hidden="true"></i></button>
-        <button class="tab" data-v="tank" type="button"><i class="tstud l" aria-hidden="true"></i>水族箱<i class="tstud r" aria-hidden="true"></i></button>
-      </nav>
+      <!-- 等级经验条组件：Lv 铭牌 + 分段经验进度条 + 当前/所需经验（稀有度越高经验越多，升级奖励卡包） -->
+      <div class="xp" id="xpBox" title="等级经验：抽到稀有度越高的鱼经验越多；每次升级奖励卡包">
+        <div class="xp-lv"><span class="xpl">Lv</span><b id="lvN">1</b></div>
+        <div class="xp-bar" role="progressbar" aria-label="等级经验" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
+          <i class="xp-track" aria-hidden="true"></i><i class="xp-fill" id="xpFill" aria-hidden="true"></i>
+          <span class="xp-txt" id="xpTxt">0/20</span>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -120,6 +116,11 @@
       <div class="btns">
         <button class="btn pri" id="btnNext" type="button">收好卡片</button>
       </div>
+      <!-- 抽卡正向反馈：稀有度经验 + 升级奖励标签 -->
+      <div class="gain" id="gain" aria-live="polite">
+        <span class="g-xp" id="gainXp">经验 +0</span>
+        <span class="g-lv" id="gainLv"></span>
+      </div>
     </section>
 
     <!-- 图鉴（无名称文字裸卡 + 像素风纵向滚动条） -->
@@ -135,6 +136,13 @@
       <div class="pxsb hsb" id="tankSb" aria-hidden="true"><i class="pxsb-track"></i><i class="pxsb-thumb"></i></div>
     </section>
   </main>
+
+  <!-- 底部导航栏：抽卡 / 图鉴 / 水族箱（固定于页面底端，三枚缎带页签） -->
+  <nav id="nav" class="bnav" role="tablist" aria-label="视图切换">
+    <button class="tab on" data-v="pack" type="button"><i class="tstud l" aria-hidden="true"></i>抽卡<i class="tstud r" aria-hidden="true"></i></button>
+    <button class="tab" data-v="dex" type="button"><i class="tstud l" aria-hidden="true"></i>图鉴<i class="tstud r" aria-hidden="true"></i></button>
+    <button class="tab" data-v="tank" type="button"><i class="tstud l" aria-hidden="true"></i>水族箱<i class="tstud r" aria-hidden="true"></i></button>
+  </nav>
 </div>
 
 <!-- 图鉴浮卡：点选陈列鱼类后浮现，带悬浮自主微旋转 -->

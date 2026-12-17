@@ -32,7 +32,7 @@ const NEW14 = ['danio-rerio', 'poecilia-reticulata', 'tanichthys-albonubes', 'tr
 const R = {
   index: {
     status: index.status,
-    topbar: ['id="topbar"', 'titleplate', 'class="tp-txt"', 'id="sPack"', 'id="dexTot"', 'id="dexFill"', 'id="lvPips"', 'id="nav" class="tabs"', 'data-v="pack"', 'data-v="dex"', 'data-v="tank"'].every((k) => index.text.includes(k)) && !index.text.includes('class="crest"'),
+    topbar: ['id="topbar"', 'titleplate', 'class="tp-txt"', 'id="sPack"', 'id="dexTot"', 'id="dexFill"', 'id="xpBox"', 'id="xpFill"', 'id="xpTxt"', 'id="gainXp"', 'id="gainLv"', 'id="nav" class="bnav"', 'data-v="pack"', 'data-v="dex"', 'data-v="tank"'].every((k) => index.text.includes(k)) && !index.text.includes('class="crest"') && !index.text.includes('lvPips') && !index.text.includes('class="tabs"'),
     noOldHeader: !index.text.includes('AQUARIUM · 24 种') && !index.text.includes('class="brand"') && !index.text.includes('ico-pack') && !index.text.includes('class="sub"') && !index.text.includes('id="top"') && !index.text.includes('pb-beads'),
     dex24: index.text.includes('id="dexTot"') && index.text.includes('/24'),
     hint: index.text.includes('轻点按钮 · 捞网出卡'),
@@ -44,6 +44,7 @@ const R = {
     packWrap: index.text.includes('id="packWrap"'),
     backdrop: index.text.includes('id="backdrop"'),
     scrollbars: index.text.includes('id="dexSb"') && index.text.includes('id="tankSb"') && index.text.includes('pxsb-thumb') && index.text.includes('pxsb-track'),
+    xpUi: index.text.includes('id="xpBox"') && index.text.includes('id="xpFill"') && index.text.includes('id="gain"') && index.text.includes('升级奖励'),
     corners: (index.text.match(/class="stc /g) || []).length === 4,
     btn: index.text.includes('pb-deep') && index.text.includes('pb-mid') && index.text.includes('pb-hi') && index.text.includes('pb-ico') && index.text.includes('pb-field') && index.text.includes('pb-txt') && index.text.includes('开启卡包') && index.text.includes('id="packBtnSub"') && !index.text.includes('pb-zig') && !index.text.includes('pb-beads'),
     revealBtn: index.text.includes('id="btnNext"') && !index.text.includes('btnPeek'),
@@ -61,7 +62,8 @@ const R = {
     dexThumb: ui.text.includes('assets/thumbs/'),
     quota: ['QUOTA_MAX = 5', '2 * 60 * 1000', 'function claimQuota', 'function renderQuota', 'function quotaState', 'renderQuota(true)', '每 2 分钟可领取'].every((k) => ui.text.includes(k)),
     btnSub: ui.text.includes("'消耗 1 个'") && !ui.text.includes('消耗 1 个 · 剩余'),
-    topbar: ['lvPips', 'dexFill', 'dexTot', "classList.toggle('alert'", "$('sPack')"].every((k) => ui.text.includes(k)),
+    topbar: ['xpFill', 'xpTxt', 'dexFill', 'dexTot', "classList.toggle('alert'", "$('sPack')"].every((k) => ui.text.includes(k)) && !ui.text.includes('lvPips'),
+    xp: ui.text.includes('XP_BY_RARITY = { 1: 10, 2: 24, 3: 60, 4: 150 }') && ui.text.includes('LEVEL_PACK_REWARD = 2') && ui.text.includes('function addXp') && ui.text.includes('function renderGain') && ui.text.includes('function revealCardTop'),
     settle: ui.text.includes('开包即结算') && (ui.text.match(/S\.opened\+\+/g) || []).length === 1 && ui.text.includes('S.owned[f.id] = (S.owned[f.id] || 0) + 1; S.opened++;'),
     quotaName: ui.text.includes('卡包补给') && !ui.text.includes('卡包额度'),
     fx: ui.text.includes('function stopGachaFx') && ui.text.includes('ambient') && ui.text.includes('fx-bg') && ui.text.includes('openToken'),
@@ -73,7 +75,8 @@ const R = {
   },
   css: {
     status: css.status,
-    topbar: css.text.includes('#topbar') && css.text.includes('.titleplate') && css.text.includes('font-size: 24px') && css.text.includes('.sbox') && css.text.includes('.lvpips') && css.text.includes('#topbar .tabs') && css.text.includes('.s-pack.alert') && !css.text.includes('#topbar .crest'),
+    topbar: css.text.includes('#topbar') && css.text.includes('.titleplate') && css.text.includes('font-size: 24px') && css.text.includes('.sbox') && css.text.includes('#topbar .xp-bar') && css.text.includes('#topbar .xp-fill') && css.text.includes('.s-pack.alert') && !css.text.includes('.lvpips') && !css.text.includes('#topbar .tabs') && !css.text.includes('#topbar .crest'),
+    navBottom: css.text.includes('#nav.bnav') && css.text.includes('#nav .tab.on') && css.text.includes('.gain .g-lv'),
     oldHeaderGone: !css.text.includes('#top {') && !css.text.includes('.brand-txt') && !css.text.includes('.ico-pack') && !css.text.includes('.stat .k'),
     gachaFx: css.text.includes('#gachaFx') && css.text.includes('.gacha-canvas') && css.text.includes('.ga-badge') && css.text.includes('#gachaFx.ambient') && css.text.includes('#v-reveal.fx-bg') && css.text.includes('top: 70px; bottom: 0; z-index: 45'),
     cardV15: css.text.includes('.card.card-v15') && css.text.includes('.dx .th15'),
@@ -115,10 +118,10 @@ const R = {
   tank: { status: tankjs.status, speed: tankjs.text.includes('speciesSpeed') && tankjs.text.includes('f.speed'), speeds: tankjs.text.includes('speeds()') && tankjs.text.includes('resize') },
 };
 
-need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.scrollbars && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
+need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.scrollbars && R.index.xpUi && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
 need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
-need(css.status === 200 && R.css.topbar && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.px360 && R.css.backdrop, 'ui.css 标记不完整', R.css);
+need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.px360 && R.css.backdrop, 'ui.css 标记不完整', R.css);
 need(stage.status === 200 && R.stage.spinAtlas && R.stage.frames24 && R.stage.canvas2d && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 不符', R.stage);
 need(anim.status === 200 && R.anim.atlas && R.anim.card && R.anim.six && R.anim.pop && R.anim.rarity && R.anim.net && R.anim.debug && R.anim.ambient && R.anim.noIframe, 'packanim.js 不符', R.anim);
 need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 图集不可取', R.spin);

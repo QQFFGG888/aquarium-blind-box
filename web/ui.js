@@ -35,6 +35,10 @@ function stopShines() {
 const SAVE_KEY = 'aquarium-blind-box:v1';
 const QUOTA_MAX = 5;                 // 每轮可领取的卡包补给：5 个
 const QUOTA_MS = 2 * 60 * 1000;      // 额度刷新周期：每 2 分钟可领取一次
+/* ═══════════ 等级经验：稀有度 → 经验（R/SR/SSR/UR 拉开大幅差距）· 升级奖励一组卡包 ═══════════ */
+const XP_BY_RARITY = { 1: 10, 2: 24, 3: 60, 4: 150 };
+const LEVEL_PACK_REWARD = 2;         // 每次升级奖励一组卡包（2 个）
+const xpNeed = (lv) => 20 + (lv - 1) * 10;   // 升到下一级所需经验：Lv1→2 需 20，之后每级 +10
 function load() {
   try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (o && o.v === 1) return o; } catch (e) {}
   return { v: 1, packs: 3, opened: 0, owned: {}, tank: {} };
@@ -43,7 +47,19 @@ const S = load();
 // 额度字段迁移（旧存档无 qLeft/qAt → 直接给满额 5，可立即领取）
 if (typeof S.qLeft !== 'number' || S.qLeft < 0 || S.qLeft > QUOTA_MAX) S.qLeft = QUOTA_MAX;
 if (typeof S.qAt !== 'number' || S.qAt < 0) S.qAt = 0;
+// 等级/经验字段迁移（旧存档按旧规则 opened/3 估算等级，余数折算为当前级经验）
+if (typeof S.lv !== 'number' || S.lv < 1) S.lv = 1 + Math.floor((S.opened || 0) / 3);
+if (typeof S.xp !== 'number' || S.xp < 0) S.xp = Math.round(((S.opened || 0) % 3) / 3 * xpNeed(S.lv));
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+/** 增加经验并结算升级奖励：经验溢出自动连升，每升 1 级奖励 LEVEL_PACK_REWARD 个卡包 */
+function addXp(amount) {
+  S.xp += amount;
+  let levels = 0;
+  while (S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv += 1; levels += 1; }
+  const packs = levels * LEVEL_PACK_REWARD;
+  S.packs += packs;
+  return { xp: amount, levels, packs, lv: S.lv };
+}
 
 /* ═══════════ 卡包补给：每 2 分钟可领取 5 个 · 领取后刷新，2 分钟后可再次领取 ═══════════ */
 function fmtWait(ms) {
@@ -138,6 +154,7 @@ function paintFishCanvas(cv, f) {
 let queue = [], qi = 0;
 let stage = null;          // 抽卡 WebGL2 舞台
 let opening = false;
+let lastGain = null;       // 最近一次开包的经验/升级结算结果（揭示页反馈标签用）
 function roll() {
   const total = FISH.reduce((a, f) => a + RARITY[f.rarity].w, 0);
   let r = Math.random() * total;
@@ -163,12 +180,17 @@ function stopGachaFx() {
    这里计算画布内随内容变化的整数坐标：揭示卡顶边 --cardTop（卡面+按钮在顶栏下方整体垂直居中）、
    卡包舞台 #packWrap 在舞台内的整数 margin-top（垂直居中）。 */
 let scalerH = 640;
+const NAV_H = 46;                      // 底部导航栏高度
+const REVEAL_H = 412 + 4 + 46 + 4 + 18; // 卡面 + 间距 + 按钮 + 间距 + 经验反馈条 = 484
+function revealCardTop(H) {
+  // 揭示页内容在「顶栏 70」与「底部导航栏」之间整数居中；至少留 26 给「获得新鱼」标签（24px + 2）
+  return 70 + Math.max(26, Math.floor((H - NAV_H - 70 - REVEAL_H) / 2));
+}
 function computeLayout() {
   const sc = $('scaler'); if (!sc) return;
   const H = sc.clientHeight || 640;      // 未变换的逻辑高度
   scalerH = H;
-  // 揭示页：卡面 412 + 间距 4 + 按钮 46 = 462，在顶栏（70）下方剩余空间内整数居中
-  const cardTop = 70 + Math.max(26, Math.floor((H - 70 - 462) / 2));
+  const cardTop = revealCardTop(H);
   sc.style.setProperty('--cardTop', cardTop + 'px');
   // 抽卡舞台：240×240 卡包在舞台内整数居中
   const stageEl = $('stage'), wrapEl = $('packWrap');
@@ -189,7 +211,7 @@ function animLayout() {
     if (r.height > 0) packTop = Math.round((r.top - sr.top) / kScale);
   }
   const H = scalerH;
-  return { H, packTop, cardTop: 70 + Math.max(26, Math.floor((H - 70 - 462) / 2)) };
+  return { H, packTop, cardTop: revealCardTop(H) };
 }
 
 /* 开包动画：捞网 → 搅动 → 出卡（6 镜关键帧 · 2.8s + 落定停留 · Canvas2D 像素动画）
@@ -233,6 +255,14 @@ async function openPack() {
   S.owned[f.id] = (S.owned[f.id] || 0) + 1; S.opened++;
   if (S.tank[f.id] === undefined) S.tank[f.id] = 1;      // 抽到即入缸
   if (isNew) S.packs += 1;                               // 抽到新鱼种返还 1 个卡包
+  // 经验结算：稀有度越高经验越多（R10/SR24/SSR60/UR150）；每次升级奖励一组卡包（+2）
+  const xpGain = XP_BY_RARITY[f.rarity] || XP_BY_RARITY[1];
+  const xpRes = addXp(xpGain);
+  lastGain = { rarity: f.rarity, xp: xpGain, levels: xpRes.levels, packs: xpRes.packs, lv: xpRes.lv };
+  if (xpRes.levels > 0) {
+    pulseClass($('xpBox'), 'lvup');
+    pulseClass($('packN'), 'bump');
+  }
   save(); refreshHud();
   $('packBtn').classList.add('busy');
   queue = [f]; qi = 0;
@@ -292,6 +322,29 @@ function renderCard() {
   const card = buildCard(queue[qi]);
   slot.appendChild(card);
   if (card.__fitFish) requestAnimationFrame(card.__fitFish);
+  renderGain();
+}
+
+/* 揭示页正向反馈：显示本次获得的经验（按稀有度），升级时追加「升级 Lv.N · 卡包 +X」奖励标签 */
+function renderGain() {
+  const gain = $('gain'); if (!gain) return;
+  const gx = $('gainXp'), gl = $('gainLv');
+  if (!lastGain) {
+    gain.classList.add('empty');
+    if (gx) gx.textContent = '经验 +0';
+    if (gl) { gl.textContent = ''; gl.classList.remove('on'); }
+    return;
+  }
+  gain.classList.remove('empty');
+  if (gx) gx.textContent = '经验 +' + lastGain.xp;
+  if (gl) {
+    if (lastGain.levels > 0) {
+      gl.textContent = '升级 Lv.' + lastGain.lv + ' · 卡包 +' + lastGain.packs;
+      gl.classList.remove('on'); void gl.offsetWidth; gl.classList.add('on');
+    } else {
+      gl.textContent = ''; gl.classList.remove('on');
+    }
+  }
 }
 
 /* 图鉴浮卡：点选陈列的鱼 → 卡牌浮现并自主微旋转 */
@@ -566,13 +619,18 @@ function showView(v) {
 
 function refreshHud() {
   $('packN').textContent = S.packs;
-  // 等级：1 + 每开 3 包升 1 级；右侧 3 颗菱形点 = opened % 3（距下一级进度）
-  const lv = 1 + Math.floor(S.opened / 3);
-  $('lvN').textContent = lv;
-  const pips = $('lvPips');
-  if (pips) {
-    const on = S.opened % 3;
-    Array.prototype.forEach.call(pips.children, (el, i) => el.classList.toggle('on', i < on));
+  // 等级与经验：Lv 铭牌 + 分段经验进度条（整数像素宽度）+ 当前/所需数值
+  const need = xpNeed(S.lv);
+  const lvN = $('lvN'); if (lvN) lvN.textContent = S.lv;
+  const xpTxt = $('xpTxt'); if (xpTxt) xpTxt.textContent = Math.floor(S.xp) + '/' + need;
+  const xpBar = document.querySelector('#topbar .xp-bar');
+  const xpFill = $('xpFill');
+  if (xpBar && xpFill) {
+    const maxW = Math.max(1, xpBar.clientWidth - 6);
+    const ratio = Math.max(0, Math.min(1, S.xp / need));
+    xpFill.style.width = Math.round(maxW * ratio) + 'px';
+    xpBar.setAttribute('aria-valuemax', String(need));
+    xpBar.setAttribute('aria-valuenow', String(Math.floor(S.xp)));
   }
   // 图鉴：已获得唯一鱼种数 / 总数（动态取 FISH.length），底部 2px 进度条
   const owned = Object.keys(S.owned).length;
@@ -662,5 +720,5 @@ export async function initUI(hooks = {}) {
   }
   // seqDemo：验证/截图用，直接播放指定鱼的开包动画（不改存档状态）
   const seqDemo = (id) => { const f = FISH.find((x) => x.id === id) || FISH[0]; return playGachaAnim(f); };
-  return { PIX, S, showView, renderTankBar, fitTankCanvas, layout: computeLayout, getH: () => scalerH, scrollbars: refreshScrollbars, seqDemo, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS } };
+  return { PIX, S, showView, renderTankBar, fitTankCanvas, layout: computeLayout, getH: () => scalerH, scrollbars: refreshScrollbars, seqDemo, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS }, xp: { BY_RARITY: XP_BY_RARITY, reward: LEVEL_PACK_REWARD, need: xpNeed } };
 }

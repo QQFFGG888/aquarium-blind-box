@@ -214,44 +214,100 @@ img, canvas { image-rendering: pixelated; }
   background-image: repeating-linear-gradient(90deg, transparent 0 7px, rgba(4, 22, 42, .55) 7px 8px), linear-gradient(180deg, rgba(168, 220, 245, .35), transparent 55%);
   box-shadow: inset 0 1px 0 #6ec0e8, inset 0 -1px 0 #0d2c4d;
 }
+/* 生长前沿亮边：像素动画推进时贴在填充条右端的 2px 亮青（左侧 2px 柔光）；到顶/静止时隐藏 */
+#topbar .xp-fill::after {
+  content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 2px;
+  background: #d6f0ff; box-shadow: -2px 0 0 rgba(168, 220, 245, .65); opacity: 0;
+}
+#topbar .xp.anim .xp-fill::after { opacity: 1; animation: xpHead .18s steps(2) infinite; }
+@keyframes xpHead { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
 #topbar .xp-txt { position: absolute; right: 5px; top: 3px; display: block; height: 12px; font-size: 12px; line-height: 12px; color: #fff9e8; text-shadow: 1px 0 0 #03101f, -1px 0 0 #03101f, 0 1px 0 #03101f, 0 -1px 0 #03101f; white-space: nowrap; }
+/* 升级瞬间：金白流光按 steps 像素步进扫过经验条；进度条/Lv 铭牌按 step-end 离散镀金（无中间浑色） */
+#topbar .xp-sweep {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 14px; display: block; opacity: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0, rgba(255, 226, 122, .55) 4px, #fff5d0 7px, #ffdc72 10px, transparent 14px);
+}
+#topbar .xp.lvup .xp-sweep { animation: lvSweep .42s steps(9) 1; }
+@keyframes lvSweep {
+  0% { opacity: 0; transform: translateX(0); }
+  8% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(286px); }
+}
 #topbar .xp.lvup .xp-bar { animation: xpFlash .36s steps(3) 3; }
-#topbar .xp.lvup .xp-lv { animation: lvPulse .36s steps(3) 3; }
+#topbar .xp.lvup .xp-fill { animation: xpGold .4s step-end 2; }
+#topbar .xp.lvup .xp-lv { animation: lvGold .36s step-end 3; }
+#topbar .xp.lvup .xp-lv .xpl { animation: lvGoldSub .36s step-end 3; }
 @keyframes xpFlash { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.65); } }
-@keyframes lvPulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes xpGold {
+  0%, 100% { background-color: #1e5f94; box-shadow: inset 0 1px 0 #6ec0e8, inset 0 -1px 0 #0d2c4d; }
+  50% { background-color: #ffd45e; box-shadow: inset 0 1px 0 #fff5cc, inset 0 -1px 0 #a87d28; }
+}
+@keyframes lvGold {
+  0%, 100% { background-color: #164a78; color: #fff9e8; transform: translateY(0); box-shadow: inset 0 2px 0 #2f7fb4, inset 0 -2px 0 #0b3558, inset 2px 0 0 #2070a6, inset -2px 0 0 #0e3c61; }
+  50% { background-color: #dfb045; color: #2a1206; transform: translateY(-2px); box-shadow: inset 0 2px 0 #fff0b0, inset 0 -2px 0 #a87d28, inset 2px 0 0 #ffdc72, inset -2px 0 0 #8a5f1a; }
+}
+@keyframes lvGoldSub { 0%, 100% { color: #a9d8ef; } 50% { color: #5c3608; } }
 #topbar .s-v.bump { animation: numBump .36s steps(3) 2; }
 @keyframes numBump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 
-/* ═══════════ 底部导航栏：抽卡 / 图鉴 / 水族箱（固定于页面底端，三枚缎带页签） ═══════════ */
+/* ═══════════ 底部导航栏：抽卡 / 图鉴 / 水族箱（固定于页面底端，三枚倒角八边形页签） ═══════════ */
 #nav.bnav {
   position: absolute; left: 0; right: 0; bottom: 0; height: 46px; z-index: 50;
   display: flex; align-items: flex-end; gap: 6px;
-  padding: 0 12px 4px;
-  background-color: #082a44;
-  background-image: linear-gradient(180deg, rgba(168, 220, 245, .07), transparent 45%);
-  border-top: 2px solid #4aa0d2;
-  box-shadow: 0 -1px 0 #04162a, inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #051624;
+  padding: 0 12px 5px;
+  background-color: #061c30;
+  background-image: linear-gradient(180deg, rgba(168, 220, 245, .08), transparent 52%);
+  border-top: 2px solid #2f7fb4;
+  box-shadow: 0 -1px 0 #04162a, inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #04121f;
 }
 #nav .tab {
-  position: relative; flex: 1 1 0; height: 32px; display: flex; align-items: center; justify-content: center;
-  margin: 0; padding: 0; font-family: inherit; font-size: 12px; line-height: 12px; letter-spacing: 1px; cursor: pointer;
-  color: #9fcbe4; background: #0b2c47; border: 1px solid #04162a; text-shadow: 0 1px 0 #03101f;
-  box-shadow: inset 0 1px 0 #03101f, inset 0 -1px 0 #14466d, inset 1px 0 0 #06182a, inset -1px 0 0 #06182a;
-  clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 1px) calc(100% - 2px), calc(100% - 1px) calc(100% - 1px), calc(100% - 2px) calc(100% - 1px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 1px 2px, 1px 1px, 2px 1px);
-  outline: none;
+  position: relative; flex: 1 1 0; height: 32px; display: block;
+  margin: 0; padding: 0; font-family: inherit; cursor: pointer; outline: none;
+  background: none; border: 0; -webkit-tap-highlight-color: transparent;
 }
-#nav .tab.on {
-  height: 34px; color: #fff9e8; background-color: #1e5f94;
-  background-image: linear-gradient(180deg, rgba(168, 220, 245, .22), transparent 45%);
-  box-shadow: inset 0 2px 0 #6ec0e8, inset 0 -2px 0 #0d2c4d, inset 2px 0 0 rgba(168, 220, 245, .40), inset -2px 0 0 rgba(13, 44, 77, .55);
-  text-shadow: 1px 0 0 #04162a, -1px 0 0 #04162a, 0 -1px 0 #04162a, 0 1px 0 #04162a, 1px 1px 0 #04162a, -1px 1px 0 #04162a, 1px -1px 0 #04162a, -1px -1px 0 #04162a, 0 2px 0 #03101f;
+#nav .tab.on { height: 34px; }
+#nav .tab:active { transform: translateY(1px); }
+/* 三层倒角（与卡框/按钮同语言）：深海蓝外描边（切角 6px 阶梯）→ 浮雕边（切角 5）→ 面板（切角 4，内亮饰线 + 珊瑚底线） */
+#nav .t-layer { position: absolute; display: block; pointer-events: none; }
+#nav .t-deep { inset: 0; background: #04162a; clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 1px, calc(100% - 5px) 1px, calc(100% - 5px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 5px, calc(100% - 1px) 5px, calc(100% - 1px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 1px) calc(100% - 6px), calc(100% - 1px) calc(100% - 5px), calc(100% - 2px) calc(100% - 5px), calc(100% - 2px) calc(100% - 4px), calc(100% - 3px) calc(100% - 4px), calc(100% - 3px) calc(100% - 3px), calc(100% - 4px) calc(100% - 3px), calc(100% - 4px) calc(100% - 2px), calc(100% - 5px) calc(100% - 2px), calc(100% - 5px) calc(100% - 1px), calc(100% - 6px) calc(100% - 1px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 1px), 5px calc(100% - 1px), 5px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 5px), 1px calc(100% - 5px), 1px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 1px 6px, 1px 5px, 2px 5px, 2px 4px, 3px 4px, 3px 3px, 4px 3px, 4px 2px, 5px 2px, 5px 1px, 6px 1px, 6px 0); }
+#nav .t-rim {
+  inset: 1px; background: #143f63; clip-path: polygon(5px 0, calc(100% - 5px) 0, calc(100% - 5px) 1px, calc(100% - 4px) 1px, calc(100% - 4px) 2px, calc(100% - 3px) 2px, calc(100% - 3px) 3px, calc(100% - 2px) 3px, calc(100% - 2px) 4px, calc(100% - 1px) 4px, calc(100% - 1px) 5px, 100% 5px, 100% calc(100% - 5px), calc(100% - 1px) calc(100% - 5px), calc(100% - 1px) calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) calc(100% - 1px), calc(100% - 5px) calc(100% - 1px), calc(100% - 5px) 100%, 5px 100%, 5px calc(100% - 1px), 4px calc(100% - 1px), 4px calc(100% - 2px), 3px calc(100% - 2px), 3px calc(100% - 3px), 2px calc(100% - 3px), 2px calc(100% - 4px), 1px calc(100% - 4px), 1px calc(100% - 5px), 0 calc(100% - 5px), 0 5px, 1px 5px, 1px 4px, 2px 4px, 2px 3px, 3px 3px, 3px 2px, 4px 2px, 4px 1px, 5px 1px, 5px 0);
+  box-shadow: inset 0 1px 0 #2f7fb4, inset 1px 0 0 #1b5a8e, inset 0 -1px 0 #0b2a45, inset -1px 0 0 #0d3558;
 }
-#nav .tab.on::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 1px; height: 2px; background: #fc7f60; box-shadow: inset 0 1px 0 #ffb29a; }
-#nav .tstud { display: none; position: absolute; top: 12px; width: 4px; height: 4px; background: #04162a; clip-path: polygon(1px 0, 3px 0, 3px 1px, 4px 1px, 4px 3px, 3px 3px, 3px 4px, 1px 4px, 1px 3px, 0 3px, 0 1px, 1px 1px); }
-#nav .tstud::before { content: ""; position: absolute; left: 1px; top: 1px; width: 2px; height: 2px; background: #f0e3c4; }
-#nav .tstud.l { left: 8px; }
-#nav .tstud.r { right: 8px; }
-#nav .tab.on .tstud { display: block; }
+#nav .t-field {
+  position: absolute; inset: 3px; display: flex; align-items: center; justify-content: center;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 1px, calc(100% - 3px) 1px, calc(100% - 3px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 3px, calc(100% - 1px) 3px, calc(100% - 1px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 1px) calc(100% - 4px), calc(100% - 1px) calc(100% - 3px), calc(100% - 2px) calc(100% - 3px), calc(100% - 2px) calc(100% - 2px), calc(100% - 3px) calc(100% - 2px), calc(100% - 3px) calc(100% - 1px), calc(100% - 4px) calc(100% - 1px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 1px), 3px calc(100% - 1px), 3px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 3px), 1px calc(100% - 3px), 1px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 1px 4px, 1px 3px, 2px 3px, 2px 2px, 3px 2px, 3px 1px, 4px 1px, 4px 0);
+  background-color: #0a2a45;
+  background-image: linear-gradient(180deg, rgba(168, 220, 245, .07), transparent 50%);
+  box-shadow: inset 0 0 0 1px #1a4c74, inset 0 -2px 0 2px rgba(4, 16, 32, .35);
+  pointer-events: none;
+}
+#nav .t-txt {
+  position: relative; display: block; font-size: 12px; line-height: 12px; letter-spacing: 1px; padding-left: 1px;
+  color: #8fbcd8; text-shadow: 0 1px 0 #03101f; white-space: nowrap;
+}
+#nav .tab.on .t-rim {
+  background: #2f7fb4;
+  box-shadow: inset 0 2px 0 #a8dcf5, inset 2px 0 0 #6ec0e8, inset 0 -2px 0 #0d2c4d, inset -2px 0 0 #1b5a8e;
+}
+#nav .tab.on .t-field {
+  background-color: #1e5f94;
+  background-image: linear-gradient(180deg, rgba(168, 220, 245, .28), transparent 46%);
+  box-shadow: inset 0 0 0 1px #4aa0d2, inset 0 -2px 0 #fc7f60, inset 0 -3px 0 #7a2a1c;
+}
+#nav .tab.on .t-txt {
+  color: #fff9e8;
+  text-shadow: 1px 0 0 #04162a, -1px 0 0 #04162a, 0 -1px 0 #04162a, 0 1px 0 #04162a, 1px 1px 0 #04162a, -1px 1px 0 #04162a, 0 2px 0 #03101f;
+}
+/* 激活页签：文字两侧珊瑚像素菱钉（4×4 阶梯菱形） */
+#nav .tab.on .t-field::before, #nav .tab.on .t-field::after {
+  content: ""; position: absolute; top: 50%; width: 4px; height: 4px; margin-top: -2px;
+  background: linear-gradient(135deg, #ffb29a 0 40%, #fc7f60 40% 75%, #ce4a34 75% 100%);
+  clip-path: polygon(1px 0, 3px 0, 3px 1px, 4px 1px, 4px 3px, 3px 3px, 3px 4px, 1px 4px, 1px 3px, 0 3px, 0 1px, 1px 1px);
+}
+#nav .tab.on .t-field::before { left: 14px; }
+#nav .tab.on .t-field::after { right: 14px; }
 
 /* ───────── 视图 ───────── */
 #main { position: static; flex: 1; min-height: 0; }
@@ -412,34 +468,23 @@ img, canvas { image-rendering: pixelated; }
 }
 #v-reveal > * { position: relative; z-index: 1; }
 
-/* 收好卡片：主操作按钮（海蓝浮雕 + 奶白字 + 珊瑚底线 + 奶白顶光），与软包卡包同语言 */
+/* 收好卡片：与「开启卡包」同语言的八边形卡框浮雕按钮（210×46，切角 8/7/5/4px 阶梯；迷你卡框徽 + 24px 奶白描边字） */
 .btns { display: flex; align-items: center; gap: 4px; }
-#btnNext {
-  height: 46px;
-  min-width: 210px; padding: 0 11px;
+#btnNext { width: 210px; min-width: 0; height: 46px; }
+#btnNext .pb-deep { inset: 0; background: #04162a; clip-path: polygon(8px 0, calc(100% - 8px) 0, calc(100% - 8px) 1px, calc(100% - 7px) 1px, calc(100% - 7px) 2px, calc(100% - 6px) 2px, calc(100% - 6px) 3px, calc(100% - 5px) 3px, calc(100% - 5px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 5px, calc(100% - 3px) 5px, calc(100% - 3px) 6px, calc(100% - 2px) 6px, calc(100% - 2px) 7px, calc(100% - 1px) 7px, calc(100% - 1px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 1px) calc(100% - 8px), calc(100% - 1px) calc(100% - 7px), calc(100% - 2px) calc(100% - 7px), calc(100% - 2px) calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 5px), calc(100% - 4px) calc(100% - 5px), calc(100% - 4px) calc(100% - 4px), calc(100% - 5px) calc(100% - 4px), calc(100% - 5px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) calc(100% - 2px), calc(100% - 7px) calc(100% - 2px), calc(100% - 7px) calc(100% - 1px), calc(100% - 8px) calc(100% - 1px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 1px), 7px calc(100% - 1px), 7px calc(100% - 2px), 6px calc(100% - 2px), 6px calc(100% - 3px), 5px calc(100% - 3px), 5px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 5px), 3px calc(100% - 5px), 3px calc(100% - 6px), 2px calc(100% - 6px), 2px calc(100% - 7px), 1px calc(100% - 7px), 1px calc(100% - 8px), 0 calc(100% - 8px), 0 8px, 1px 8px, 1px 7px, 2px 7px, 2px 6px, 3px 6px, 3px 5px, 4px 5px, 4px 4px, 5px 4px, 5px 3px, 6px 3px, 6px 2px, 7px 2px, 7px 1px, 8px 1px, 8px 0); }
+#btnNext .pb-mid {
+  inset: 1px; background: #2f7fb4; clip-path: polygon(7px 0, calc(100% - 7px) 0, calc(100% - 7px) 1px, calc(100% - 6px) 1px, calc(100% - 6px) 2px, calc(100% - 5px) 2px, calc(100% - 5px) 3px, calc(100% - 4px) 3px, calc(100% - 4px) 4px, calc(100% - 3px) 4px, calc(100% - 3px) 5px, calc(100% - 2px) 5px, calc(100% - 2px) 6px, calc(100% - 1px) 6px, calc(100% - 1px) 7px, 100% 7px, 100% calc(100% - 7px), calc(100% - 1px) calc(100% - 7px), calc(100% - 1px) calc(100% - 6px), calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 5px), calc(100% - 3px) calc(100% - 5px), calc(100% - 3px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 3px), calc(100% - 5px) calc(100% - 3px), calc(100% - 5px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) calc(100% - 1px), calc(100% - 7px) calc(100% - 1px), calc(100% - 7px) 100%, 7px 100%, 7px calc(100% - 1px), 6px calc(100% - 1px), 6px calc(100% - 2px), 5px calc(100% - 2px), 5px calc(100% - 3px), 4px calc(100% - 3px), 4px calc(100% - 4px), 3px calc(100% - 4px), 3px calc(100% - 5px), 2px calc(100% - 5px), 2px calc(100% - 6px), 1px calc(100% - 6px), 1px calc(100% - 7px), 0 calc(100% - 7px), 0 7px, 1px 7px, 1px 6px, 2px 6px, 2px 5px, 3px 5px, 3px 4px, 4px 4px, 4px 3px, 5px 3px, 5px 2px, 6px 2px, 6px 1px, 7px 1px, 7px 0);
+  box-shadow: inset 0 2px 0 #a8dcf5, inset 2px 0 0 #6ec0e8, inset 0 -2px 0 #0d2c4d, inset -2px 0 0 #1b5a8e;
+}
+#btnNext .pb-hi { inset: 3px; background: #082236; clip-path: polygon(5px 0, calc(100% - 5px) 0, calc(100% - 5px) 1px, calc(100% - 4px) 1px, calc(100% - 4px) 2px, calc(100% - 3px) 2px, calc(100% - 3px) 3px, calc(100% - 2px) 3px, calc(100% - 2px) 4px, calc(100% - 1px) 4px, calc(100% - 1px) 5px, 100% 5px, 100% calc(100% - 5px), calc(100% - 1px) calc(100% - 5px), calc(100% - 1px) calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) calc(100% - 1px), calc(100% - 5px) calc(100% - 1px), calc(100% - 5px) 100%, 5px 100%, 5px calc(100% - 1px), 4px calc(100% - 1px), 4px calc(100% - 2px), 3px calc(100% - 2px), 3px calc(100% - 3px), 2px calc(100% - 3px), 2px calc(100% - 4px), 1px calc(100% - 4px), 1px calc(100% - 5px), 0 calc(100% - 5px), 0 5px, 1px 5px, 1px 4px, 2px 4px, 2px 3px, 3px 3px, 3px 2px, 4px 2px, 4px 1px, 5px 1px, 5px 0); }
+#btnNext .pb-field {
+  position: absolute; inset: 4px; overflow: hidden; clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 1px, calc(100% - 3px) 1px, calc(100% - 3px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 3px, calc(100% - 1px) 3px, calc(100% - 1px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 1px) calc(100% - 4px), calc(100% - 1px) calc(100% - 3px), calc(100% - 2px) calc(100% - 3px), calc(100% - 2px) calc(100% - 2px), calc(100% - 3px) calc(100% - 2px), calc(100% - 3px) calc(100% - 1px), calc(100% - 4px) calc(100% - 1px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 1px), 3px calc(100% - 1px), 3px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 3px), 1px calc(100% - 3px), 1px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 1px 4px, 1px 3px, 2px 3px, 2px 2px, 3px 2px, 3px 1px, 4px 1px, 4px 0);
   display: flex; align-items: center; justify-content: center;
-  font-size: 24px; letter-spacing: 4px; line-height: 24px; color: #fff9e8;
-  background-color: #1e5f94;
-  background-image:
-    linear-gradient(180deg, transparent calc(100% - 10px), #fc7f60 calc(100% - 10px) calc(100% - 8px), transparent calc(100% - 8px)),
-    linear-gradient(180deg, rgba(168, 220, 245, .28), transparent 45%),
-    repeating-linear-gradient(90deg, #2468a0 0 6px, #1a5486 6px 12px);
-  background-size: auto;
-  border: 2px solid #082236;
-  box-shadow:
-    inset 0 2px 0 #6ec0e8,
-    inset 0 -4px 0 #0d2c4d,
-    inset 2px 0 0 rgba(168, 220, 245, .40),
-    inset -2px 0 0 rgba(13, 44, 77, .55);
-  clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 1px, calc(100% - 5px) 1px, calc(100% - 5px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 5px, calc(100% - 1px) 5px, calc(100% - 1px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 1px) calc(100% - 6px), calc(100% - 1px) calc(100% - 5px), calc(100% - 2px) calc(100% - 5px), calc(100% - 2px) calc(100% - 4px), calc(100% - 3px) calc(100% - 4px), calc(100% - 3px) calc(100% - 3px), calc(100% - 4px) calc(100% - 3px), calc(100% - 4px) calc(100% - 2px), calc(100% - 5px) calc(100% - 2px), calc(100% - 5px) calc(100% - 1px), calc(100% - 6px) calc(100% - 1px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 1px), 5px calc(100% - 1px), 5px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 5px), 1px calc(100% - 5px), 1px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 1px 6px, 1px 5px, 2px 5px, 2px 4px, 3px 4px, 3px 3px, 4px 3px, 4px 2px, 5px 2px, 5px 1px, 6px 1px);
-  text-shadow: 0 1px 0 #082236, 1px 1px 0 #082236, -1px 0 0 #082236, 0 -1px 0 #082236, 1px 0 0 #082236;
-  filter: drop-shadow(0 3px 0 rgba(2, 12, 14, .66));
+  background-color: #10395c;
+  background-image: linear-gradient(118deg, transparent 0 42%, rgba(168, 220, 245, .10) 42% 55%, transparent 55% 100%);
+  box-shadow: inset 0 0 0 1px #4aa0d2, inset 0 2px 0 3px rgba(168, 220, 245, .12), inset 0 -2px 0 3px rgba(4, 16, 32, .40);
+  pointer-events: none;
 }
-#btnNext::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 249, 232, .16), transparent 40%);
-}
-#btnNext:active { transform: translateY(2px); filter: drop-shadow(0 1px 0 rgba(2, 12, 14, .66)) brightness(.95); }
 
 /* 抽卡正向反馈：稀有度经验标签 + 升级奖励标签（位于「收好卡片」下方） */
 .gain { display: flex; align-items: center; justify-content: center; gap: 6px; height: 18px; }
@@ -456,6 +501,34 @@ img, canvas { image-rendering: pixelated; }
 }
 .gain .g-lv.on { display: inline-block; animation: lvPop .32s steps(4); }
 @keyframes lvPop { 0% { transform: translateY(6px); opacity: 0; } 60% { transform: translateY(-2px); opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
+
+/* ═══════════ 升级动效层：像素粒子迸射 + 「升级！Lv.N」字牌（经验条涨满瞬间触发，pointer-events:none） ═══════════ */
+#lvFx { position: absolute; inset: 0; z-index: 48; display: none; pointer-events: none; overflow: hidden; }
+#lvFx.on { display: block; }
+#lvFx .lv-word {
+  position: absolute; left: 0; right: 0; top: 72px; text-align: center;
+  font-size: 24px; line-height: 24px; letter-spacing: 2px; color: #ffe27a; opacity: 0; white-space: nowrap;
+  text-shadow: 0 2px 0 #4a2606, 2px 0 0 #4a2606, -1px 0 0 #4a2606, 0 -1px 0 #4a2606, 1px 1px 0 #4a2606, -1px 1px 0 #4a2606, -2px 0 0 #2a1206;
+}
+#lvFx.on .lv-word { animation: lvWord 1.02s steps(10) both; }
+@keyframes lvWord {
+  0% { opacity: 0; transform: translateY(8px); }
+  18% { opacity: 1; transform: translateY(2px); }
+  32% { transform: translateY(-2px); }
+  46% { transform: translateY(0); }
+  78% { opacity: 1; transform: translateY(-2px); }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+#lvFx .lv-p {
+  position: absolute; left: 204px; top: 51px; width: var(--s, 3px); height: var(--s, 3px);
+  display: block; background: var(--c, #ffdc72); opacity: 0;
+}
+#lvFx.on .lv-p { animation: lvParticle .72s steps(8) var(--d, 0s) both; }
+@keyframes lvParticle {
+  0% { opacity: 1; transform: translate(0, 0); }
+  68% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -40px)); }
+}
 
 /* ═══════════ v15 卡面（pixelcore / docs/card-faces 像素卡） ═══════════ */
 #cardSlot { position: relative; width: 300px; }
@@ -548,25 +621,44 @@ img, canvas { image-rendering: pixelated; }
   width: 360px; height: 640px;
 }
 
-/* ═══════════ 像素风轻量滚动条（图鉴纵向 #dexSb / 水族箱底栏横向 #tankSb）：4px 轨道 + 4px 滑块 ═══════════ */
+/* ═══════════ 像素风轻量滚动条（图鉴纵向 #dexSb / 水族箱底栏横向 #tankSb）：6px 胶囊轨道（两端阶梯倒圆角）+ 4px 胶囊滑块 ═══════════ */
 .pxsb { position: absolute; z-index: 9; }
 .pxsb.off { display: none; }
-.pxsb .pxsb-track { position: absolute; inset: 0; display: block; background: #03101f; box-shadow: inset 0 0 0 1px #0d3050; }
+.pxsb .pxsb-track {
+  position: absolute; inset: 0; display: block; background-color: #04121f;
+  box-shadow: inset 0 0 0 1px #0d3050;
+}
 .pxsb .pxsb-thumb {
-  position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%;
-  background: #4aa0d2;
-  box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #1e5f94, inset 1px 0 0 #6ec0e8, inset -1px 0 0 #0d2c4d;
+  position: absolute; display: block; background-color: #4aa0d2;
+  background-image: linear-gradient(180deg, #6ec0e8 0, #4aa0d2 45%, #2f7fb4 100%);
+  box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #1e5f94;
   cursor: pointer; touch-action: none;
 }
-.pxsb.vsb { right: 2px; top: 6px; bottom: 8px; width: 4px; }
-.pxsb.vsb .pxsb-thumb { height: 16px; }
-.pxsb.hsb { left: 12px; right: 12px; bottom: 48px; height: 4px; }
-.pxsb.hsb .pxsb-thumb { width: 16px; height: 4px; box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #1e5f94; }
+/* 纵向：轨道 6px 宽，两端 3 阶倒圆角（首末两行内收 2/1/0px）；滑块 4px 居中，两端 1 阶收圆 */
+.pxsb.vsb { right: 2px; top: 6px; bottom: 8px; width: 6px; }
+.pxsb.vsb .pxsb-track {
+  clip-path: polygon(2px 0, 4px 0, 4px 1px, 5px 1px, 5px 2px, 6px 2px, 6px calc(100% - 2px), 5px calc(100% - 2px), 5px calc(100% - 1px), 4px calc(100% - 1px), 4px 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 1px 2px, 1px 1px, 2px 1px);
+}
+.pxsb.vsb .pxsb-thumb {
+  left: 1px; top: 0; width: 4px; height: 16px;
+  clip-path: polygon(1px 0, 3px 0, 3px 1px, 4px 1px, 4px calc(100% - 1px), 3px calc(100% - 1px), 3px 100%, 1px 100%, 1px calc(100% - 1px), 0 calc(100% - 1px), 0 1px, 1px 1px);
+}
+/* 横向：轨道 6px 高，两端 3 阶倒圆角；滑块 4px 居中，两端 1 阶收圆 */
+.pxsb.hsb { left: 12px; right: 12px; bottom: 47px; height: 6px; }
+.pxsb.hsb .pxsb-track {
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, 100% 2px, 100% 4px, calc(100% - 1px) 4px, calc(100% - 1px) 5px, calc(100% - 2px) 5px, calc(100% - 2px) 6px, 2px 6px, 2px 5px, 1px 5px, 1px 4px, 0 4px, 0 2px, 1px 2px, 1px 1px, 2px 1px);
+}
+.pxsb.hsb .pxsb-thumb {
+  left: 0; top: 1px; width: 16px; height: 4px;
+  background-image: linear-gradient(90deg, #6ec0e8 0, #4aa0d2 45%, #2f7fb4 100%);
+  box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #1e5f94;
+  clip-path: polygon(1px 0, calc(100% - 1px) 0, calc(100% - 1px) 1px, 100% 1px, 100% 3px, calc(100% - 1px) 3px, calc(100% - 1px) 4px, 1px 4px, 1px 3px, 0 3px, 0 1px, 1px 1px);
+}
 /* ═══════════ 水族箱底栏（已收集鱼种 · 可勾选入缸，鱼缩略 84×52 与缸内同颗粒） ═══════════ */
 #tankBar {
   position: absolute; left: 0; right: 0; bottom: 46px; z-index: 6;   /* 位于底部导航栏上方 */
   display: flex; align-items: stretch; gap: 3px;
-  padding: 4px 5px;
+  padding: 4px 5px 8px;   /* 底部 8px 留给横向胶囊滚动条 */
   background-color: rgba(8, 22, 38, .90);
   border-top: 1px solid #03101f;
   box-shadow: inset 0 1px 0 rgba(116, 182, 221, .18);
@@ -856,4 +948,6 @@ img, canvas { image-rendering: pixelated; }
 @media (prefers-reduced-motion: reduce) {
   #stageFx .ray, #stageFx .spark, #stageFx .bub, #stage::before, #loading, .ld-water, .ld-water i, .ld-fish { animation: none; }
   #stageFx .spark { opacity: .35; }
+  #lvFx { display: none !important; }
+  #topbar .xp-sweep, #topbar .xp.anim .xp-fill::after, #topbar .xp.lvup .xp-bar, #topbar .xp.lvup .xp-fill, #topbar .xp.lvup .xp-lv, #topbar .xp.lvup .xp-lv .xpl { animation: none; }
 }

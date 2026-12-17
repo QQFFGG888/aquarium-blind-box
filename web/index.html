@@ -58,7 +58,7 @@
       <div class="xp" id="xpBox" title="等级经验：抽到稀有度越高的鱼经验越多；每次升级奖励卡包">
         <div class="xp-lv"><span class="xpl">Lv</span><b id="lvN">1</b></div>
         <div class="xp-bar" role="progressbar" aria-label="等级经验" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
-          <i class="xp-track" aria-hidden="true"></i><i class="xp-fill" id="xpFill" aria-hidden="true"></i>
+          <i class="xp-track" aria-hidden="true"></i><i class="xp-fill" id="xpFill" aria-hidden="true"></i><i class="xp-sweep" aria-hidden="true"></i>
           <span class="xp-txt" id="xpTxt">0/20</span>
         </div>
       </div>
@@ -114,7 +114,18 @@
     <section class="view" id="v-reveal">
       <div id="cardSlot"></div>
       <div class="btns">
-        <button class="btn pri" id="btnNext" type="button">收好卡片</button>
+        <!-- 收好卡片：与「开启卡包」同语言的八边形卡框浮雕按钮（切角 8/7/5/4px 阶梯；迷你卡框徽 + 24px 奶白描边字） -->
+        <button class="btn pri packbtn" id="btnNext" type="button">
+          <span class="pb-l pb-deep" aria-hidden="true"></span>
+          <span class="pb-l pb-mid" aria-hidden="true"></span>
+          <span class="pb-l pb-hi" aria-hidden="true"></span>
+          <span class="pb-field">
+            <span class="pb-row">
+              <span class="pb-ico" aria-hidden="true"></span>
+              <span class="pb-txt">收好卡片</span>
+            </span>
+          </span>
+        </button>
       </div>
       <!-- 抽卡正向反馈：稀有度经验 + 升级奖励标签 -->
       <div class="gain" id="gain" aria-live="polite">
@@ -137,11 +148,11 @@
     </section>
   </main>
 
-  <!-- 底部导航栏：抽卡 / 图鉴 / 水族箱（固定于页面底端，三枚缎带页签） -->
+  <!-- 底部导航栏：抽卡 / 图鉴 / 水族箱（固定于页面底端，三枚倒角八边形页签：切角 6/5/4px 阶梯浮雕） -->
   <nav id="nav" class="bnav" role="tablist" aria-label="视图切换">
-    <button class="tab on" data-v="pack" type="button"><i class="tstud l" aria-hidden="true"></i>抽卡<i class="tstud r" aria-hidden="true"></i></button>
-    <button class="tab" data-v="dex" type="button"><i class="tstud l" aria-hidden="true"></i>图鉴<i class="tstud r" aria-hidden="true"></i></button>
-    <button class="tab" data-v="tank" type="button"><i class="tstud l" aria-hidden="true"></i>水族箱<i class="tstud r" aria-hidden="true"></i></button>
+    <button class="tab on" data-v="pack" type="button"><i class="t-layer t-deep" aria-hidden="true"></i><i class="t-layer t-rim" aria-hidden="true"></i><span class="t-field"><span class="t-txt">抽卡</span></span></button>
+    <button class="tab" data-v="dex" type="button"><i class="t-layer t-deep" aria-hidden="true"></i><i class="t-layer t-rim" aria-hidden="true"></i><span class="t-field"><span class="t-txt">图鉴</span></span></button>
+    <button class="tab" data-v="tank" type="button"><i class="t-layer t-deep" aria-hidden="true"></i><i class="t-layer t-rim" aria-hidden="true"></i><span class="t-field"><span class="t-txt">水族箱</span></span></button>
   </nav>
 </div>
 
@@ -151,6 +162,36 @@
 <div id="cardModal" aria-hidden="true" role="dialog" aria-label="鱼类卡片">
   <div class="cm-stage" id="cmStage"></div>
   <button class="cm-close" id="cmClose" aria-label="关闭">关闭</button>
+</div>
+<!-- 升级动效层：像素粒子迸射 + 「升级！Lv.N」字牌（经验条涨满瞬间触发；pointer-events:none 不拦点击） -->
+<div id="lvFx" aria-hidden="true">
+  <div class="lv-word" id="lvWord">升级！</div>
+  <i class="lv-p" style="--dx:-120px;--dy:-32px;--c:#ffdc72;--s:4px;--d:0s"></i>
+  <i class="lv-p" style="--dx:-112px;--dy:16px;--c:#a8dcf5;--s:2px;--d:.05s"></i>
+  <i class="lv-p" style="--dx:-96px;--dy:-40px;--c:#ffe27a;--s:3px;--d:.02s"></i>
+  <i class="lv-p" style="--dx:-88px;--dy:40px;--c:#fff9e8;--s:3px;--d:.08s"></i>
+  <i class="lv-p" style="--dx:-80px;--dy:-16px;--c:#ffb29a;--s:2px;--d:.04s"></i>
+  <i class="lv-p" style="--dx:-64px;--dy:56px;--c:#ffdc72;--s:2px;--d:.12s"></i>
+  <i class="lv-p" style="--dx:-56px;--dy:-40px;--c:#a8dcf5;--s:4px;--d:0s"></i>
+  <i class="lv-p" style="--dx:-48px;--dy:24px;--c:#ffe27a;--s:3px;--d:.1s"></i>
+  <i class="lv-p" style="--dx:-32px;--dy:-24px;--c:#fff9e8;--s:2px;--d:.06s"></i>
+  <i class="lv-p" style="--dx:-24px;--dy:64px;--c:#ffdc72;--s:3px;--d:.14s"></i>
+  <i class="lv-p" style="--dx:-16px;--dy:-40px;--c:#ffb29a;--s:2px;--d:.03s"></i>
+  <i class="lv-p" style="--dx:0px;--dy:16px;--c:#a8dcf5;--s:2px;--d:.09s"></i>
+  <i class="lv-p" style="--dx:8px;--dy:-40px;--c:#ffdc72;--s:4px;--d:.02s"></i>
+  <i class="lv-p" style="--dx:16px;--dy:32px;--c:#fff9e8;--s:2px;--d:.07s"></i>
+  <i class="lv-p" style="--dx:24px;--dy:-24px;--c:#ffe27a;--s:3px;--d:.05s"></i>
+  <i class="lv-p" style="--dx:40px;--dy:64px;--c:#a8dcf5;--s:2px;--d:.13s"></i>
+  <i class="lv-p" style="--dx:48px;--dy:-32px;--c:#ffdc72;--s:2px;--d:.02s"></i>
+  <i class="lv-p" style="--dx:64px;--dy:24px;--c:#ffb29a;--s:3px;--d:.11s"></i>
+  <i class="lv-p" style="--dx:72px;--dy:-16px;--c:#fff9e8;--s:2px;--d:.06s"></i>
+  <i class="lv-p" style="--dx:80px;--dy:48px;--c:#ffe27a;--s:4px;--d:.16s"></i>
+  <i class="lv-p" style="--dx:96px;--dy:-32px;--c:#ffdc72;--s:3px;--d:.03s"></i>
+  <i class="lv-p" style="--dx:104px;--dy:16px;--c:#a8dcf5;--s:2px;--d:.1s"></i>
+  <i class="lv-p" style="--dx:112px;--dy:-24px;--c:#fff9e8;--s:2px;--d:.08s"></i>
+  <i class="lv-p" style="--dx:120px;--dy:32px;--c:#ffdc72;--s:3px;--d:.15s"></i>
+  <i class="lv-p" style="--dx:-32px;--dy:16px;--c:#ffdc72;--s:2px;--d:.18s"></i>
+  <i class="lv-p" style="--dx:32px;--dy:48px;--c:#ffe27a;--s:2px;--d:.17s"></i>
 </div>
 <div id="sheet"><div class="box" id="sheetBox"></div></div>
 <div id="toast"></div>

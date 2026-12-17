@@ -154,7 +154,7 @@ function paintFishCanvas(cv, f) {
 let queue = [], qi = 0;
 let stage = null;          // 抽卡 WebGL2 舞台
 let opening = false;
-let lastGain = null;       // 最近一次开包的经验/升级结算结果（揭示页反馈标签用）
+let lastGain = null;       // 最近一次开包的经验/升级结算结果（揭示页反馈标签用；经验条增长动画在揭示时播放）
 function roll() {
   const total = FISH.reduce((a, f) => a + RARITY[f.rarity].w, 0);
   let r = Math.random() * total;
@@ -259,16 +259,13 @@ async function openPack() {
   const xpGain = XP_BY_RARITY[f.rarity] || XP_BY_RARITY[1];
   const xpRes = addXp(xpGain);
   lastGain = { rarity: f.rarity, xp: xpGain, levels: xpRes.levels, packs: xpRes.packs, lv: xpRes.lv };
-  if (xpRes.levels > 0) {
-    pulseClass($('xpBox'), 'lvup');
-    pulseClass($('packN'), 'bump');
-  }
+  // 升级动效（经验条金光/流光/粒子/卡包数跳动）不在此处触发，而在揭示页经验条涨满瞬间由 startXpAnim → lvBurst 触发
   save(); refreshHud();
   $('packBtn').classList.add('busy');
   queue = [f]; qi = 0;
   // 捞网 → 搅动 → 出卡：像素开包动画（按抽中鱼的稀有度决定动效强度），落定后切到卡面揭示
   const seq = await playGachaAnim(f);
-  if (token !== openToken) return;              // 动画途中已切走：不再抢回揭示页
+  if (token !== openToken) { finishXpAnim(true); return; }   // 动画途中已切走：不再抢回揭示页（经验条直接对齐结算值）
   $('packBtn').classList.remove('busy');
   const rv = $('v-reveal');
   if (rv) rv.classList.toggle('fx-bg', !!seq); // 背景动效继续在揭示页背后播放（透明底）
@@ -323,6 +320,7 @@ function renderCard() {
   slot.appendChild(card);
   if (card.__fitFish) requestAnimationFrame(card.__fitFish);
   renderGain();
+  startXpAnim();          // 经验条从旧值逐格涨到新值（跨级时涨满 → 升级金光/粒子 → 翻级继续）
 }
 
 /* 揭示页正向反馈：显示本次获得的经验（按稀有度），升级时追加「升级 Lv.N · 卡包 +X」奖励标签 */
@@ -331,6 +329,7 @@ function renderGain() {
   const gx = $('gainXp'), gl = $('gainLv');
   if (!lastGain) {
     gain.classList.add('empty');
+    gainLvPending = false;
     if (gx) gx.textContent = '经验 +0';
     if (gl) { gl.textContent = ''; gl.classList.remove('on'); }
     return;
@@ -340,9 +339,11 @@ function renderGain() {
   if (gl) {
     if (lastGain.levels > 0) {
       gl.textContent = '升级 Lv.' + lastGain.lv + ' · 卡包 +' + lastGain.packs;
-      gl.classList.remove('on'); void gl.offsetWidth; gl.classList.add('on');
+      gl.classList.remove('on');
+      gainLvPending = true;   // 等经验条涨满触发升级动效的瞬间再弹出（与金光/粒子同步，见 showGainLv）
     } else {
       gl.textContent = ''; gl.classList.remove('on');
+      gainLvPending = false;
     }
   }
 }
@@ -617,21 +618,151 @@ function showView(v) {
   if (onView) onView(v);
 }
 
+/* ═══════════ 等级经验条像素动画：经验逐格增长（不直接跳变）· 涨满升级时触发金光/流光/粒子/「升级！Lv.N」字牌 ═══════════ */
+const XP_TICK_MS = 24;                 // 每格推进间隔（ms）；每格推进整数像素宽度
+let xpShown = { lv: S.lv, xp: S.xp };  // 经验条当前显示态（动画中为中间值；HUD 只画它）
+let xpAnim = null;                     // 正在进行的增长动画句柄
+let xpFxTimer = 0;                     // 升级动效层隐藏定时器
+let gainLvPending = false;             // 「升级 Lv.N · 卡包 +X」标签等待涨满升级瞬间再弹出
+function xpMaxW() {
+  const bar = document.querySelector('#topbar .xp-bar');
+  return Math.max(1, (bar ? bar.clientWidth : 286) - 6);
+}
+/** 按显示态绘制经验条：整数像素宽度 + 整数经验文本 + aria 更新 */
+function paintXp(lv, xp) {
+  lv = Math.max(1, Math.floor(lv) || 1);
+  const need = xpNeed(lv);
+  const cur = Math.max(0, Math.min(need, xp));
+  xpShown.lv = lv; xpShown.xp = cur;
+  const lvN = $('lvN'); if (lvN) lvN.textContent = String(lv);
+  const xpTxt = $('xpTxt'); if (xpTxt) xpTxt.textContent = Math.floor(cur) + '/' + need;
+  const bar = document.querySelector('#topbar .xp-bar');
+  const fill = $('xpFill');
+  if (bar && fill) {
+    fill.style.width = Math.round(xpMaxW() * Math.min(1, cur / need)) + 'px';
+    bar.setAttribute('aria-valuemax', String(need));
+    bar.setAttribute('aria-valuenow', String(Math.floor(cur)));
+  }
+}
+/** 弹出「升级 Lv.N · 卡包 +X」奖励标签（在涨满升级瞬间调用） */
+function showGainLv() {
+  if (!gainLvPending) return;
+  gainLvPending = false;
+  const gl = $('gainLv');
+  if (gl) { gl.classList.remove('on'); void gl.offsetWidth; gl.classList.add('on'); }
+}
+/** 升级瞬间动效：经验条金光扫光（.lvup）+ Lv 铭牌镀金 + 像素粒子迸射 + 「升级！Lv.N」字牌 + 卡包数跳动 + 奖励标签弹出 */
+function lvBurst(lvNew) {
+  pulseClass($('xpBox'), 'lvup');
+  pulseClass($('packN'), 'bump');
+  const fx = $('lvFx'), word = $('lvWord');
+  if (word) word.textContent = '升级！Lv.' + lvNew;
+  if (fx) { fx.classList.remove('on'); void fx.offsetWidth; fx.classList.add('on'); }
+  clearTimeout(xpFxTimer);
+  xpFxTimer = setTimeout(() => { const f = $('lvFx'); if (f) f.classList.remove('on'); }, 1150);
+  showGainLv();
+}
+/** 立即结束经验条动画：snap=true 时直接对齐存档目标值（跳过/切走时用） */
+function finishXpAnim(snap) {
+  if (xpAnim) { cancelAnimationFrame(xpAnim.raf); xpAnim = null; }
+  const box = $('xpBox'); if (box) box.classList.remove('anim', 'lvup');
+  const fx = $('lvFx'); if (fx) fx.classList.remove('on');
+  clearTimeout(xpFxTimer);
+  if (snap) paintXp(S.lv, S.xp);
+  if (gainLvPending) {
+    if (lastGain && lastGain.levels > 0) showGainLv(); else gainLvPending = false;
+  }
+}
+/** 经验条增长动画：从显示态逐格涨到存档值；跨级时先涨满 → 升级动效停顿 → 翻级归零 → 继续涨 */
+function startXpAnim() {
+  const tLv = S.lv, tXp = S.xp;
+  if (xpAnim) { cancelAnimationFrame(xpAnim.raf); xpAnim = null; }
+  const fromLv = xpShown.lv, fromXp = xpShown.xp;
+  const box = $('xpBox');
+  const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const same = fromLv === tLv && Math.abs(fromXp - tXp) < 0.01;
+  const behind = fromLv < tLv || (fromLv === tLv && fromXp < tXp);
+  if (same || reduce || !behind) {
+    if (same) {
+      if (gainLvPending) { if (lastGain && lastGain.levels > 0) showGainLv(); else gainLvPending = false; }
+      return;
+    }
+    if (reduce && fromLv < tLv) {
+      // 减少动效偏好：直接到位，但仍弹出升级奖励标签并给一次静态高亮
+      paintXp(tLv, tXp);
+      showGainLv();
+      pulseClass($('xpBox'), 'lvup');
+      pulseClass($('packN'), 'bump');
+      return;
+    }
+    paintXp(tLv, tXp);
+    if (gainLvPending) { if (lastGain && lastGain.levels > 0) showGainLv(); else gainLvPending = false; }
+    return;
+  }
+  // 分段：每个未满的当前级 → 涨满（endLevel）→ 翻级；最后一段涨到目标经验
+  const fills = [];
+  let lv = fromLv, xp = fromXp;
+  while (lv < tLv) {
+    fills.push({ lv, from: xp, to: xpNeed(lv), endLevel: true });
+    lv += 1; xp = 0;
+  }
+  fills.push({ lv, from: xp, to: tXp, endLevel: false });
+  const maxW = xpMaxW();
+  const pxOf = (l, x) => Math.round(maxW * Math.max(0, Math.min(1, x / xpNeed(l))));
+  let totalPx = 0;
+  for (const seg of fills) totalPx += Math.max(0, pxOf(seg.lv, seg.to) - pxOf(seg.lv, seg.from));
+  const stepPx = Math.max(1, Math.min(10, Math.ceil(totalPx / 48)));   // 每格推进像素数（约 48 格内走完）
+  if (box) box.classList.add('anim');
+  const st = { raf: 0, seg: 0, px: pxOf(fills[0].lv, fills[0].from), hold: 0 };
+  xpAnim = st;
+  let last = performance.now(), acc = 0;
+  const advance = () => {
+    const seg = fills[st.seg];
+    if (!seg) { finishXpAnim(false); paintXp(tLv, tXp); return; }
+    if (st.hold > 0) {
+      // 涨满后的升级停顿：让满格金光/流光/粒子被看见，然后翻级归零
+      st.hold -= 1;
+      if (st.hold <= 0) {
+        const nl = seg.lv + 1;
+        st.seg += 1;
+        if (st.seg < fills.length) {
+          st.px = pxOf(fills[st.seg].lv, fills[st.seg].from);
+          paintXp(nl, fills[st.seg].from);
+        } else {
+          finishXpAnim(false);
+          paintXp(tLv, tXp);
+        }
+      }
+      return;
+    }
+    const endPx = pxOf(seg.lv, seg.to);
+    st.px = Math.min(endPx, st.px + stepPx);
+    if (st.px >= endPx) {
+      paintXp(seg.lv, seg.to);
+      if (seg.endLevel) { st.hold = 4; lvBurst(seg.lv + 1); }
+      else {
+        st.seg += 1;
+        if (st.seg < fills.length) st.px = pxOf(fills[st.seg].lv, fills[st.seg].from);
+        else { finishXpAnim(false); paintXp(tLv, tXp); }
+      }
+    } else {
+      paintXp(seg.lv, Math.min(seg.to, (st.px / maxW) * xpNeed(seg.lv)));
+    }
+  };
+  const tick = (now) => {
+    if (xpAnim !== st) return;
+    acc += now - last; last = now;
+    let guard = 0;
+    while (xpAnim === st && acc >= XP_TICK_MS && guard++ < 6) { acc -= XP_TICK_MS; advance(); }
+    if (xpAnim === st) st.raf = requestAnimationFrame(tick);
+  };
+  st.raf = requestAnimationFrame(tick);
+}
+
 function refreshHud() {
   $('packN').textContent = S.packs;
-  // 等级与经验：Lv 铭牌 + 分段经验进度条（整数像素宽度）+ 当前/所需数值
-  const need = xpNeed(S.lv);
-  const lvN = $('lvN'); if (lvN) lvN.textContent = S.lv;
-  const xpTxt = $('xpTxt'); if (xpTxt) xpTxt.textContent = Math.floor(S.xp) + '/' + need;
-  const xpBar = document.querySelector('#topbar .xp-bar');
-  const xpFill = $('xpFill');
-  if (xpBar && xpFill) {
-    const maxW = Math.max(1, xpBar.clientWidth - 6);
-    const ratio = Math.max(0, Math.min(1, S.xp / need));
-    xpFill.style.width = Math.round(maxW * ratio) + 'px';
-    xpBar.setAttribute('aria-valuemax', String(need));
-    xpBar.setAttribute('aria-valuenow', String(Math.floor(S.xp)));
-  }
+  // 等级与经验：始终绘制当前显示态 xpShown（动画中为中间值）——刷新 HUD 不会让经验条直接跳到目标
+  paintXp(xpShown.lv, xpShown.xp);
   // 图鉴：已获得唯一鱼种数 / 总数（动态取 FISH.length），底部 2px 进度条
   const owned = Object.keys(S.owned).length;
   $('dexN').textContent = owned;
@@ -684,6 +815,7 @@ export async function initUI(hooks = {}) {
     ['paracheirodon-innesi', 'hoplisoma-panda', 'betta-splendens', 'carassius-auratus'].forEach((id) => { S.owned[id] = 1; S.tank[id] = 1; });
     save();
   }
+  xpShown.lv = S.lv; xpShown.xp = S.xp;   // 首屏直接对齐存档（不播增长动画）
   refreshHud();
   computeLayout();
   // 像素风滚动条：图鉴纵向、水族箱底栏横向（原生滚动条已隐藏）
@@ -720,5 +852,5 @@ export async function initUI(hooks = {}) {
   }
   // seqDemo：验证/截图用，直接播放指定鱼的开包动画（不改存档状态）
   const seqDemo = (id) => { const f = FISH.find((x) => x.id === id) || FISH[0]; return playGachaAnim(f); };
-  return { PIX, S, showView, renderTankBar, fitTankCanvas, layout: computeLayout, getH: () => scalerH, scrollbars: refreshScrollbars, seqDemo, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS }, xp: { BY_RARITY: XP_BY_RARITY, reward: LEVEL_PACK_REWARD, need: xpNeed } };
+  return { PIX, S, showView, renderTankBar, fitTankCanvas, layout: computeLayout, getH: () => scalerH, scrollbars: refreshScrollbars, seqDemo, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS }, xp: { BY_RARITY: XP_BY_RARITY, reward: LEVEL_PACK_REWARD, need: xpNeed, busy: () => !!xpAnim, finish: () => finishXpAnim(true), shown: () => ({ lv: xpShown.lv, xp: xpShown.xp }) } };
 }

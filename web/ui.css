@@ -745,7 +745,7 @@ img, canvas { image-rendering: pixelated; }
 /* 迷你卡（84×100）：1px 墨线 → 稀有度 2px 浮雕框 → 1px 暗线 → 墨线内衬 → 半透明鱼窗 74×52 + 底部名牌 74×35 + 稀有度盾徽 + 入缸勾选菱钉 */
 .fishchip {
   --fc-out: #122a4c; --fc-hi: #c2dcf0; --fc-mid: #84b0d6; --fc-dk: #1a365c;
-  --fc-win: rgba(23, 50, 90, .28); --fc-line: rgba(200, 224, 242, .55);
+  --fc-win-edge: #17325a; --fc-line: #c8e0f2; --fc-b1: #b2d4ee; --fc-b2: #8cbadd; --fc-b3: #6a9fcb; --fc-b4: #5387b8;
   --fc-plate: #4f80ae; --fc-plate-hi: #84b2d6; --fc-plate-lo: #396087;
   --fc-badge: #3f98e0; --fc-badge-hi: #96bed6; --fc-badge-dk: #2a70b2; --fc-badge-txt: #fff9e8;
   position: relative; flex: 0 0 auto;
@@ -757,9 +757,9 @@ img, canvas { image-rendering: pixelated; }
   filter: drop-shadow(0 1px 0 rgba(3, 16, 31, .55));
 }
 /* 稀有度配色（取自图鉴 68×92 缩略卡面采样：外框/亮边/中色/暗线/名牌/盾徽） */
-.fishchip[data-r="2"] { --fc-out: #2a2c46; --fc-hi: #f6f7fb; --fc-mid: #d6dbe8; --fc-dk: #303652; --fc-win: rgba(38, 42, 74, .38); --fc-line: rgba(238, 241, 250, .55); --fc-plate: #99a2c0; --fc-plate-hi: #cad1e4; --fc-plate-lo: #747e9e; --fc-badge: #8fb2e6; --fc-badge-hi: #becad4; --fc-badge-dk: #6884bc; --fc-badge-txt: #fff9e8; }
-.fishchip[data-r="3"] { --fc-out: #3e2a0a; --fc-hi: #fbe9a8; --fc-mid: #edc95c; --fc-dk: #4a3310; --fc-win: rgba(46, 38, 6, .40); --fc-line: rgba(251, 234, 168, .55); --fc-plate: #d6a83a; --fc-plate-hi: #f0d474; --fc-plate-lo: #a87f22; --fc-badge: #f4b62c; --fc-badge-hi: #e9ca8d; --fc-badge-dk: #c88a16; --fc-badge-txt: #fff9e8; }
-.fishchip[data-r="4"] { --fc-out: #3a1832; --fc-hi: #f8d4e6; --fc-mid: #e6a070; --fc-dk: #461e40; --fc-win: rgba(54, 22, 58, .40); --fc-line: rgba(251, 228, 242, .55); --fc-plate: #c85e94; --fc-plate-hi: #ea96be; --fc-plate-lo: #9a4074; --fc-badge: #e0607a; --fc-badge-hi: #eda3b2; --fc-badge-dk: #a8405c; --fc-badge-txt: #ffe66e; }
+.fishchip[data-r="2"] { --fc-out: #2a2c46; --fc-hi: #f6f7fb; --fc-mid: #d6dbe8; --fc-dk: #303652; --fc-win-edge: #262a4a; --fc-line: #eef1f8; --fc-b1: #e6ebf8; --fc-b2: #c8d1e8; --fc-b3: #a9b6d8; --fc-b4: #8f9dc8; --fc-plate: #99a2c0; --fc-plate-hi: #cad1e4; --fc-plate-lo: #747e9e; --fc-badge: #8fb2e6; --fc-badge-hi: #becad4; --fc-badge-dk: #6884bc; --fc-badge-txt: #fff9e8; }
+.fishchip[data-r="3"] { --fc-out: #3e2a0a; --fc-hi: #fbe9a8; --fc-mid: #edc95c; --fc-dk: #4a3310; --fc-win-edge: #2e2606; --fc-line: #fbeaa8; --fc-b1: #f5dd96; --fc-b2: #e9c264; --fc-b3: #d5a53c; --fc-b4: #be8d2a; --fc-plate: #d6a83a; --fc-plate-hi: #f0d474; --fc-plate-lo: #a87f22; --fc-badge: #f4b62c; --fc-badge-hi: #e9ca8d; --fc-badge-dk: #c88a16; --fc-badge-txt: #fff9e8; }
+.fishchip[data-r="4"] { --fc-out: #3a1832; --fc-hi: #f8d4e6; --fc-mid: #e6a070; --fc-dk: #461e40; --fc-win-edge: #36163a; --fc-line: #fbe4f2; --fc-b1: #f2d6ec; --fc-b2: #dfaede; --fc-b3: #c488ce; --fc-b4: #a86cbc; --fc-plate: #c85e94; --fc-plate-hi: #ea96be; --fc-plate-lo: #9a4074; --fc-badge: #e0607a; --fc-badge-hi: #eda3b2; --fc-badge-dk: #a8405c; --fc-badge-txt: #ffe66e; }
 /* 卡面基座：整卡墨线底 + 2px 浮雕框 + 暗线，用 evenodd 挖空鱼窗（x5..79, y5..57）→ 窗区完全透明 */
 .fishchip .fc-base {
   position: absolute; inset: 0; display: block; pointer-events: none;
@@ -779,8 +779,11 @@ img, canvas { image-rendering: pixelated; }
 }
 .fishchip .thumb {
   position: absolute; left: 5px; top: 5px; width: 74px; height: 52px; display: block; overflow: hidden;
-  background-color: var(--fc-win);            /* 半透明鱼窗：透出背后的水族箱画面 */
-  box-shadow: inset 0 0 0 1px var(--fc-line), inset 0 0 0 2px rgba(3, 16, 31, .5), inset 0 3px 0 rgba(3, 16, 31, .16);
+  box-sizing: border-box;
+  border: 2px solid var(--fc-win-edge);          /* 鱼窗回退为不透明：与图鉴 68×92 卡面同款（2px 暗边 + 2px 亮线 + 1px 暗线 + 4 段像素色阶） */
+  background-color: var(--fc-b2);
+  background-image: linear-gradient(to bottom, var(--fc-b1) 0 12px, var(--fc-b2) 12px 24px, var(--fc-b3) 24px 36px, var(--fc-b4) 36px 100%);
+  box-shadow: inset 0 0 0 2px var(--fc-line), inset 0 0 0 3px var(--fc-win-edge), inset 0 4px 0 rgba(3, 16, 31, .10);
 }
 .fishchip .thumb canvas {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -822,10 +825,9 @@ img, canvas { image-rendering: pixelated; }
   background-color: #ffe3d6;
 }
 .fishchip:active { transform: translateY(1px); }
-.fishchip.on { transform: translateY(-2px); }
+.fishchip:not(.on) { filter: grayscale(1) brightness(.82) drop-shadow(0 1px 0 rgba(3, 16, 31, .55)); }   /* 未选中：整卡变灰显示 */
+.fishchip.on { transform: translateY(-2px); }   /* 选中：保持稀有度原色，仅上浮 + 左上珊瑚勾选菱钉 */
 .fishchip.on .tick { opacity: 1; background-color: #03101f; clip-path: polygon(5px 0, 6px 0, 6px 1px, 7px 1px, 7px 2px, 8px 2px, 8px 3px, 9px 3px, 9px 4px, 10px 4px, 10px 5px, 11px 5px, 11px 6px, 10px 6px, 10px 7px, 9px 7px, 9px 8px, 8px 8px, 8px 9px, 7px 9px, 7px 10px, 6px 10px, 6px 11px, 5px 11px, 5px 10px, 4px 10px, 4px 9px, 3px 9px, 3px 8px, 2px 8px, 2px 7px, 1px 7px, 1px 6px, 0 6px, 0 5px, 1px 5px, 1px 4px, 2px 4px, 2px 3px, 3px 3px, 3px 2px, 4px 2px, 4px 1px, 5px 1px); }
-.fishchip.on .thumb { box-shadow: inset 0 0 0 1px #fff9e8, inset 0 0 0 2px #fc7f60; }
-.fishchip.on .nm { color: #2a0d07; background-color: #fc7f60; box-shadow: inset 0 2px 0 #ffb29a, inset 0 -2px 0 #ce4a34; text-shadow: none; }
 
 /* ───────── 详情弹层（兜底） ───────── */
 #sheet {

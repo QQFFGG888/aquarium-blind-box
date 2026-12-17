@@ -214,7 +214,7 @@
 (function () {
   var W = 360, H0 = 640, scaler = document.getElementById('scaler');
   var frameCv = document.getElementById('frameCanvas');
-  // 像素风屏幕边框：围绕 360×640 画布外侧绘制（加厚至 29px 的四层浮雕结构：切角环带 + 串珠铆点 + 四角珊瑚菱形角饰 + 四边中点刻度翼饰），
+  // 像素风屏幕边框：围绕 360×640 画布外侧绘制（切角 + 多层浮雕 + 角饰/刻度纹样），
   // 逻辑像素网格与画布一致（1 逻辑像素 = k 设备像素），随 fit() 每次重算重绘；不遮挡画布内容。
   function paintFrame(vw, vh, ox, oy, k) {
     if (!frameCv) return;
@@ -269,105 +269,46 @@
         P(cx - w, cy + dy, 2 * w + 1, 1, color, alpha);
       }
     }
-    // 环带四向浮雕：在 dO 为外沿的环带外缘画 2px 亮/暗直边（只画直边段，不侵入切角）
-    function bevel(dO, cO, hiT, hiL, loB, loR, t) {
-      var tt = t || 2, s0 = cO - dO;
-      if (hiT) P(s0, -dO, W - 2 * s0, tt, hiT);
-      if (hiL) P(-dO, s0, tt, H0 - 2 * s0, hiL);
-      if (loB) P(s0, H0 + dO - tt, W - 2 * s0, tt, loB);
-      if (loR) P(W + dO - tt, s0, tt, H0 - 2 * s0, loR);
-    }
-    // ═══ 第十八轮：加厚像素边框（外扩 4..29px，总厚 25px）═══
-    // ① 内层基座（4..8）：墨线 → 海蓝内亮线 → 深槽
-    ring(5, 4, 5, 4, '#082236');
-    ring(7, 5, 6, 5, '#3a93dd');
-    ring(8, 7, 7, 6, '#082236');
-    // ② 主带（8..16）：深海蓝宽带 + 四向浮雕（上/左亮，下/右暗）
-    ring(16, 8, 14, 8, '#15497a');
-    bevel(16, 14, '#2f7fb4', '#1f5d97', '#0b2e50', '#0d3558', 2);
-    // ③ 中缝（16..17）+ 外层主带（17..24）：海蓝立体带 + 四向浮雕
-    ring(17, 16, 15, 14, '#03101f');
-    ring(24, 17, 22, 16, '#2f7fb4');
-    bevel(24, 22, '#6cc0f4', '#4aa0d2', '#0d2c4d', '#1b5a8e', 2);
-    // ④ 外沿（24..29）：外缝 → 海蓝外唇（3px，带 1px 浮雕）→ 最外墨线
-    ring(25, 24, 23, 22, '#03101f');
-    ring(28, 25, 26, 23, '#3a93dd');
-    bevel(28, 26, '#6cc0f4', '#4aa0d2', '#0d2c4d', '#1b5a8e', 1);
-    ring(29, 28, 27, 26, '#03101f');
-
-    // ⑤ 外层主带上的串珠铆点（3×3 亮青菱点，间距 12px；避开四角与中点纹样区）
-    var bxp;
-    for (bxp = 44; bxp <= 316; bxp += 12) {
-      if (Math.abs(bxp - 180) <= 34) continue;
-      diamond(bxp, -21, 1, '#8fd4ff', 0.85); P(bxp - 1, -21, 2, 1, '#fff9e8', 0.85);
-      diamond(bxp, 661, 1, '#8fd4ff', 0.85); P(bxp - 1, 661, 2, 1, '#fff9e8', 0.85);
-    }
-    var byp;
-    for (byp = 44; byp <= 596; byp += 12) {
-      if (Math.abs(byp - 320) <= 38) continue;
-      diamond(-21, byp, 1, '#8fd4ff', 0.85); P(-21, byp - 1, 1, 2, '#fff9e8', 0.85);
-      diamond(381, byp, 1, '#8fd4ff', 0.85); P(381, byp - 1, 1, 2, '#fff9e8', 0.85);
-    }
-    // ⑥ 主带四等分位小菱钉（上/下 x=90,270；左/右 y=160,480）
-    var qpts = [[90, -12], [270, -12], [90, 652], [270, 652], [-12, 160], [-12, 480], [372, 160], [372, 480]];
-    for (var qi = 0; qi < qpts.length; qi++) {
-      diamond(qpts[qi][0], qpts[qi][1], 3, '#082236');
-      diamond(qpts[qi][0], qpts[qi][1], 2, '#4aa0d2');
-      P(qpts[qi][0] - 1, qpts[qi][1] - 1, 1, 1, '#a8dcf5');
-    }
-    // ⑦ 四角珊瑚菱形角饰（加大会徽 r8）+ 沿两边内嵌珊瑚翼条 + 奶白端钉
-    var corners = [[-10, -10], [370, -10], [-10, 650], [370, 650]];
+    // 多层像素边框（外扩 4..15px，与主按钮同语言的 2px 颗粒阶梯切角 14/12/10/8/6）
+    ring(15, 13, 14, 12, '#03101f');
+    ring(13, 9, 12, 10, '#2f7fb4');
+    // 浮雕高光（上/左 2px 亮边）与暗边（下/右 2px）
+    P(-1, -13, 362, 2, '#6cc0f4');
+    P(-13, -1, 2, 642, '#4aa0d2');
+    P(-1, 651, 362, 2, '#0d2c4d');
+    P(371, -1, 2, 642, '#1b5a8e');
+    ring(9, 7, 10, 8, '#082236');
+    ring(7, 5, 8, 6, '#3a93dd');
+    ring(5, 4, 6, 5, '#082236');
+    // 四角菱形角饰（珊瑚橙，与激活页签/卡框点缀同色）：深色描边 + 亮边
+    var corners = [[-9, -9], [369, -9], [-9, 649], [369, 649]];
     for (var ci = 0; ci < 4; ci++) {
       var cx = corners[ci][0], cy = corners[ci][1];
-      var dx = cx < 0 ? 1 : -1, dy = cy < 0 ? 1 : -1;
-      var ex = cx < 0 ? 0 : W, ey = cy < 0 ? 0 : H0;
-      // 横翼条（沿上下边：离角点 26..48px，落在 17..24 外带内，带墨线包边与珊瑚高光/暗边）
-      var hx = dx > 0 ? ex + 26 : ex - 48, hy = dy > 0 ? ey - 23 : ey + 17;
-      P(hx - 1, hy - 1, 24, 8, '#03101f');
-      P(hx, hy, 22, 6, '#fc7f60');
-      P(hx, hy, 22, 1, '#ffb29a'); P(hx, hy + 5, 22, 1, '#ce4a34');
-      diamond(hx + (dx > 0 ? 24 : -2), hy + 3, 2, '#03101f'); diamond(hx + (dx > 0 ? 24 : -2), hy + 3, 1, '#ffe3d6');
-      // 竖翼条（沿左右边）
-      var vx = dx > 0 ? ex - 23 : ex + 17, vy = dy > 0 ? ey + 26 : ey - 48;
-      P(vx - 1, vy - 1, 8, 24, '#03101f');
-      P(vx, vy, 6, 22, '#fc7f60');
-      P(vx, vy, 1, 22, '#ffb29a'); P(vx + 5, vy, 1, 22, '#ce4a34');
-      diamond(vx + 3, vy + (dy > 0 ? 24 : -2), 2, '#03101f'); diamond(vx + 3, vy + (dy > 0 ? 24 : -2), 1, '#ffe3d6');
-      // 角饰主体
-      diamond(cx, cy, 9, '#03101f');
-      diamond(cx, cy, 8, '#fc7f60');
-      diamond(cx, cy, 5, '#ffb29a');
-      diamond(cx, cy, 3, '#fc7f60');
-      diamond(cx, cy, 2, '#ffe3d6');
-      P(cx - 3, cy - 3, 2, 2, '#ffffff', 0.95);
+      diamond(cx, cy, 5, '#03101f');
+      diamond(cx, cy, 4, '#fc7f60');
+      diamond(cx, cy, 2, '#ffb29a');
+      P(cx - 2, cy - 2, 2, 2, '#ffe3d6');
     }
-    // ⑧ 四边中点纹样：大菱形主饰（r7）+ 外带三段翼条（12/10/4，末段珊瑚）+ 奶白芯
+    // 四边中点纹样：菱形饰 + 短刻度排（长 12 / 短 4，2px 粗，与按钮刻度排同语言）
     function sideMotif(cx, cy, horiz) {
-      var bo = horiz ? (cy < 0 ? -10 : 10) : (cx < 0 ? -10 : 10);
-      var offs = [11, 26, 39], lens = [12, 10, 4];
+      diamond(cx, cy, 5, '#03101f');
+      diamond(cx, cy, 4, '#6cc0f4');
+      diamond(cx, cy, 2, '#fff9e8');
+      var offs = [9, 25, 33], lens = [12, 12, 4];
       for (var s = -1; s <= 1; s += 2) {
         for (var j = 0; j < 3; j++) {
           var a = offs[j], len = lens[j];
           if (horiz) {
-            var x = s > 0 ? cx + a : cx - a - len, yb = cy + bo;
-            P(x - 1, yb - 4, len + 2, 8, '#03101f');
-            P(x, yb - 3, len, 6, j === 2 ? '#fc7f60' : '#2f7fb4');
-            P(x, yb - 3, len, 1, j === 2 ? '#ffb29a' : '#8fd4ff');
-            P(x, yb + 2, len, 1, j === 2 ? '#ce4a34' : '#1b5a8e');
+            var x = s > 0 ? cx + a : cx - a - len;
+            P(x, cy - 1, len, 2, '#4aa0d2');
+            P(x, cy - 1, len, 1, '#6cc0f4', 0.55);
           } else {
-            var yy = s > 0 ? cy + a : cy - a - len, xb = cx + bo;
-            P(xb - 4, yy - 1, 8, len + 2, '#03101f');
-            P(xb - 3, yy, 6, len, j === 2 ? '#fc7f60' : '#2f7fb4');
-            P(xb - 3, yy, 1, len, j === 2 ? '#ffb29a' : '#8fd4ff');
-            P(xb + 2, yy, 1, len, j === 2 ? '#ce4a34' : '#1b5a8e');
+            var y = s > 0 ? cy + a : cy - a - len;
+            P(cx - 1, y, 2, len, '#4aa0d2');
+            P(cx - 1, y, 1, len, '#6cc0f4', 0.55);
           }
         }
       }
-      diamond(cx, cy, 8, '#03101f');
-      diamond(cx, cy, 7, '#6cc0f4');
-      diamond(cx, cy, 4, '#d6ecfa');
-      diamond(cx, cy, 2, '#fff9e8');
-      P(cx - 2, cy - 2, 1, 1, '#ffffff', 0.95);
     }
     sideMotif(180, -10, true);
     sideMotif(180, 650, true);

@@ -151,6 +151,7 @@
 | W52 | 高屏 360×800@3 的边框取样全 0 / `null`（`top:[0,0,0,0]`、`inside:[null,…]`），desktop 取样正常 | `#frameCanvas` 是设备像素（DSF3 → 1080×2400），`getBoundingClientRect` 是 CSS px：先把偏移乘了 k=3，`px()` 又按 `canvas.width/rect.width` 乘一次 → 坐标越界。→ 取样坐标一律用 CSS px（设 1 逻辑 px = 1 CSS px），只让 `px()` 内部乘缩放；贴边负坐标改用内侧点 `edge: px(left+40, top-11)`。 |
 | W55 | 本地验证 `pkupGone` 失败（`pkupGone:false`），动画本身正常 | 领取后采样点（click + 140ms + evaluate + 360ms ≈ 500ms）早于 `packGainFx` 950ms 的清理定时器 → 清理断言移到到期刷新场景 `qr.pkupGone`（距清理已 >0.95s），`qc` 只留 `subGone`。 |
 | W56 | 改 `tools/audit-online.mjs` 后 `node --check` 报 `SyntaxError: Unexpected token '}'`；修完又报线上 `index.btn` 失败 | ① 补丁把 `tank:` 行尾 `},` 截成 `}, motion: … },` → 改为 `display()'), motion: … },`；② `index.btn` 旧逻辑仍断言 `index.text.includes('id="packBtnSub"')`，与「删掉副文案」相反 → 改 `!includes('packBtnSub') && !includes('消耗 1 个')`。另 `ui.btnSub` 首次补丁断言行写错导致整组替换未落盘 → 修断言后重跑。 |
+| W57 | 点击「开启卡包」后鱼缸与捞网闪断消失（等卡面加载后动画才出现），且动画首帧与待机姿态不一致 | 旧流程先隐藏待机画布再 `await loadCard` 后才创建动画画布（空 1 帧→慢网 22 帧）；动画首帧的光照/网姿态与待机公式不同（12831/28296 像素差）→ 待机暴露 `snapshot()`；动画先同步画首帧（同一 `pose` 续接、`T0` 初相位、`settle` 收敛）再经 `onFirstFrame` 隐藏待机画布，卡面改为异步不阻塞首帧；`initUI` 空闲预热全部卡面。验证用捕获阶段点击快照 + `MutationObserver` 断言 `playing` 出现时动画画布已存在且 `diff===0`，另加 350ms 卡面延迟慢网场景。 |
 ---
 
 ## E-PROC 工具与流程

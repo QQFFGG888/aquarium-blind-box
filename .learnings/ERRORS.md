@@ -140,6 +140,7 @@
 | W44 | 给 `#hint` 加玻璃底(padding 2px 6px)后，整个抽卡页底部流式布局上移 4px（packWrap 145→143、quota 464→460、packBtn 506→502） | hint 是 #v-pack 纵向 flex 的普通流成员，高度 +4 会挤压 `#stage:flex-1`。→ `#hint` 改为固定 `height: 14px` + 仅横向 padding + 1px 边框（12+2=14，与原高度一致），流式布局不动；验证里对 packWrap/quota/packBtn 的整数坐标断言全部保持。 |
 | W45 | 改完 CSS 后 `#qBtn` 计算样式变成透明底、无 clip-path，且文件末尾规则疑似未生效（CSSOM 规则数停在 `.q-l`，后面的 `.q-btn`/stc/gachaFx/reduced-motion 全丢） | 用 `slice_between(start, end, new + end)` 时把 end 标记又拼进了 new，结果产出 `.q-l {.q-l {`、`.q-btn span {.q-btn span {` 这类重复左花括号，解析器从那里开始吞掉后续所有规则。→ 修正重复开头；教训：改完 CSS 用 `[...document.styleSheets[0].cssRules]` 看规则总数与末尾规则（应包含 `@media (prefers-reduced-motion)`），比肉眼读文件可靠。 |
 | W46 | 补丁脚本再次因 `%` 格式化报 `TypeError: not enough arguments for format string`（把含 `%xx` 的 SVG data URI 拼进带 `100%` 的 CSS 模板） | 即使已有 W42 的教训，新脚本又用了 `% URI` 写法（data URI 经 quote 含大量 `%`，模板里还有 `100%`）。→ 一律 `__URI_X__` 占位符 + `.replace()` 注入；另：补丁脚本要么先渲染完所有片段再落盘，避免半途失败留下半改文件需 `git checkout` 重来。 |
+| W47 | 黑白魟（盘径 40cm → 20cm 等效 → 80px 显示长度）参考图为俯视竖图 30×48，按 80px 宽会算出高 128px，塞不进 84×52 精灵画布 | 竖构图鱼在横向游动精灵里按「宽 = 显示长度」放不下：先看长宽比，把参考图旋转 90° 横向绘制（尾朝右、头朝左，与其它鱼原生朝左一致）得 80×49；同时把精灵 max 高从 48 放宽到 51（红魔鬼 80×51 贴边）。教训：等显示体长方案要同时约束「长 = 目标像素、长宽比自然、短边 ≤ 画布高」，不满足时优先旋转参考图/放宽内边距，别偷偷改显示长度。 |
 
 ---
 

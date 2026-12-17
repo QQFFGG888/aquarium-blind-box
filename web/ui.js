@@ -214,9 +214,10 @@ function animLayout() {
   return { H, packTop, cardTop: revealCardTop(H) };
 }
 
-/* 开包动画：捞网 → 搅动 → 出卡（6 镜关键帧 · 2.8s + 落定停留 · Canvas2D 像素动画）
-   抽中的鱼按稀有度驱动动效强度；动画落定后切到卡面揭示页；点击画面可跳过。
-   落定后背景动效继续在揭示页背后播放（不突然消失），直到 stopGachaFx() 才停。 */
+/* 开包动画：捞网 → 搅动 → 出卡（6 镜关键帧 · 2.82s 落定即交棒 · Canvas2D 像素动画）
+   抽中的鱼按稀有度驱动动画复杂度、动效强度与卡面环绕光效；点击画面可跳过。
+   卡面落定的同一帧即切到揭示页：卡面 + 「获得新鱼」+「收好卡片」按钮 + 经验标签同步出现（无落定停顿延迟）。
+   落定后背景与环绕光效继续在揭示页背后播放（不突然消失），直到 stopGachaFx() 才停。 */
 async function playGachaAnim(f) {
   const wrap = $('gachaFx');
   if (!wrap) return null;
@@ -263,7 +264,8 @@ async function openPack() {
   save(); refreshHud();
   $('packBtn').classList.add('busy');
   queue = [f]; qi = 0;
-  // 捞网 → 搅动 → 出卡：像素开包动画（按抽中鱼的稀有度决定动效强度），落定后切到卡面揭示
+  // 捞网 → 搅动 → 出卡：像素开包动画（按抽中鱼的稀有度决定动画复杂度 / 动效强度 / 环绕光效）；
+  // 动画在卡面落定帧（T.end = 2.82s）即返回，下面同步切到揭示页 → 卡面与「收好卡片」按钮同帧显示
   const seq = await playGachaAnim(f);
   if (token !== openToken) { finishXpAnim(true); return; }   // 动画途中已切走：不再抢回揭示页（经验条直接对齐结算值）
   $('packBtn').classList.remove('busy');

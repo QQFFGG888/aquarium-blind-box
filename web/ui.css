@@ -507,6 +507,16 @@ img, canvas { image-rendering: pixelated; }
 #v-reveal.fx-bg::before { display: none; }
 #v-reveal::before { display: none; }
 #v-reveal > * { position: relative; z-index: 1; }
+/* 揭示页「获得新鱼」标签：与卡面 / 收好卡片按钮同帧出现（动画层 .ga-badge 在落定交棒后隐去，由本标签原位接续） */
+#v-reveal > .rv-tag {
+  position: absolute; left: 0; right: 0; top: calc(var(--cardTop, 124px) - 94px);
+  z-index: 1; text-align: center; pointer-events: none;
+  font-size: 24px; font-weight: 400; letter-spacing: 3px; line-height: 24px; color: #fff9e8;
+  text-shadow: 2px 2px 0 #04162a, -1px 0 0 #04162a, 0 -1px 0 #04162a, 0 1px 0 #04162a, 1px 0 0 #04162a, 0 2px 0 #0d2c4d;
+}
+/* 揭示页统一入场：卡面落定（2.82s）的同一帧，标签 / 收好卡片按钮 / 经验反馈同步像素弹入（4px 阶梯上落 0.16s，无先后延迟） */
+@keyframes rvIn { 0% { transform: translateY(4px); } 100% { transform: translateY(0); } }
+#v-reveal.on > .rv-tag, #v-reveal.on .btns, #v-reveal.on .gain { animation: rvIn .16s steps(4); }
 
 /* 收好卡片：与「开启卡包」同语言的八边形卡框浮雕按钮（210×46，切角 8/7/5/4px 阶梯；迷你卡框徽 + 24px 奶白描边字） */
 .btns { display: flex; align-items: center; gap: 4px; }
@@ -999,5 +1009,6 @@ img, canvas { image-rendering: pixelated; }
   #stageFx .ray, #stageFx .spark, #stageFx .bub, #stage::before, #loading, .ld-water, .ld-water i, .ld-fish { animation: none; }
   #stageFx .spark { opacity: .35; }
   #lvFx { display: none !important; }
+  #v-reveal.on > .rv-tag, #v-reveal.on .btns, #v-reveal.on .gain { animation: none; }
   #topbar .xp-sweep, #topbar .xp.anim .xp-fill::after, #topbar .xp.lvup .xp-bar, #topbar .xp.lvup .xp-fill, #topbar .xp.lvup .xp-lv, #topbar .xp.lvup .xp-lv .xpl { animation: none; }
 }

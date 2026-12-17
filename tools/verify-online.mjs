@@ -87,6 +87,8 @@ const res = await page.evaluate(async () => {
   o.anim = {
     status: rA.status, len: at.length, atlas: at.includes('assets/pack/pack_spin.png'), card: at.includes('assets/cards/'),
     six: ['idle', 'appear', 'dip', 'stir', 'peak', 'pop', 'hold'].every((k) => at.includes(`'${k}'`)),
+    sync: at.includes('const TOTAL = T.end;') && !at.includes('HOLD'),
+    aura: ["aura: 'mist'", "aura: 'ring'", "aura: 'gold'", "aura: 'prism'"].every((k) => at.includes(k)) && at.includes('drawHalo') && at.includes('drawOrbit') && at.includes('drawCornerFlares') && at.includes('drawShockRings') && at.includes('frameRing') && at.includes('drawRays'),
     debug: at.includes('window.__packAnim') && at.includes('seek('),
   };
   const rS = await fetch('assets/pack/pack_spin.png', { cache: 'no-store' });
@@ -103,7 +105,7 @@ out.rar = res.rar;
 check(res.rar && res.rar.albonubes === 3 && res.rar.goldfish === 3, '中国原生鱼稀有度应上调：白云金丝 R→SSR(3)、金鱼 SR→SSR(3)', res.rar);
 check(['phractocephalus-hemioliopterus', 'symphysodon-aequifasciatus', 'potamotrygon-leopoldi', 'mikrogeophagus-ramirezi', 'danio-rerio', 'astronotus-ocellatus'].every((k) => res.data.ids.includes(k)), 'data.js 缺少新增鱼');
 check(res.stage.status === 200 && res.stage.atlas && res.stage.frames24 && res.stage.fps8 && res.stage.draw && !res.stage.oldAtlas, 'packstage.js 应为旋转卡包精灵渲染器', res.stage);
-check(res.anim.status === 200 && res.anim.atlas && res.anim.card && res.anim.six && res.anim.debug, 'packanim.js 应为六镜开包动画模块', res.anim);
+check(res.anim.status === 200 && res.anim.atlas && res.anim.card && res.anim.six && res.anim.sync && res.anim.aura && res.anim.debug, 'packanim.js 应为六镜开包动画模块（落定即交棒 + 四档稀有度环绕光效）', res.anim);
 check(res.spin.status === 200 && res.spin.size > 10000, 'pack_spin.png 图集不可取', res.spin);
 out.pixelBg = res.pixelBg;
 check(res.pixelBg && res.pixelBg.status === 200 && res.pixelBg.bg > 2000 && res.pixelBg.scene > 1000, '像素底图与抽卡场景叠层资源应可访问（bg_pixel_360.png / scene_pack_360.png）', res.pixelBg);
@@ -440,8 +442,8 @@ for (let i = 0; i < 90; i++) {
 out.anim = animState;
 check(!!animState, '未拿到开包动画状态 window.__packAnim');
 check(animState && ['idle', 'appear', 'dip', 'stir', 'peak', 'pop', 'hold'].includes(animState.phase) && animState.phase !== 'idle', '开包动画未进入播放阶段', animState);
-check(animState && animState.total >= 3.45 && animState.total <= 3.65, '动画总时长应为 2.8s + 0.72s 落定', animState && animState.total);
-check(animState && animState.meta && ['R', 'SR', 'SSR', 'UR'].includes(animState.meta.tag) && animState.meta.sparks >= 6, '动画稀有度强度参数异常', animState && animState.meta);
+check(animState && animState.total >= 2.78 && animState.total <= 2.86, '动画总时长应为 2.82s（卡面落定即交棒揭示页，无 0.72s 落定停顿）', animState && animState.total);
+check(animState && animState.meta && ['R', 'SR', 'SSR', 'UR'].includes(animState.meta.tag) && animState.meta.tier >= 1 && animState.meta.tier <= 4 && ['mist', 'ring', 'gold', 'prism'].includes(animState.meta.aura) && animState.meta.sparks >= 6, '动画稀有度强度参数异常（应含 tier 与 aura 主题）', animState && animState.meta);
 await page.screenshot({ path: 'shots/online-anim.png' });
 // 六镜相位表（确定性 seek）
 const phaseMap = await page.evaluate(() => {
@@ -460,8 +462,8 @@ const cvs = await page.evaluate(() => {
 });
 out.animCanvas = cvs;
 check(cvs.w === 360 && cvs.h === 640 && cvs.painted > 50000, '动画画布尺寸应为 360×640 且已绘制', cvs);
-// 弹出瞬间（seek 2.92）：卡面 + 「获得新鱼」标签
-await page.evaluate(() => window.__packAnim.seek(2.92));
+// 落定帧（seek 2.82 = TOTAL，冻结不交棒）：卡面 + 环绕光效 + 「获得新鱼」标签
+await page.evaluate(() => window.__packAnim.seek(2.82));
 await sleep(260);
 const pop = await page.evaluate(() => {
   const b = document.querySelector('#gachaFx .ga-badge'); const cs = b ? getComputedStyle(b) : null;
@@ -470,10 +472,37 @@ const pop = await page.evaluate(() => {
 out.popBadge = pop;
 check(pop.on && pop.badge === '获得新鱼' && pop.opacity > 0.5, '弹出卡片时应显示「获得新鱼」标签', pop);
 await page.screenshot({ path: 'shots/online-anim-pop.png' });
-// 跳过（skip 等价点击画面）→ 进入揭晓页
+// 跳过（skip 等价点击画面）→ 进入揭晓页；采样器在交棒前就绪，避免漏掉经验条最初几格
+await startXpSample(page);
 await page.evaluate(() => window.__packAnim.skip());
 await page.waitForSelector('#v-reveal.on', { timeout: 8000 });
-await startXpSample(page);   // 采样经验条像素增长动画（不直接跳变）
+// 交棒同一帧：卡面 + 「获得新鱼」+「收好卡片」按钮 + 经验反馈应同时出现（无先后延迟）
+const handoff = await page.evaluate(() => {
+  const rv = document.getElementById('v-reveal');
+  const sc = document.getElementById('scaler').getBoundingClientRect().width / 360;
+  const card = rv.querySelector('#cardSlot .card.card-v15');
+  const img = rv.querySelector('#cardSlot .card.card-v15 img.face');
+  const btn = document.getElementById('btnNext');
+  const bcs = btn ? getComputedStyle(btn) : null;
+  const br = btn ? btn.getBoundingClientRect() : null;
+  const tag = rv.querySelector('.rv-tag');
+  const tcs = tag ? getComputedStyle(tag) : null;
+  const g = document.getElementById('gain');
+  const gcs = g ? getComputedStyle(g) : null;
+  const btns = rv.querySelector('.btns');
+  return {
+    viewOn: rv.classList.contains('on'),
+    cardNow: !!card && !!img && /^assets\/cards\/[a-z-]+\.png$/.test(img.getAttribute('src') || ''),
+    btnNow: !!btn && bcs.display !== 'none' && bcs.visibility !== 'hidden' && parseFloat(bcs.opacity) > 0.5 && Math.round(br.width / sc) === 210 && br.height > 30,
+    btnCenterOk: !!br && Math.abs((br.left + br.width / 2) / sc - 180) <= 1,
+    tagNow: !!tag && tcs.display !== 'none' && parseFloat(tcs.opacity) > 0.5 && tag.textContent.trim() === '获得新鱼',
+    gainNow: !!g && !g.classList.contains('empty') && gcs.visibility !== 'hidden' && gcs.display !== 'none',
+    btnsAnim: btns ? getComputedStyle(btns).animationName : '',
+    ambient: document.getElementById('gachaFx').classList.contains('ambient'),
+  };
+});
+out.handoff = handoff;
+check(handoff.viewOn && handoff.cardNow && handoff.btnNow && handoff.btnCenterOk && handoff.tagNow && handoff.gainNow && handoff.ambient && handoff.btnsAnim === 'rvIn', '卡面落定后揭示页应在同一帧显示卡面 + 获得新鱼标签 + 收好卡片按钮 + 经验反馈（无先后延迟）', handoff);
 await page.waitForFunction(() => {
   const fx = document.getElementById('gachaFx');
   const rv = document.getElementById('v-reveal');
@@ -529,6 +558,8 @@ const rev = await page.evaluate(() => {
     gainLvOn: !!document.getElementById('gainLv')?.classList.contains('on'),
     dexFill: document.getElementById('dexFill')?.style.width || '',
     faceFilter: (() => { const im = v.querySelector('.card.card-v15 img.face'); return im ? getComputedStyle(im).filter : ''; })(),
+    rvTag: (() => { const t = v.querySelector('.rv-tag'); if (!t) return null; const cs = getComputedStyle(t); const tr = t.getBoundingClientRect(); return { text: t.textContent.trim(), display: cs.display, opacity: +cs.opacity, top: Math.round(tr.top / sc) }; })(),
+    btnAnim: (() => { const b = v.querySelector('.btns'); return b ? getComputedStyle(b).animationName : ''; })(),
   };
 });
 out.reveal = rev;
@@ -542,7 +573,9 @@ check(rev.btnRect && rev.btnRect[2] === 210 && rev.btnRect[3] === 46 && Math.abs
 check(rev.btnFs === 24 && rev.btnColor === 'rgb(255, 249, 232)' && rev.btnBg === 'rgb(16, 57, 92)', '「收好卡片」按钮应为深海蓝卡框面板（#10395c）+ 奶白 24px 字', { fs: rev.btnFs, color: rev.btnColor, bg: rev.btnBg });
 check(rev.btnLayers === 3 && rev.btnField && rev.btnIco && /^polygon\(8px 0(px)?,/.test(rev.btnClip || ''), '「收好卡片」按钮应与「开启卡包」同风格：三层八边形切角（8/7/5/4px）+ 面板 + 迷你卡框徽', { layers: rev.btnLayers, field: rev.btnField, ico: rev.btnIco, clip: (rev.btnClip || '').slice(0, 40) });
 check(brightOf(rev.faceFilter) > 1.02 && satOf(rev.faceFilter) >= 1, '揭示页卡面应微提明（brightness>1.02），使核心画面更突出', rev.faceFilter);
-check(rev.fxOn && rev.fxAmbient && rev.fxBg && rev.fxPointer === 'none' && !rev.badgeOn, '揭示页背后应继续播放背景动效：画布保留待机、透明底、不拦点击、标签已隐藏', { fxOn: rev.fxOn, fxAmbient: rev.fxAmbient, fxBg: rev.fxBg, fxPointer: rev.fxPointer, badgeOn: rev.badgeOn });
+check(rev.fxOn && rev.fxAmbient && rev.fxBg && rev.fxPointer === 'none' && !rev.badgeOn, '揭示页背后应继续播放背景动效：画布保留待机、透明底、不拦点击、动画层标签已交接', { fxOn: rev.fxOn, fxAmbient: rev.fxAmbient, fxBg: rev.fxBg, fxPointer: rev.fxPointer, badgeOn: rev.badgeOn });
+check(rev.rvTag && rev.rvTag.text === '获得新鱼' && rev.rvTag.display !== 'none' && rev.rvTag.opacity > 0.9 && rev.rvTag.top === 72, '揭示页「获得新鱼」标签应在卡面上方原位显示（与原动画标签同一位置，落定后不消失）', rev.rvTag);
+check(rev.btnAnim === 'rvIn', '揭示页 收好卡片按钮 / 标签 / 经验反馈应使用统一入场动画 rvIn（与卡面同帧出现）', rev.btnAnim);
 const isNewRev = rev.ownedCount > bootOwned;
 const rGain = XPB[animState.rarity] || XPB[1];
 const rXp = applyXp(1, 0, rGain);
@@ -588,6 +621,54 @@ const afterCollect = await page.evaluate(() => ({
 out.afterCollect = afterCollect;
 check(afterCollect.view === 'v-pack' && !afterCollect.fxOn && !afterCollect.fxCanvas && !afterCollect.fxAmbient && !afterCollect.revealFxBg && afterCollect.stopped === true, '点「收好卡片」后应停止并清理背景动效', afterCollect);
 check(afterCollect.ownedTotal === 5 && afterCollect.opened === 1, '点「收好卡片」不应再次结算（开包即结算：owned 总数仍 5 / opened 仍 1）', { ownedTotal: afterCollect.ownedTotal, opened: afterCollect.opened });
+// ── 3.5) 稀有度差异（确定性 demo，不改存档）：动画复杂度 / 动效强度 / 卡面环绕光效按 R→SR→SSR→UR 递增 ──
+const rarityDemo = {};
+for (const rar of [1, 2, 3, 4]) {
+  const tag = ['', 'R', 'SR', 'SSR', 'UR'][rar];
+  const fishId = await page.evaluate(async (rar) => {
+    const m = await import('./data.js');
+    const f = m.FISH.find((x) => x.rarity === rar);
+    window.__ui.seqDemo(f.id);
+    return f.id;
+  }, rar);
+  await page.waitForFunction((rar) => { const a = window.__packAnim; return !!a && a.state().rarity === rar && !a.state().stopped && a.meta.tier === rar; }, rar, { timeout: 8000 }).catch(() => {});
+  await sleep(90);
+  const d = await page.evaluate(() => {
+    const a = window.__packAnim;
+    const seekRes = a.seek(2.82);
+    const meta = { ...a.meta };
+    const cv = document.querySelector('#gachaFx canvas.gacha-canvas');
+    const ctx = cv.getContext('2d');
+    const cardTop = 96;
+    const band = (x0, y0, x1, y1) => {
+      const im = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+      let h = 0, bright = 0;
+      for (let i = 0; i < im.length; i += 4) {
+        h = (h * 31 + im[i] * 3 + im[i + 1] * 5 + im[i + 2] * 7) >>> 0;
+        if (im[i] + im[i + 1] + im[i + 2] > 330) bright++;
+      }
+      return { h, bright };
+    };
+    const bs = [band(0, cardTop, 30, cardTop + 412), band(330, cardTop, 360, cardTop + 412), band(30, 70, 330, cardTop), band(30, cardTop + 412, 330, 594)];
+    return { meta, phase: seekRes.phase, hash: bs.map((b) => b.h).join('-'), bright: bs.reduce((s, b) => s + b.bright, 0) };
+  });
+  rarityDemo[tag] = { fish: fishId, tier: d.meta.tier, aura: d.meta.aura, rays: d.meta.rays, rings: d.meta.rings, halo: d.meta.halo, orbit: d.meta.orbit, sparks: d.meta.sparks, corners: d.meta.corners, confetti: d.meta.confetti, phase: d.phase, hash: d.hash, bright: d.bright };
+  await sleep(300);   // 冻结帧上等「获得新鱼」标签 gaPop 动画走完再截图（画面仍是 2.82s 落定帧）
+  await page.screenshot({ path: `shots/online-rarity-${tag.toLowerCase()}.png` });
+  await page.evaluate(() => window.__ui.showView('pack'));
+  await sleep(180);
+  const cleaned = await page.evaluate(() => ({ fxOn: document.getElementById('gachaFx').classList.contains('on'), view: document.querySelector('.view.on')?.id || '' }));
+  rarityDemo[tag].cleaned = cleaned.fxOn === false && cleaned.view === 'v-pack';
+}
+out.rarityDemo = rarityDemo;
+const rd = rarityDemo;
+const rdTags = ['R', 'SR', 'SSR', 'UR'];
+check(rdTags.every((t) => rd[t] && rd[t].cleaned && rd[t].phase === 'hold'), '稀有度差异 demo 清理或落定帧异常', Object.fromEntries(rdTags.map((t) => [t, { cleaned: rd[t] && rd[t].cleaned, phase: rd[t] && rd[t].phase }])));
+check(rd.R.tier === 1 && rd.SR.tier === 2 && rd.SSR.tier === 3 && rd.UR.tier === 4 && new Set(rdTags.map((t) => rd[t].aura)).size === 4, '四种稀有度应有不同等级与不同环绕光效主题（mist / ring / gold / prism）', rdTags.map((t) => [t, rd[t].tier, rd[t].aura]));
+check(rd.R.rays === 0 && rd.SR.rays === 8 && rd.SSR.rays === 12 && rd.UR.rays === 16, '放射光应随稀有度递增（R 无 / SR 8 / SSR 12 / UR 16）', rdTags.map((t) => rd[t].rays));
+check(rd.R.halo < rd.SR.halo && rd.SR.halo < rd.SSR.halo && rd.SSR.halo < rd.UR.halo && rd.R.rings < rd.SR.rings && rd.SR.rings < rd.SSR.rings && rd.SSR.rings < rd.UR.rings && rd.R.orbit < rd.SR.orbit && rd.SR.orbit <= rd.SSR.orbit && rd.SSR.orbit < rd.UR.orbit && rd.R.sparks < rd.SR.sparks && rd.SR.sparks < rd.SSR.sparks && rd.SSR.sparks < rd.UR.sparks && rd.R.corners === 0 && rd.SSR.corners === 4 && rd.UR.corners === 8 && rd.R.confetti === 0 && rd.UR.confetti === 16, '卡面环绕光效层次（光晕圈 / 冲击环 / 轨道光点 / 星屑 / 角星 / 彩纸）应随稀有度递增', rdTags.map((t) => ({ t, halo: rd[t].halo, rings: rd[t].rings, orbit: rd[t].orbit, sparks: rd[t].sparks, corners: rd[t].corners, confetti: rd[t].confetti })));
+check(rd.R.bright < rd.SR.bright && rd.SR.bright < rd.SSR.bright && rd.SSR.bright < rd.UR.bright, '卡面外侧环绕带高亮像素数应随稀有度增强（动效强度递增）', rdTags.map((t) => [t, rd[t].bright]));
+check(new Set(rdTags.map((t) => rd[t].hash)).size === 4, '四种稀有度卡面外侧环绕光效的像素画面应互不相同', rdTags.map((t) => rd[t].hash));
 await page.click('#nav button[data-v="dex"]');
 await sleep(900);
 const dex = await page.evaluate(() => {
@@ -816,11 +897,11 @@ if (zanim) {
   await zpage.evaluate(() => window.__packAnim.seek(2.92));
   await zpage.waitForTimeout(250);
   await zpage.screenshot({ path: 'shots/online-zero-pop.png' });
+  await startXpSample(zpage, 4200);   // 交棒前就绪，采到经验条从 20/30 增长的最初几格
   await zpage.evaluate(() => window.__packAnim.skip());
 }
 let zXpAnim = null;
 const zRev = await zpage.waitForSelector('#v-reveal.on', { timeout: 15000 }).then(async () => {
-  await startXpSample(zpage, 4200);
   await zpage.waitForFunction(() => { const i = document.querySelector('#v-reveal .card.card-v15 img.face'); return !!i && i.complete && i.naturalWidth === 300; }, null, { timeout: 10000 }).catch(() => {});
   zXpAnim = await finishXpSample(zpage, 4200);
   await sleep(200);
@@ -894,13 +975,40 @@ check(tall0.k === '3' && tall0.H === '640px' && tall0.logical[0] === 360 && tall
 check(tall0.rect[0] === 0 && tall0.rect[1] === 80 && tall0.rect[2] === 360 && tall0.rect[3] === 640, '高屏下 360×640 画布应整数居中显示（上下各留 80px 空余，不拉伸变形）', tall0);
 check(tall0.backdrop && tall0.backdrop.covers && tall0.backdrop.bg, '高屏上下空余应露出自绘低明度蓝色叠底背景（#backdrop 铺满视口）', tall0);
 check(tall0.wrap && tall0.wrap[1] === 145 && tall0.wrap[3] === 240 && tall0.btn && tall0.btn[1] === 506 && tall0.btn[3] === 66, '高屏下卡包舞台应在 360×640 画布内整数居中（y=145）', tall0);
+// 自然播放（不跳过）：2.82s 落定即交棒，卡面 / 「获得新鱼」/ 收好卡片按钮同帧出现
+await tpage.evaluate(() => {
+  window.__handoff = { t0: performance.now(), viewOn: 0 };
+  const rv = document.getElementById('v-reveal');
+  const mo = new MutationObserver(() => {
+    const h = window.__handoff;
+    if (h.viewOn || !rv.classList.contains('on')) return;
+    h.viewOn = Math.round(performance.now() - h.t0);
+    const sc = document.getElementById('scaler').getBoundingClientRect();
+    const k = sc.width / 360;
+    const btn = document.getElementById('btnNext');
+    const bcs = getComputedStyle(btn);
+    const br = btn.getBoundingClientRect();
+    const tag = rv.querySelector('.rv-tag');
+    const face = rv.querySelector('#cardSlot .face');
+    const fr = face ? face.getBoundingClientRect() : null;
+    h.card = !!face;
+    h.cardRect = fr ? [Math.round((fr.left - sc.left) / k), Math.round((fr.top - sc.top) / k), Math.round(fr.width / k), Math.round(fr.height / k)] : null;
+    h.btnVisible = bcs.display !== 'none' && bcs.visibility !== 'hidden' && parseFloat(bcs.opacity) > 0.5 && br.width > 200;
+    h.tagVisible = !!tag && getComputedStyle(tag).display !== 'none' && parseFloat(getComputedStyle(tag).opacity) > 0.5 && tag.textContent.trim() === '获得新鱼';
+    h.ambient = document.getElementById('gachaFx').classList.contains('ambient');
+  });
+  mo.observe(rv, { attributes: true, attributeFilter: ['class'] });
+});
 await tpage.click('#packBtn');
 await tpage.waitForSelector('#gachaFx.on canvas.gacha-canvas', { timeout: 8000 });
 await tpage.waitForFunction(() => !!window.__packAnim, null, { timeout: 8000 }).catch(() => {});
 const tallAnim = await tpage.evaluate(() => { const c = document.querySelector('#gachaFx canvas.gacha-canvas'); return { w: c.width, h: c.height, cssH: c.style.height }; });
 check(tallAnim.w === 360 && tallAnim.h === 640 && tallAnim.cssH === '640px', '高屏动画画布应保持 360×640', tallAnim);
-await tpage.evaluate(() => window.__packAnim && window.__packAnim.skip());
 await tpage.waitForSelector('#v-reveal.on', { timeout: 8000 });
+const tallHandoff = await tpage.evaluate(() => window.__handoff);
+out.tall.handoff = tallHandoff;
+check(tallHandoff.viewOn >= 2500 && tallHandoff.viewOn <= 3450, '自然播放应在 2.82s 落定即切到揭示页（不再有 0.72s 落定停顿）', tallHandoff);
+check(tallHandoff.card && tallHandoff.btnVisible && tallHandoff.tagVisible && tallHandoff.ambient && tallHandoff.cardRect && tallHandoff.cardRect[0] === 30 && tallHandoff.cardRect[1] === 96 && tallHandoff.cardRect[2] === 300 && tallHandoff.cardRect[3] === 412, '卡面落定同一帧应显示卡面 + 获得新鱼 + 收好卡片按钮（无先后延迟）', tallHandoff);
 await sleep(400);
 const tallRev = await tpage.evaluate(() => { const sr = document.getElementById('scaler').getBoundingClientRect(); const k = sr.width / 360; const r = document.querySelector('#cardSlot .face').getBoundingClientRect(); const b = document.getElementById('btnNext').getBoundingClientRect(); return { card: [Math.round((r.left - sr.left) / k), Math.round((r.top - sr.top) / k), Math.round(r.width / k), Math.round(r.height / k)], btn: [Math.round((b.top - sr.top) / k), Math.round(b.height / k)] }; });
 out.tall.reveal = tallRev;
@@ -931,9 +1039,9 @@ await lpage.click('#packBtn');
 await lpage.waitForSelector('#gachaFx.on canvas.gacha-canvas', { timeout: 8000 });
 await lpage.waitForFunction(() => !!window.__packAnim, null, { timeout: 8000 }).catch(() => {});
 const lRar = await lpage.evaluate(() => window.__packAnim.state().rarity);
+await startXpSample(lpage, 4200);   // 交棒前就绪，保证采到 252px 起点与逐格增长序列
 await lpage.evaluate(() => window.__packAnim.skip());
 await lpage.waitForSelector('#v-reveal.on', { timeout: 8000 });
-await startXpSample(lpage, 4200);
 const lXpSample = await finishXpSample(lpage, 4200);
 await sleep(150);
 const l1 = await lpage.evaluate(() => ({
@@ -954,7 +1062,9 @@ check(lXp.levels >= 1, '预置 18/20 经验时任意开包都应至少升 1 级'
 check(l1.S.lv === lXp.lv && l1.S.xp === lXp.xp && l1.lv === String(lXp.lv) && l1.txt === lXp.xp + '/' + needFn(lXp.lv), '升级后等级/经验应正确结算（溢出经验保留）', { after: l1, expect: lXp });
 check(l1.S.packs === lExpectPacks && l1.packN === String(lExpectPacks), '每次升级应奖励一组卡牌（卡包 +2/级）并立即计入持有数', { packs: l1.S.packs, packN: l1.packN, expect: lExpectPacks, levels: lXp.levels });
 const lExpectLvSeq = Array.from({ length: lXp.levels + 1 }, (_, i) => String(1 + i)).join(',');
-check(lXpSample && lXpSample.sawAnim && new Set(lXpSample.widths).size >= 8 && lXpSample.widths.includes('252px') && lXpSample.widths.includes('280px') && lXpSample.widths.indexOf('252px') < lXpSample.widths.indexOf('280px') && lXpSample.widths.indexOf('0px') > lXpSample.widths.indexOf('280px'), '升级场景：经验条应从 252px 逐格涨满 280px → 翻级归零 → 继续涨（不直接跳到目标）', { n: lXpSample && lXpSample.widths.length, head: lXpSample && lXpSample.widths.slice(0, 32) });
+const lW280 = lXpSample ? lXpSample.widths.indexOf('280px') : -1;
+const lAfter280 = lW280 >= 0 ? lXpSample.widths.slice(lW280 + 1).map((w) => parseInt(w, 10)) : [];
+check(lXpSample && lXpSample.sawAnim && new Set(lXpSample.widths).size >= 8 && lXpSample.widths.includes('252px') && lW280 > lXpSample.widths.indexOf('252px') && lAfter280.length >= 2 && Math.min(...lAfter280) <= 10 && lAfter280[lAfter280.length - 1] > Math.min(...lAfter280), '升级场景：经验条应从 252px 逐格涨满 280px → 翻级归零 → 继续涨（不直接跳到目标）', { n: lXpSample && lXpSample.widths.length, head: lXpSample && lXpSample.widths.slice(0, 32), after280: lAfter280.slice(0, 6) });
 check(lXpSample && lXpSample.lvSeq.join(',') === lExpectLvSeq && lXpSample.sawLvup && lXpSample.sawLvFx && lXpSample.lvFxWord === '升级！Lv.' + lXp.lv, '升级场景：应逐级触发升级金光/粒子/「升级！Lv.N」字牌', { lvSeq: lXpSample && lXpSample.lvSeq, expect: lExpectLvSeq, lvup: lXpSample && lXpSample.sawLvup, lvFx: lXpSample && lXpSample.sawLvFx, word: lXpSample && lXpSample.lvFxWord });
 check(l1.gainXp === '经验 +' + lGain && l1.gainLv === '升级 Lv.' + lXp.lv + ' · 卡包 +' + lXp.levels * XPREW && l1.gainLvOn, '揭示页应展示经验与升级奖励反馈标签', { gainXp: l1.gainXp, gainLv: l1.gainLv, gainLvOn: l1.gainLvOn });
 check(l1.fill === Math.round((l1.barW - 6) * lXp.xp / needFn(lXp.lv)) + 'px' && l0.fill !== l1.fill, '顶部经验条宽度应随经验按比例更新', { before: l0.fill, after: l1.fill });

@@ -149,6 +149,8 @@
 | W54 | 新水族箱鱼卡断言连续三处误报：`barCnt` 在 boot 为空串、`.fishchip` 首个就是选中态导致 `nmBg` 读到珊瑚色、`rimShadow` 正则 `/inset 0px 2px 0px/` 不匹配 | ① `#tankBar` 进入水族箱视图前不渲染 → 计数颜色改到 tank 段断言；② 测试机存档 4 种鱼全在缸 → 用 `.fishchip:not(.on)` 取名牌色、无未选中卡时退回读 `--fc-plate` 变量；③ 计算样式 `box-shadow` 把 `inset` 放末尾（`rgb(...) 0px 2px 0px 0px inset`）→ 正则改 `/0px 2px 0px 0px inset/`。另 `window.__packStage` 偶发未就绪时 `.debug()` 直接抛错中断全流程 → 改 `window.__packStage ? … : null` 并加 `s1 && s2` 断言。 |
 | W51 | 用 Python `open(p,'w',encoding='utf-8').write(s)` 改 `tools/*.mjs` 后，`git diff --stat` 显示整个文件被重写（verify 2400 行、audit 371 行），行尾全部变成 CRLF | Windows 文本模式写文件把 `\n` 翻成 `\r\n`，而 `tools/*.mjs` 是 LF。→ 立即二进制 `b.replace(b'\r\n', b'\n')` 还原（diff 降回 106/37 行）；以后改 LF 文件用 `open(p,'w',newline='')` 或 `open(p,'wb')`。 |
 | W52 | 高屏 360×800@3 的边框取样全 0 / `null`（`top:[0,0,0,0]`、`inside:[null,…]`），desktop 取样正常 | `#frameCanvas` 是设备像素（DSF3 → 1080×2400），`getBoundingClientRect` 是 CSS px：先把偏移乘了 k=3，`px()` 又按 `canvas.width/rect.width` 乘一次 → 坐标越界。→ 取样坐标一律用 CSS px（设 1 逻辑 px = 1 CSS px），只让 `px()` 内部乘缩放；贴边负坐标改用内侧点 `edge: px(left+40, top-11)`。 |
+| W55 | 本地验证 `pkupGone` 失败（`pkupGone:false`），动画本身正常 | 领取后采样点（click + 140ms + evaluate + 360ms ≈ 500ms）早于 `packGainFx` 950ms 的清理定时器 → 清理断言移到到期刷新场景 `qr.pkupGone`（距清理已 >0.95s），`qc` 只留 `subGone`。 |
+| W56 | 改 `tools/audit-online.mjs` 后 `node --check` 报 `SyntaxError: Unexpected token '}'`；修完又报线上 `index.btn` 失败 | ① 补丁把 `tank:` 行尾 `},` 截成 `}, motion: … },` → 改为 `display()'), motion: … },`；② `index.btn` 旧逻辑仍断言 `index.text.includes('id="packBtnSub"')`，与「删掉副文案」相反 → 改 `!includes('packBtnSub') && !includes('消耗 1 个')`。另 `ui.btnSub` 首次补丁断言行写错导致整组替换未落盘 → 修断言后重跑。 |
 ---
 
 ## E-PROC 工具与流程

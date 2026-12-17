@@ -99,7 +99,7 @@ function curl(cx, cy, r0, r1, turns, t, c, dir = 1) {
 
 // ============================ 数据（web/data.js） ============================
 const CARDS = [
-  // ---- 第 1-2 页 · R（8 张）----
+  // ---- 第 1-2 页 · R（7 张：4+3）----
   { rar: 'R', name: '红绿灯', latin: 'Paracheirodon innesi', temp: '21-25℃', life: '2-3年', size: '3 cm', layer: '中层',
     origin: ['南美洲亚马逊河上游水系：', '索利蒙伊斯河的支流溪流。'], fish: 'paracheirodon-innesi', fishDy: 0 },
   { rar: 'R', name: '斑马鱼', latin: 'Danio rerio', temp: '18-24℃', life: '最多5年', size: '3.8 cm', layer: '中层',
@@ -108,23 +108,19 @@ const CARDS = [
     origin: ['南美洲及加勒比地区：委内瑞拉、', '巴巴多斯、特立尼达岛、巴西北部…'], fish: 'poecilia-reticulata', fishDy: 0 },
   { rar: 'R', name: '熊猫鼠', latin: 'Hoplisoma panda', temp: '22-25℃', life: '5-10年', size: '5 cm', layer: '底层',
     origin: ['南美洲：亚马逊河上游流域。'], fish: 'hoplisoma-panda', fishDy: 0 },
-  { rar: 'R', name: '白云金丝', latin: 'Tanichthys albonubes', temp: '14-22℃', life: '5-7年', size: '4 cm', layer: '上层',
-    origin: ['中国广东：广州白云山及汕尾一带，', '海南和越南北部广宁省也有野生种群。'], fish: 'tanichthys-albonubes', fishDy: 0 },
   { rar: 'R', name: '三角灯', latin: 'Trigonostigma heteromorpha', temp: '21-28℃', life: '5-8年', size: '5 cm', layer: '中层',
     origin: ['泰国南部、马来半岛、新加坡及', '印度尼西亚民丹岛一带水域。'], fish: 'trigonostigma-heteromorpha', fishDy: 0 },
   { rar: 'R', name: '柠檬灯', latin: 'Hyphessobrycon pulchripinnis', temp: '20-28℃', life: '约6年', size: '4 cm', layer: '中层',
     origin: ['南美洲：塔帕若斯河流域。'], fish: 'hyphessobrycon-pulchripinnis', fishDy: 0 },
   { rar: 'R', name: '月光鱼', latin: 'Xiphophorus maculatus', temp: '20-25℃', life: '约3年', size: '5 cm', layer: '中层',
     origin: ['中美洲：墨西哥韦拉克鲁斯至', '伯利兹北部。'], fish: 'xiphophorus-maculatus', fishDy: 0 },
-  // ---- 第 3-4 页 · SR（8 张）----
+  // ---- 第 3-4 页 · SR（7 张：4+3）----
   { rar: 'SR', name: '暹罗斗鱼', latin: 'Betta splendens', temp: '24-26℃', life: '3-5年', size: '6.5 cm', layer: '上层',
     origin: ['东南亚：湄公河流域。'], fish: 'betta-splendens', fishDy: 0 },
   { rar: 'SR', name: '宝莲灯', latin: 'Paracheirodon axelrodi', temp: '23-29℃', life: '4-5年', size: '3.5 cm', layer: '中层',
     origin: ['南美洲：奥里诺科河上游和', '内格罗河流域。'], fish: 'paracheirodon-axelrodi', fishDy: 0 },
   { rar: 'SR', name: '巧克力娃娃', short: '巧克力', latin: 'Carinotetraodon travancoricus', temp: '23-28℃', life: '约5年', size: '3.5 cm', layer: '中层',
     origin: ['印度。'], fish: 'carinotetraodon-travancoricus', fishDy: 0 },
-  { rar: 'SR', name: '金鱼', latin: 'Carassius auratus', temp: '20-22℃', life: '10-30年', size: '10 cm', layer: '中层',
-    origin: ['东亚：中国和日本，其他地区多为', '人工引入种群。'], fish: 'carassius-auratus', fishDy: 0 },
   { rar: 'SR', name: '珍珠马甲', latin: 'Trichopodus leerii', temp: '24-30℃', life: '8年以上', size: '12 cm', layer: '上层',
     origin: ['东南亚：马来半岛、泰国及', '印度尼西亚苏门答腊和婆罗洲。'], fish: 'trichopodus-leerii', fishDy: 0 },
   { rar: 'SR', name: '丽丽鱼', latin: 'Trichogaster lalius', temp: '22-28℃', life: '4-6年', size: '9.5 cm', layer: '上层',
@@ -133,16 +129,20 @@ const CARDS = [
     origin: ['南美洲：委内瑞拉和哥伦比亚', '奥里诺科河流域。'], fish: 'mikrogeophagus-ramirezi', fishDy: 0 },
   { rar: 'SR', name: '三间鼠', latin: 'Chromobotia macracanthus', temp: '24-30℃', life: '10-20年', size: '40 cm', layer: '底层',
     origin: ['印度尼西亚：苏门答腊和婆罗洲。'], fish: 'chromobotia-macracanthus', fishDy: 0 },
-  // ---- 第 5 页 · SSR（4 张）----
+  // ---- 第 5-6 页 · SSR（6 张：4+2；白云金丝 / 金鱼为中国原生鱼，稀有度上调）----
   { rar: 'SSR', name: '红魔鬼', latin: 'Amphilophus citrinellus', temp: '21-26℃', life: '10-12年', size: '35 cm', layer: '中层',
     origin: ['尼加拉瓜和哥斯达黎加：圣胡安河流域，', '包括尼加拉瓜湖、马那瓜湖…'], fish: 'amphilophus-citrinellus', fishDy: 0 },
   { rar: 'SSR', name: '地图鱼', latin: 'Astronotus ocellatus', temp: '20-28℃', life: '10-13年', size: '35 cm', layer: '中层',
     origin: ['南美洲：亚马逊河西部及', '奥里诺科河流域。'], fish: 'astronotus-ocellatus', fishDy: 0 },
   { rar: 'SSR', name: '斑马异型', latin: 'Hypancistrus zebra', temp: '26-30℃', life: '10-15年', size: '7 cm', layer: '底层',
     origin: ['巴西：欣古河流域。'], fish: 'hypancistrus-zebra', fishDy: 0 },
+  { rar: 'SSR', name: '白云金丝', latin: 'Tanichthys albonubes', temp: '14-22℃', life: '5-7年', size: '4 cm', layer: '上层',
+    origin: ['中国广东：广州白云山及汕尾一带，', '海南和越南北部广宁省也有野生种群。'], fish: 'tanichthys-albonubes', fishDy: 0 },
+  { rar: 'SSR', name: '金鱼', latin: 'Carassius auratus', temp: '20-22℃', life: '10-30年', size: '10 cm', layer: '中层',
+    origin: ['东亚：中国和日本，其他地区多为', '人工引入种群。'], fish: 'carassius-auratus', fishDy: 0 },
   { rar: 'SSR', name: '神仙鱼', latin: 'Pterophyllum scalare', temp: '26-30℃', life: '8-10年', size: '10.5 cm', layer: '中层',
     origin: ['南美洲：亚马逊河流域，包括', '乌卡亚利河与索利蒙伊斯河等。'], fish: 'pterophyllum-scalare', fishDy: 0 },
-  // ---- 第 6 页 · UR（4 张）----
+  // ---- 第 7 页 · UR（4 张）----
   { rar: 'UR', name: '亚洲龙鱼', latin: 'Scleropages formosus', temp: '24-30℃', life: '10-20年', size: '90 cm', layer: '上层',
     origin: ['东南亚：缅甸南部至马来半岛和', '印度尼西亚，以及泰国东部至豆蔻山脉。'], fish: 'scleropages-formosus', fishDy: 0 },
   { rar: 'UR', name: '七彩神仙', latin: 'Symphysodon aequifasciatus', temp: '26-30℃', life: '10-15年', size: '13.7 cm', layer: '中层',
@@ -152,10 +152,10 @@ const CARDS = [
   { rar: 'UR', name: '红尾鲶', latin: 'Phractocephalus hemioliopterus', temp: '21-26℃', life: '15年以上', size: '60 cm', layer: '底层',
     origin: ['南美洲：亚马逊河和奥里诺科河流域。'], fish: 'phractocephalus-hemioliopterus', fishDy: 0 },
 ];
-// 缩略卡分页：6 页 × 4 张（每页恰好 4 张）；页签按稀有度分组（R / SR 各占 2 页，SSR / UR 各 1 页）
-const PAGES = [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15], [16, 17, 18, 19], [20, 21, 22, 23]];
+// 缩略卡分页：按稀有度分组（R 7 张 4+3 / SR 7 张 4+3 / SSR 6 张 4+2 / UR 4 张），共 7 页
+const PAGES = [[0, 1, 2, 3], [4, 5, 6], [7, 8, 9, 10], [11, 12, 13], [14, 15, 16, 17], [18, 19], [20, 21, 22, 23]];
 const PAGE_TAGS = ['R', 'SR', 'SSR', 'UR'];
-const PAGE_GROUPS = { R: [0, 1], SR: [2, 3], SSR: [4], UR: [5] };
+const PAGE_GROUPS = { R: [0, 1], SR: [2, 3], SSR: [4, 5], UR: [6] };
 const HINT = '点选缩略卡切换，左右键翻页';
 const LABELS = ['水温', '寿命', '水层', '原产地'];
 // 稀有度色：与 data.js 的 RARITY 一致（= 稀有度标签的字描边色）

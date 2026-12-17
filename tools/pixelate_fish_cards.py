@@ -2,7 +2,7 @@
 """卡面用鱼图：从 assets/ref/*.s.png（淡水鱼网站实拍抠图）重新转绘像素画，输出两档：
   docs/card-faces/fish/big_<id>.png   大卡画窗用（宽 76–196 px，高 ≤136 px 画窗）
   docs/card-faces/fish/thumb_<id>.png 缩略卡用（宽 20–46 px，高 ≤34 px 画窗）
-当前 24 种鱼（R 8 / SR 8 / SSR 4 / UR 4），表按卡面顺序排列。
+当前 24 种鱼（R 7 / SR 7 / SSR 6 / UR 4），表按卡面顺序排列。
 步骤：按 alpha 裁实体 → LANCZOS 降采样到目标像素 → alpha 二值保留鳍形 + 半透明边吸附邻近实色
      → 有限调色板量化（无抖动）→ 大图轻度锐化。"""
 import os
@@ -12,6 +12,8 @@ from PIL import Image, ImageEnhance, ImageFilter
 # 个别鱼种重绘增艳（只对这些鱼种生效；其余走原管线）：提升饱和度/亮度，蓝色珠点与金黄体色分别加权
 BOOST = {
     'mikrogeophagus-ramirezi': {'sat': 1.45, 'bri': 1.06, 'con': 1.16, 'blue': 0.5, 'warm': 0.18, 'colors': 52, 'tcolors': 24, 'sharp': 60},
+    # 白云金丝（中国原生）：原图偏灰米色 —— 整体提饱和，红色尾/背斑（red）与蓝绿荧光带（blue）分别加权，银蓝侧线保留
+    'tanichthys-albonubes': {'sat': 1.40, 'bri': 1.07, 'con': 1.12, 'red': 0.45, 'blue': 0.42, 'warm': 0.14, 'colors': 40, 'tcolors': 24, 'sharp': 64},
 }
 
 
@@ -21,7 +23,8 @@ def boost_hsv(rgb, opt):
     h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
     blue = np.exp(-((h - 0.56) / 0.10) ** 2)      # 青蓝珠点
     warm = np.exp(-((h - 0.13) / 0.06) ** 2)      # 金黄体色
-    s2 = np.clip(s * opt['sat'] * (1 + opt.get('blue', 0) * blue + opt.get('warm', 0) * warm), 0, 1)
+    red = np.exp(-((np.minimum(h, 1 - h) - 0.02) / 0.05) ** 2)   # 红色尾鳍/背鳍斑（色相跨 0 环绕）
+    s2 = np.clip(s * opt['sat'] * (1 + opt.get('blue', 0) * blue + opt.get('warm', 0) * warm + opt.get('red', 0) * red), 0, 1)
     v2 = np.clip(v * opt['bri'] * (1 + 0.06 * warm), 0, 1)
     out = np.stack([h, s2, v2], axis=-1)
     rgb2 = Image.fromarray((out * 255).astype('uint8'), 'HSV').convert('RGB')
@@ -35,14 +38,14 @@ FISH = {
     'danio-rerio': {'big': 156, 'thumb': 36},                # R   斑马鱼
     'poecilia-reticulata': {'big': 140, 'thumb': 36},        # R   孔雀鱼
     'hoplisoma-panda': {'big': 130, 'thumb': 34},            # R   熊猫鼠
-    'tanichthys-albonubes': {'big': 142, 'thumb': 36},       # R   白云金丝
+    'tanichthys-albonubes': {'big': 142, 'thumb': 36},       # SSR 白云金丝（中国原生）
     'trigonostigma-heteromorpha': {'big': 138, 'thumb': 36}, # R   三角灯
     'hyphessobrycon-pulchripinnis': {'big': 138, 'thumb': 36},  # R 柠檬灯
     'xiphophorus-maculatus': {'big': 142, 'thumb': 36},      # R   月光鱼
     'betta-splendens': {'big': 134, 'thumb': 38},            # SR  暹罗斗鱼
     'paracheirodon-axelrodi': {'big': 132, 'thumb': 34},     # SR  宝莲灯
     'carinotetraodon-travancoricus': {'big': 140, 'thumb': 36},  # SR 巧克力娃娃
-    'carassius-auratus': {'big': 144, 'thumb': 36},          # SR  金鱼
+    'carassius-auratus': {'big': 144, 'thumb': 36},          # SSR 金鱼（中国原生）
     'trichopodus-leerii': {'big': 148, 'thumb': 40},         # SR  珍珠马甲
     'trichogaster-lalius': {'big': 140, 'thumb': 38},        # SR  丽丽鱼
     'mikrogeophagus-ramirezi': {'big': 140, 'thumb': 38},    # SR  荷兰凤凰

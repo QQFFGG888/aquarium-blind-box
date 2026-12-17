@@ -57,6 +57,8 @@ const R = {
     status: data.status, count: ids.length, unique: new Set(ids).size,
     new14: NEW14.filter((k) => ids.includes(k)).length,
     renamed: !data.text.includes('红莲灯') && !data.text.includes('印度矮鲀') && !data.text.includes('L046'),
+    rarAlbonubes: /"id": "tanichthys-albonubes",[\s\S]{0,400}?"rarity": 3,/.test(data.text),
+    rarCarassius: /"id": "carassius-auratus",[\s\S]{0,400}?"rarity": 3,/.test(data.text),
   },
   ui: {
     status: ui.status,
@@ -79,6 +81,9 @@ const R = {
   },
   css: {
     status: css.status,
+    chromeDim: css.text.includes('--chrome-fx: saturate(.76) brightness(.86)') && css.text.includes('--art-fx: brightness(1.08) saturate(1.04)') && (css.text.match(/filter: var\(--chrome-fx\)/g) || []).length >= 4,
+    artBright: /\.card\.card-v15 \.face \{[^}]*filter: var\(--art-fx\)/.test(css.text) && /\.dx \.th15 img \{[^}]*filter: brightness\(1\.08\) saturate\(1\.04\)/.test(css.text) && /#packCanvas \{[^}]*filter: var\(--art-fx\)/.test(css.text) && !/#view \{[^}]*filter:/.test(css.text),
+    translucent: css.text.includes('background-color: rgba(8, 42, 68, .62)') && css.text.includes('background-color: rgba(6, 28, 48, .82)') && css.text.includes('background-color: rgba(7, 37, 60, .66)') && css.text.includes('background-color: rgba(15, 61, 98, .70)') && css.text.includes('background-color: rgba(4, 18, 31, .62)') && css.text.includes('background-color: rgba(252, 127, 96, .86)') && css.text.includes('background-color: rgba(4, 22, 42, .42)'),
     topbar: css.text.includes('#topbar') && css.text.includes('.titleplate') && css.text.includes('font-size: 24px') && css.text.includes('.sbox') && css.text.includes('#topbar .xp-bar') && css.text.includes('#topbar .xp-fill') && css.text.includes('.s-pack.alert') && !css.text.includes('.lvpips') && !css.text.includes('#topbar .tabs') && !css.text.includes('#topbar .crest'),
     navBottom: css.text.includes('#nav.bnav') && css.text.includes('#nav .tab.on') && css.text.includes('.gain .g-lv'),
     xpAnim: css.text.includes('#lvFx') && css.text.includes('@keyframes lvParticle') && css.text.includes('@keyframes lvWord') && css.text.includes('@keyframes lvSweep') && css.text.includes('@keyframes xpGold') && css.text.includes('@keyframes lvGold') && css.text.includes('.xp.anim .xp-fill::after') && css.text.includes('step-end'),
@@ -127,9 +132,9 @@ const R = {
 };
 
 need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.scrollbars && R.index.xpUi && R.index.xpAnim && R.index.navChamfer && R.index.revealOct && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
-need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed, 'data.js 鱼类数据不符', R.data);
+need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed && R.data.rarAlbonubes && R.data.rarCarassius, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
-need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.xpAnim && R.css.revealOct && R.css.navChamfer && R.css.pxCapsule && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.px360 && R.css.backdrop, 'ui.css 标记不完整', R.css);
+need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.xpAnim && R.css.revealOct && R.css.navChamfer && R.css.pxCapsule && R.css.chromeDim && R.css.artBright && R.css.translucent && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.px360 && R.css.backdrop, 'ui.css 标记不完整', R.css);
 need(stage.status === 200 && R.stage.spinAtlas && R.stage.frames24 && R.stage.canvas2d && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 不符', R.stage);
 need(anim.status === 200 && R.anim.atlas && R.anim.card && R.anim.six && R.anim.pop && R.anim.rarity && R.anim.net && R.anim.debug && R.anim.ambient && R.anim.noIframe, 'packanim.js 不符', R.anim);
 need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 图集不可取', R.spin);

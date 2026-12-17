@@ -11,6 +11,10 @@ const fails = [];
 const check = (ok, msg, extra) => { if (!ok) fails.push(msg + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : '')); return ok; };
 const needFn = (lv) => 20 + (lv - 1) * 10;
 const applyXp = (lv, xp, gain) => { xp += gain; let levels = 0; while (xp >= needFn(lv)) { xp -= needFn(lv); lv += 1; levels += 1; } return { lv, xp, levels }; };
+// 计算样式解析：rgba 透明度 / 滤镜 brightness / saturate 数值
+const alphaOf = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return 1; const p = m[1].split(','); return p.length === 4 ? parseFloat(p[3]) : 1; };
+const brightOf = (f) => { const m = /brightness\(([\d.]+)\)/.exec(f || ''); return m ? parseFloat(m[1]) : 1; };
+const satOf = (f) => { const m = /saturate\(([\d.]+)\)/.exec(f || ''); return m ? parseFloat(m[1]) : 1; };
 // 经验条像素增长动画采样：记录宽度/等级/文本变化序列、.anim/.lvup/#lvFx.on 是否出现，直到动画结束（或 maxMs 超时）
 async function startXpSample(page, maxMs = 3600) {
   await page.evaluate((maxMs) => {
@@ -63,6 +67,8 @@ const res = await page.evaluate(async () => {
   const ids = [...data.matchAll(/"id":\s*"([^"]+)"/g)].map((m) => m[1]);
   const zh = {};
   for (const m of data.matchAll(/"id":\s*"([^"]+)",\s*\n\s*"zh":\s*"([^"]+)"/g)) zh[m[1]] = m[2];
+  const rarOf = (id) => { const i = data.indexOf('"id": "' + id + '"'); const mm = i >= 0 ? data.slice(i).match(/"rarity":\s*(\d+)/) : null; return mm ? +mm[1] : 0; };
+  o.rar = { albonubes: rarOf('tanichthys-albonubes'), goldfish: rarOf('carassius-auratus') };
   o.data = { ok: rData.ok, status: rData.status, fishCount: ids.length, ids, zhCount: Object.keys(zh).length };
   o.zh = zh;
   o.cards = {};
@@ -90,6 +96,8 @@ const res = await page.evaluate(async () => {
 out.res = { fishCount: res.data.fishCount, dataOk: res.data.ok, stage: res.stage, anim: res.anim, spin: res.spin, missingAssets: res.cards };
 check(res.data.ok && res.data.zhCount === 24, 'data.js 不可取或缺少中文名', res.data.zhCount);
 check(res.data.fishCount === 24, 'data.js 鱼数量应为 24', res.data.fishCount);
+out.rar = res.rar;
+check(res.rar && res.rar.albonubes === 3 && res.rar.goldfish === 3, '中国原生鱼稀有度应上调：白云金丝 R→SSR(3)、金鱼 SR→SSR(3)', res.rar);
 check(['phractocephalus-hemioliopterus', 'symphysodon-aequifasciatus', 'potamotrygon-leopoldi', 'mikrogeophagus-ramirezi', 'danio-rerio', 'astronotus-ocellatus'].every((k) => res.data.ids.includes(k)), 'data.js 缺少新增鱼');
 check(res.stage.status === 200 && res.stage.atlas && res.stage.frames24 && res.stage.fps8 && res.stage.draw && !res.stage.oldAtlas, 'packstage.js 应为旋转卡包精灵渲染器', res.stage);
 check(res.anim.status === 200 && res.anim.atlas && res.anim.card && res.anim.six && res.anim.debug, 'packanim.js 应为六镜开包动画模块', res.anim);
@@ -140,6 +148,16 @@ const boot = await page.evaluate(() => ({
   scaler: (() => { const r = document.getElementById('scaler').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })(),
   navBox: (() => { const e = document.getElementById('nav'); if (!e) return null; const sr = document.getElementById('scaler').getBoundingClientRect(); const k = sr.width / 360; const r = e.getBoundingClientRect(); return [Math.round((r.left - sr.left) / k), Math.round((r.top - sr.top) / k), Math.round(r.width / k), Math.round(r.height / k)]; })(),
   xp: (() => { const g = (id) => document.getElementById(id); const bar = document.querySelector('#topbar .xp-bar'); const fill = g('xpFill'); const fr = fill ? fill.getBoundingClientRect() : null; return { lv: g('lvN')?.textContent || '', txt: g('xpTxt')?.textContent || '', fillW: fr ? Math.round(fr.width) : 0, fillStyle: fill?.style.width || '', barW: bar ? bar.clientWidth : 0, lvpipsGone: !document.getElementById('lvPips') && !document.querySelector('#topbar .lvpips') }; })(),
+  theme: (() => {
+    const cs = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e) : null; };
+    const f = (sel) => { const c = cs(sel); return c ? c.filter : ''; };
+    const bg = (sel) => { const c = cs(sel); return c ? c.backgroundColor : ''; };
+    return {
+      topbar: f('#topbar'), nav: f('#nav'), quota: f('#quota'), tankBar: f('#tankBar'), pxsb: f('.pxsb'), packBtn: f('#packBtn'), hint: f('#hint'), gain: f('.gain'),
+      packCanvas: f('#packCanvas'), view: f('#view'),
+      bgPanel: bg('#topbar .tb-panel'), bgNav: bg('#nav'), bgQuota: bg('#quota'), bgTrack: bg('#dexSb .pxsb-track'), bgThumb: bg('#dexSb .pxsb-thumb'), bgGx: bg('.gain .g-xp'), bgGl: bg('.gain .g-lv'), bgHint: bg('#hint'),
+    };
+  })(),
   plaque: { exists: !!document.querySelector('#poolPlaque'), title: document.body.textContent.includes('第 1 期卡池 · 淡水鱼') },
   corners: document.querySelectorAll('#packWrap .stc').length,
   packWrap: (() => { const e = document.getElementById('packWrap'); if (!e) return null; const sr = document.getElementById('scaler').getBoundingClientRect(); const k = sr.width / 360; const r = e.getBoundingClientRect(); return [Math.round((r.left - sr.left) / k), Math.round((r.top - sr.top) / k), Math.round(r.width / k), Math.round(r.height / k)]; })(),
@@ -203,11 +221,33 @@ const ram = await page.evaluate(async () => {
 });
 out.ram = ram;
 check(ram.w === 84 && ram.h === 52 && ram.sat >= 0.36 && ram.bri >= 110, '荷兰凤凰鱼精灵应已重绘增艳（不再灰暗，饱和度≥0.36）', ram);
+const tani = await page.evaluate(async () => {
+  const im = new Image(); im.src = 'fish/tanichthys-albonubes.png';
+  await im.decode();
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  let n = 0, s = 0, b = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] > 0) {
+      const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+      s += mx ? (mx - mn) / mx : 0; b += (d[i] + d[i + 1] + d[i + 2]) / 3; n++;
+    }
+  }
+  return { w: im.naturalWidth, h: im.naturalHeight, sat: +(s / n).toFixed(3), bri: +(b / n).toFixed(1) };
+});
+out.tani = tani;
+check(tani.w === 84 && tani.h === 52 && tani.sat >= 0.55 && tani.bri >= 125, '白云金丝鱼精灵应已增艳（不再发灰：饱和度≥0.55，亮度≥125）', tani);
 const H = boot.header;
 check(H.tb && H.tb[0] === 0 && H.tb[1] === 0 && H.tb[2] === 360 && H.tb[3] === 70, '顶部信息栏应为 360×70 的卡框铭牌（360×640 逻辑像素网格）', H.tb);
 check(H.k === '2', '360×640 逻辑画布应按设备像素整数倍缩放（360×640@2 时 --k 应为 2）', H.k);
 check(boot.logical[0] === 360 && boot.logical[1] === 640, '逻辑画布应固定 360×640（画面比例 9:16 不随屏幕拉伸变形）', boot.logical);
 check(boot.backdrop && boot.backdrop.covers && boot.backdrop.bg, '画面四周应铺满自绘低明度蓝色叠底背景（#backdrop：渐变/点阵，无图片素材）', boot.backdrop);
+// 视觉层次：外圈 UI 降饱和/降明退后，核心画面微提明，部分组件半透明（水族箱背景画布不改动）
+const TH = boot.theme;
+check(TH && satOf(TH.topbar) <= 0.85 && brightOf(TH.topbar) <= 0.9 && satOf(TH.nav) <= 0.85 && brightOf(TH.nav) <= 0.9 && satOf(TH.quota) <= 0.85 && brightOf(TH.quota) <= 0.9 && satOf(TH.pxsb) <= 0.8 && brightOf(TH.pxsb) <= 0.9 && satOf(TH.tankBar) <= 0.85 && brightOf(TH.tankBar) <= 0.9, '外圈 UI（顶栏/底栏/补给条/滚动条/水族箱底栏）应降低饱和度与明度以退后', TH);
+check(TH && brightOf(TH.packCanvas) > 1.02 && satOf(TH.packCanvas) >= 1 && TH.view === 'none', '内部画面（卡包画布）应微提明；水族箱背景画布不得改动（filter:none）', { packCanvas: TH && TH.packCanvas, view: TH && TH.view });
+check(TH && alphaOf(TH.bgPanel) < 0.8 && alphaOf(TH.bgNav) < 0.95 && alphaOf(TH.bgQuota) < 0.8 && alphaOf(TH.bgTrack) < 0.8 && alphaOf(TH.bgThumb) < 1 && alphaOf(TH.bgGx) < 0.8 && alphaOf(TH.bgGl) < 0.95 && alphaOf(TH.bgHint) < 0.5, '部分 UI 组件应为半透明/部分透明（顶栏面板/底栏/补给条/滚动条轨道与滑块/反馈标签/提示条）', TH);
 check(H.title === '水族箱盲盒' && H.titleFs === 24, '标题「水族箱盲盒」应为 24px（Zpix 12px 字模 2×，放大突出且对齐颗粒网格）', { title: H.title, fs: H.titleFs });
 check(H.titleRect && H.plateRect && H.titleRect[0] > H.plateRect[0] && H.titleRect[0] + H.titleRect[2] <= H.plateRect[0] + H.plateRect[2] && H.titleRect[1] >= H.plateRect[1] && H.titleRect[1] + H.titleRect[3] <= H.plateRect[1] + H.plateRect[3], '放大标题应完整落在标题名牌内（不裁切/不溢出）', { title: H.titleRect, plate: H.plateRect });
 check(!H.crest && H.studs === 4 && H.sboxCount === 2, '标题左侧菱形徽章应已删除；四角菱钉/两信息盒（卡包/图鉴）结构应完整', { crest: H.crest, studs: H.studs, sbox: H.sboxCount });
@@ -413,6 +453,7 @@ const rev = await page.evaluate(() => {
     gainLv: document.getElementById('gainLv')?.textContent || '',
     gainLvOn: !!document.getElementById('gainLv')?.classList.contains('on'),
     dexFill: document.getElementById('dexFill')?.style.width || '',
+    faceFilter: (() => { const im = v.querySelector('.card.card-v15 img.face'); return im ? getComputedStyle(im).filter : ''; })(),
   };
 });
 out.reveal = rev;
@@ -425,6 +466,7 @@ check(!rev.peek && rev.btnCount === 1, '揭示页应仅保留「收好卡片」�
 check(rev.btnRect && rev.btnRect[2] === 210 && rev.btnRect[3] === 46 && Math.abs(rev.btnRect[0] + rev.btnRect[2] / 2 - 180) <= 1 && rev.btnIn, '「收好卡片」按钮应为 210×46 并居中在屏内', { rect: rev.btnRect, in: rev.btnIn });
 check(rev.btnFs === 24 && rev.btnColor === 'rgb(255, 249, 232)' && rev.btnBg === 'rgb(16, 57, 92)', '「收好卡片」按钮应为深海蓝卡框面板（#10395c）+ 奶白 24px 字', { fs: rev.btnFs, color: rev.btnColor, bg: rev.btnBg });
 check(rev.btnLayers === 3 && rev.btnField && rev.btnIco && /^polygon\(8px 0(px)?,/.test(rev.btnClip || ''), '「收好卡片」按钮应与「开启卡包」同风格：三层八边形切角（8/7/5/4px）+ 面板 + 迷你卡框徽', { layers: rev.btnLayers, field: rev.btnField, ico: rev.btnIco, clip: (rev.btnClip || '').slice(0, 40) });
+check(brightOf(rev.faceFilter) > 1.02 && satOf(rev.faceFilter) >= 1, '揭示页卡面应微提明（brightness>1.02），使核心画面更突出', rev.faceFilter);
 check(rev.fxOn && rev.fxAmbient && rev.fxBg && rev.fxPointer === 'none' && !rev.badgeOn, '揭示页背后应继续播放背景动效：画布保留待机、透明底、不拦点击、标签已隐藏', { fxOn: rev.fxOn, fxAmbient: rev.fxAmbient, fxBg: rev.fxBg, fxPointer: rev.fxPointer, badgeOn: rev.badgeOn });
 const isNewRev = rev.ownedCount > bootOwned;
 const rGain = XPB[animState.rarity] || XPB[1];
@@ -492,6 +534,7 @@ const dex = await page.evaluate(() => {
     dexFill: document.getElementById('dexFill')?.style.width || '',
     hudPack: document.getElementById('packN')?.textContent || '',
     names: document.querySelectorAll('#dex .dx .nm, #dex .dx .lt').length,
+    thumbFilter: first ? getComputedStyle(first.querySelector('.th15 img')).filter : '',
     cellText: first ? (first.textContent || '').trim() : '',
     cellH: first ? Math.round(first.getBoundingClientRect().height / sc) : 0,
   };
@@ -509,6 +552,7 @@ check(dex.cols === 4, '图鉴应为 4 列', dex.cols);
 check(dex.firstBg === 'rgba(0, 0, 0, 0)' && dex.firstBorder === 0 && dex.firstPadL === 0, '图鉴卡片不应再垫底色块/边框/内边距（裸卡相邻排列）', { bg: dex.firstBg, border: dex.firstBorder, pad: dex.firstPadL });
 check(dex.dxTop >= 70, '图鉴首排不应被顶栏遮挡（顶部应 ≥ 70 逻辑像素）', dex.dxTop);
 check(dex.firstRect && dex.firstRect[0] === 26 && dex.firstRect[1] === 78 && dex.firstRect[2] === 68 && dex.firstRect[3] === 92, '图鉴缩略显示尺寸应为 68×92（1:1 颗粒，首卡 26,78）', dex.firstRect);
+check(brightOf(dex.thumbFilter) > 1.02, '图鉴缩略卡应微提明（brightness>1.02）', dex.thumbFilter);
 check(dex.names === 0 && dex.cellText === '' && dex.cellH === 92, '图鉴卡片下方不应再显示鱼类名称/拉丁名（无文字裸卡）', { names: dex.names, text: dex.cellText, h: dex.cellH });
 // 自定义像素滚动条（图鉴纵向）：可见、滑块按比例、滚动时跟随移动
 const sbA = await page.evaluate(() => { const b = document.getElementById('dexSb'); const t = b ? b.querySelector('.pxsb-thumb') : null; const trk = b ? b.querySelector('.pxsb-track') : null; const tr = trk ? trk.getBoundingClientRect() : null; const r = t ? t.getBoundingClientRect() : null; return b && r && tr ? { off: b.classList.contains('off'), trackW: Math.round(tr.width), thumbW: Math.round(r.width), thumbH: Math.round(r.height), thumbTop: Math.round(r.top), trackClip: (getComputedStyle(trk).clipPath || '').slice(0, 44), thumbClip: (getComputedStyle(t).clipPath || '').slice(0, 44) } : null; });

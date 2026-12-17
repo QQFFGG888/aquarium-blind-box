@@ -106,26 +106,33 @@ img, canvas { image-rendering: pixelated; }
 }
 #loading, #cardModal, #sheet, #toast { position: absolute; }
 
+/* ═══════════ 视觉层次（第十一轮）：外圈 UI 降饱和/降明退后 · 核心画面微提明 · 玻璃半透明组件 ═══════════ */
+:root {
+  --chrome-fx: saturate(.76) brightness(.86);   /* 外圈 chrome：顶栏 / 底栏 / 补给条 / 滚动条 / 水族箱底栏 */
+  --art-fx: brightness(1.08) saturate(1.04);    /* 核心画面：卡面 / 图鉴缩略 / 卡包画布（水族箱背景不改动） */
+}
+
 /* ───────── 顶部信息栏（卡框铭牌 · 卡面 v15 设计语言 · 深海蓝/奶白/珊瑚橙） ─────────
    总高 70：外框 (4,3) 352×66；第一行 32（标题名牌左对齐 146×32 / 分隔线 / 卡包·图鉴信息盒 70/84）；
    第二行 18（等级经验条：Lv 铭牌 46×18 + 经验进度条 + 当前/所需数值）。 */
 #topbar {
   position: absolute; left: 0; top: 0; width: 360px; height: 70px; z-index: 5;
+  filter: var(--chrome-fx);   /* 外圈 UI 退后，让核心画面更突出 */
 }
 #topbar .tb-frame {
   position: absolute; left: 4px; top: 3px; width: 352px; height: 66px;
-  background: #04162a;
+  background: rgba(4, 22, 42, .86);
   clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 1px, calc(100% - 2px) 1px, calc(100% - 2px) 2px, calc(100% - 1px) 2px, calc(100% - 1px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 1px) calc(100% - 3px), calc(100% - 1px) calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) calc(100% - 1px), calc(100% - 3px) calc(100% - 1px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 1px), 2px calc(100% - 1px), 2px calc(100% - 2px), 1px calc(100% - 2px), 1px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 1px 3px, 1px 2px, 2px 2px, 2px 1px, 3px 1px);
   filter: drop-shadow(0 2px 0 rgba(2, 10, 12, .55));
 }
 #topbar .tb-l { position: absolute; display: block; pointer-events: none; }
 #topbar .tb-rim {
-  left: 1px; top: 1px; right: 1px; bottom: 1px; background: #2f7fb4;
+  left: 1px; top: 1px; right: 1px; bottom: 1px; background: rgba(47, 127, 180, .84);
   box-shadow: inset 0 2px 0 #a8dcf5, inset 2px 0 0 #4aa0d2, inset 0 -2px 0 #0d2c4d, inset -2px 0 0 #0f3558;
 }
-#topbar .tb-line { left: 3px; top: 3px; right: 3px; bottom: 3px; background: #082236; }
+#topbar .tb-line { left: 3px; top: 3px; right: 3px; bottom: 3px; background: rgba(8, 34, 54, .72); }
 #topbar .tb-panel {
-  left: 4px; top: 4px; right: 4px; bottom: 4px; background-color: #082a44;
+  left: 4px; top: 4px; right: 4px; bottom: 4px; background-color: rgba(8, 42, 68, .62);   /* 半透明面板：透出页面底色 */
   background-image:
     linear-gradient(118deg, transparent 0 38%, rgba(168, 220, 245, .06) 38% 45%, rgba(74, 160, 210, .10) 45% 50%, transparent 50% 100%),
     repeating-linear-gradient(135deg, rgba(168, 220, 245, .035) 0 1px, transparent 1px 5px);
@@ -143,7 +150,7 @@ img, canvas { image-rendering: pixelated; }
 /* 标题名牌（左对齐 · 放大突出）：146×32，左珊瑚色条 + 24px 奶白描边字（Zpix 12px 网格 2×） */
 #topbar .titleplate {
   position: absolute; left: 8px; top: 4px; width: 146px; height: 32px;
-  background-color: #164a78; border: 1px solid #04162a;
+  background-color: rgba(22, 74, 120, .84); border: 1px solid rgba(4, 22, 42, .9);
   background-image: linear-gradient(112deg, transparent 0 48%, rgba(168, 220, 245, .14) 48% 64%, transparent 64% 100%);
   box-shadow: inset 0 2px 0 #2f7fb4, inset 0 -2px 0 #0b3558, inset 2px 0 0 #2070a6, inset -2px 0 0 #0e3c61;
   clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 1px) calc(100% - 2px), calc(100% - 1px) calc(100% - 1px), calc(100% - 2px) calc(100% - 1px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 1px 2px, 1px 1px, 2px 1px);
@@ -167,7 +174,7 @@ img, canvas { image-rendering: pixelated; }
 
 /* 信息盒（对应卡面切角信息盒）：右上 3px 阶梯切角 + 上亮下暗 + 12px 标签 / 12px 数值 */
 #topbar .sbox {
-  position: absolute; top: 4px; height: 32px; background-color: #0f3d62;
+  position: absolute; top: 4px; height: 32px; background-color: rgba(15, 61, 98, .78);
   background-image: linear-gradient(180deg, rgba(168, 220, 245, .08), transparent 46%);
   border: 1px solid #04162a;
   box-shadow: inset 0 1px 0 #2f7fb4, inset 0 -1px 0 #051a2c, inset 1px 0 0 #1a4f7a, inset -1px 0 0 #082236;
@@ -196,7 +203,7 @@ img, canvas { image-rendering: pixelated; }
 #topbar .xp-lv {
   position: absolute; left: 0; top: 0; width: 46px; height: 18px;
   display: flex; align-items: center; justify-content: center; gap: 2px;
-  background-color: #164a78; border: 1px solid #04162a;
+  background-color: rgba(22, 74, 120, .84); border: 1px solid rgba(4, 22, 42, .9);
   box-shadow: inset 0 2px 0 #2f7fb4, inset 0 -2px 0 #0b3558, inset 2px 0 0 #2070a6, inset -2px 0 0 #0e3c61;
   clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 1px) calc(100% - 2px), calc(100% - 1px) calc(100% - 1px), calc(100% - 2px) calc(100% - 1px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 1px 2px, 1px 1px, 2px 1px);
   color: #fff9e8; font-size: 12px; line-height: 12px; text-shadow: 0 1px 0 #03101f; white-space: nowrap;
@@ -204,10 +211,10 @@ img, canvas { image-rendering: pixelated; }
 #topbar .xp-lv .xpl { color: #a9d8ef; }
 #topbar .xp-lv b { font-weight: 400; }
 #topbar .xp-bar {
-  position: absolute; left: 50px; right: 0; top: 0; height: 18px; background: #04162a;
+  position: absolute; left: 50px; right: 0; top: 0; height: 18px; background: rgba(4, 22, 42, .88);
   clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 1px) calc(100% - 2px), calc(100% - 1px) calc(100% - 1px), calc(100% - 2px) calc(100% - 1px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 1px 2px, 1px 1px, 2px 1px);
 }
-#topbar .xp-track { position: absolute; inset: 1px; display: block; background: #061b2e; box-shadow: inset 0 1px 0 #2f7fb4, inset 2px 0 0 #1a4f7a, inset 0 -1px 0 #0b2a44; }
+#topbar .xp-track { position: absolute; inset: 1px; display: block; background: rgba(6, 27, 46, .78); box-shadow: inset 0 1px 0 #2f7fb4, inset 2px 0 0 #1a4f7a, inset 0 -1px 0 #0b2a44; }
 #topbar .xp-fill {
   position: absolute; left: 3px; top: 3px; bottom: 3px; width: 0; overflow: hidden;
   background-color: #1e5f94;
@@ -256,10 +263,11 @@ img, canvas { image-rendering: pixelated; }
   position: absolute; left: 0; right: 0; bottom: 0; height: 46px; z-index: 50;
   display: flex; align-items: flex-end; gap: 6px;
   padding: 0 12px 5px;
-  background-color: #061c30;
-  background-image: linear-gradient(180deg, rgba(168, 220, 245, .08), transparent 52%);
-  border-top: 2px solid #2f7fb4;
-  box-shadow: 0 -1px 0 #04162a, inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #04121f;
+  background-color: rgba(6, 28, 48, .82);   /* 半透明底栏：水族箱页透出缸底画面 */
+  background-image: linear-gradient(180deg, rgba(168, 220, 245, .07), transparent 52%);
+  border-top: 2px solid rgba(47, 127, 180, .78);
+  box-shadow: 0 -1px 0 rgba(4, 22, 42, .8), inset 0 1px 0 rgba(168, 220, 245, .78), inset 0 -1px 0 rgba(4, 18, 31, .7);
+  filter: var(--chrome-fx);
 }
 #nav .tab {
   position: relative; flex: 1 1 0; height: 32px; display: block;
@@ -270,15 +278,15 @@ img, canvas { image-rendering: pixelated; }
 #nav .tab:active { transform: translateY(1px); }
 /* 三层倒角（与卡框/按钮同语言）：深海蓝外描边（切角 6px 阶梯）→ 浮雕边（切角 5）→ 面板（切角 4，内亮饰线 + 珊瑚底线） */
 #nav .t-layer { position: absolute; display: block; pointer-events: none; }
-#nav .t-deep { inset: 0; background: #04162a; clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 1px, calc(100% - 5px) 1px, calc(100% - 5px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 5px, calc(100% - 1px) 5px, calc(100% - 1px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 1px) calc(100% - 6px), calc(100% - 1px) calc(100% - 5px), calc(100% - 2px) calc(100% - 5px), calc(100% - 2px) calc(100% - 4px), calc(100% - 3px) calc(100% - 4px), calc(100% - 3px) calc(100% - 3px), calc(100% - 4px) calc(100% - 3px), calc(100% - 4px) calc(100% - 2px), calc(100% - 5px) calc(100% - 2px), calc(100% - 5px) calc(100% - 1px), calc(100% - 6px) calc(100% - 1px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 1px), 5px calc(100% - 1px), 5px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 5px), 1px calc(100% - 5px), 1px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 1px 6px, 1px 5px, 2px 5px, 2px 4px, 3px 4px, 3px 3px, 4px 3px, 4px 2px, 5px 2px, 5px 1px, 6px 1px, 6px 0); }
+#nav .t-deep { inset: 0; background: rgba(4, 22, 42, .86); clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 1px, calc(100% - 5px) 1px, calc(100% - 5px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 5px, calc(100% - 1px) 5px, calc(100% - 1px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 1px) calc(100% - 6px), calc(100% - 1px) calc(100% - 5px), calc(100% - 2px) calc(100% - 5px), calc(100% - 2px) calc(100% - 4px), calc(100% - 3px) calc(100% - 4px), calc(100% - 3px) calc(100% - 3px), calc(100% - 4px) calc(100% - 3px), calc(100% - 4px) calc(100% - 2px), calc(100% - 5px) calc(100% - 2px), calc(100% - 5px) calc(100% - 1px), calc(100% - 6px) calc(100% - 1px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 1px), 5px calc(100% - 1px), 5px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 5px), 1px calc(100% - 5px), 1px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 1px 6px, 1px 5px, 2px 5px, 2px 4px, 3px 4px, 3px 3px, 4px 3px, 4px 2px, 5px 2px, 5px 1px, 6px 1px, 6px 0); }
 #nav .t-rim {
-  inset: 1px; background: #143f63; clip-path: polygon(5px 0, calc(100% - 5px) 0, calc(100% - 5px) 1px, calc(100% - 4px) 1px, calc(100% - 4px) 2px, calc(100% - 3px) 2px, calc(100% - 3px) 3px, calc(100% - 2px) 3px, calc(100% - 2px) 4px, calc(100% - 1px) 4px, calc(100% - 1px) 5px, 100% 5px, 100% calc(100% - 5px), calc(100% - 1px) calc(100% - 5px), calc(100% - 1px) calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) calc(100% - 1px), calc(100% - 5px) calc(100% - 1px), calc(100% - 5px) 100%, 5px 100%, 5px calc(100% - 1px), 4px calc(100% - 1px), 4px calc(100% - 2px), 3px calc(100% - 2px), 3px calc(100% - 3px), 2px calc(100% - 3px), 2px calc(100% - 4px), 1px calc(100% - 4px), 1px calc(100% - 5px), 0 calc(100% - 5px), 0 5px, 1px 5px, 1px 4px, 2px 4px, 2px 3px, 3px 3px, 3px 2px, 4px 2px, 4px 1px, 5px 1px, 5px 0);
+  inset: 1px; background: rgba(20, 63, 99, .78); clip-path: polygon(5px 0, calc(100% - 5px) 0, calc(100% - 5px) 1px, calc(100% - 4px) 1px, calc(100% - 4px) 2px, calc(100% - 3px) 2px, calc(100% - 3px) 3px, calc(100% - 2px) 3px, calc(100% - 2px) 4px, calc(100% - 1px) 4px, calc(100% - 1px) 5px, 100% 5px, 100% calc(100% - 5px), calc(100% - 1px) calc(100% - 5px), calc(100% - 1px) calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) calc(100% - 1px), calc(100% - 5px) calc(100% - 1px), calc(100% - 5px) 100%, 5px 100%, 5px calc(100% - 1px), 4px calc(100% - 1px), 4px calc(100% - 2px), 3px calc(100% - 2px), 3px calc(100% - 3px), 2px calc(100% - 3px), 2px calc(100% - 4px), 1px calc(100% - 4px), 1px calc(100% - 5px), 0 calc(100% - 5px), 0 5px, 1px 5px, 1px 4px, 2px 4px, 2px 3px, 3px 3px, 3px 2px, 4px 2px, 4px 1px, 5px 1px, 5px 0);
   box-shadow: inset 0 1px 0 #2f7fb4, inset 1px 0 0 #1b5a8e, inset 0 -1px 0 #0b2a45, inset -1px 0 0 #0d3558;
 }
 #nav .t-field {
   position: absolute; inset: 3px; display: flex; align-items: center; justify-content: center;
   clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 1px, calc(100% - 3px) 1px, calc(100% - 3px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 3px, calc(100% - 1px) 3px, calc(100% - 1px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 1px) calc(100% - 4px), calc(100% - 1px) calc(100% - 3px), calc(100% - 2px) calc(100% - 3px), calc(100% - 2px) calc(100% - 2px), calc(100% - 3px) calc(100% - 2px), calc(100% - 3px) calc(100% - 1px), calc(100% - 4px) calc(100% - 1px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 1px), 3px calc(100% - 1px), 3px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 3px), 1px calc(100% - 3px), 1px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 1px 4px, 1px 3px, 2px 3px, 2px 2px, 3px 2px, 3px 1px, 4px 1px, 4px 0);
-  background-color: #0a2a45;
+  background-color: rgba(10, 42, 69, .72);
   background-image: linear-gradient(180deg, rgba(168, 220, 245, .07), transparent 50%);
   box-shadow: inset 0 0 0 1px #1a4c74, inset 0 -2px 0 2px rgba(4, 16, 32, .35);
   pointer-events: none;
@@ -288,11 +296,11 @@ img, canvas { image-rendering: pixelated; }
   color: #8fbcd8; text-shadow: 0 1px 0 #03101f; white-space: nowrap;
 }
 #nav .tab.on .t-rim {
-  background: #2f7fb4;
+  background: rgba(47, 127, 180, .86);
   box-shadow: inset 0 2px 0 #a8dcf5, inset 2px 0 0 #6ec0e8, inset 0 -2px 0 #0d2c4d, inset -2px 0 0 #1b5a8e;
 }
 #nav .tab.on .t-field {
-  background-color: #1e5f94;
+  background-color: rgba(30, 95, 148, .84);
   background-image: linear-gradient(180deg, rgba(168, 220, 245, .28), transparent 46%);
   box-shadow: inset 0 0 0 1px #4aa0d2, inset 0 -2px 0 #fc7f60, inset 0 -3px 0 #7a2a1c;
 }
@@ -387,7 +395,7 @@ img, canvas { image-rendering: pixelated; }
 }
 /* 卡包舞台容器：240×240，由 layout() 在舞台内按整数像素垂直居中（#packWrap margin-top） */
 #packWrap { position: relative; z-index: 1; width: 240px; height: 240px; flex: 0 0 auto; }
-#packCanvas { position: absolute; left: 0; top: 0; display: block; width: 240px; height: 240px; z-index: 1; }
+#packCanvas { position: absolute; left: 0; top: 0; display: block; width: 240px; height: 240px; z-index: 1; filter: var(--art-fx); }
 
 /* ───────── 开启卡包按钮：与卡牌边框同语言的八边形浮雕边框（阶梯切角 10px，无条纹填充） ─────────
    层次：深海蓝外描边 1px → 海蓝高光浮雕边 2px（上/左亮、下/右暗）→ 内暗线 1px → 内亮饰线 1px → 深海蓝面板（斜光） */
@@ -395,7 +403,7 @@ img, canvas { image-rendering: pixelated; }
   position: relative; z-index: 2; display: block; flex: 0 0 auto;
   width: 240px; height: 66px; padding: 0; border: 0; background: none; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  filter: drop-shadow(0 3px 0 rgba(2, 12, 14, .66));
+  filter: saturate(.86) brightness(.93) drop-shadow(0 3px 0 rgba(2, 12, 14, .66));
   transition: transform .1s steps(2), filter .1s;
 }
 .packbtn .pb-l { position: absolute; display: block; pointer-events: none; }
@@ -436,14 +444,15 @@ img, canvas { image-rendering: pixelated; }
   text-shadow: 1px 0 0 #03101f, -1px 0 0 #03101f, 0 -1px 0 #03101f, 0 1px 0 #03101f, 1px 1px 0 #03101f, -1px 1px 0 #03101f, 1px -1px 0 #03101f, -1px -1px 0 #03101f, 0 2px 0 #03101f;
 }
 .packbtn .pb-sub { font-size: 12px; letter-spacing: 1px; line-height: 12px; height: 12px; color: #a9d8ef; text-shadow: 1px 1px 0 #03101f; }
-.packbtn:active { transform: translateY(2px); filter: drop-shadow(0 1px 0 rgba(2, 12, 14, .66)); }
+.packbtn:active { transform: translateY(2px); filter: saturate(.86) brightness(.93) drop-shadow(0 1px 0 rgba(2, 12, 14, .66)); }
 .packbtn.busy { pointer-events: none; }
 .packbtn.busy .pb-field { filter: brightness(.9) saturate(.92); }
 .packbtn.disabled { filter: grayscale(.55) brightness(.72) saturate(.5) drop-shadow(0 3px 0 rgba(2, 12, 14, .55)); cursor: pointer; }
 .packbtn.pulse { animation: pbPulse .45s steps(3); }
-@keyframes pbPulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } } 50% { transform: translateY(-2px); } }
+@keyframes pbPulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 
-#hint { position: relative; z-index: 2; font-size: 12px; line-height: 12px; letter-spacing: 0; color: #9fcbe4; }
+/* 提示条：半透明玻璃小牌（透出舞台底色） */
+#hint { position: relative; z-index: 2; height: 14px; font-size: 12px; line-height: 12px; letter-spacing: 0; color: #a9cfe6; padding: 0 6px; background-color: rgba(4, 22, 42, .42); border: 1px solid rgba(74, 160, 210, .34); box-shadow: inset 0 1px 0 rgba(168, 220, 245, .10); filter: saturate(.84) brightness(.9); }
 
 /* ═══════════ 开卡结果：观鱼盒 ═══════════ */
 #v-reveal {
@@ -487,17 +496,17 @@ img, canvas { image-rendering: pixelated; }
 }
 
 /* 抽卡正向反馈：稀有度经验标签 + 升级奖励标签（位于「收好卡片」下方） */
-.gain { display: flex; align-items: center; justify-content: center; gap: 6px; height: 18px; }
+.gain { display: flex; align-items: center; justify-content: center; gap: 6px; height: 18px; filter: saturate(.88) brightness(.95); }
 .gain.empty { visibility: hidden; }
 .gain .g-xp {
   display: inline-block; height: 18px; padding: 2px 6px; font-size: 12px; line-height: 12px; white-space: nowrap;
-  color: #fff9e8; background-color: #0f3d62; border: 1px solid #4aa0d2;
-  box-shadow: inset 0 1px 0 #2f7fb4, 0 1px 0 #03101f; text-shadow: 1px 1px 0 #03101f;
+  color: #fff9e8; background-color: rgba(15, 61, 98, .70); border: 1px solid rgba(74, 160, 210, .82);
+  box-shadow: inset 0 1px 0 rgba(47, 127, 180, .85), 0 1px 0 rgba(3, 16, 31, .6); text-shadow: 1px 1px 0 #03101f;
 }
 .gain .g-lv {
   display: none; height: 18px; padding: 2px 6px; font-size: 12px; line-height: 12px; white-space: nowrap;
-  color: #2a0d07; background-color: #fc7f60; border: 1px solid #7a2a1c;
-  box-shadow: inset 0 2px 0 #ffb29a, inset 0 -2px 0 #ce4a34, 0 1px 0 #03101f; text-shadow: 1px 1px 0 rgba(255, 226, 210, .55);
+  color: #2a0d07; background-color: rgba(252, 127, 96, .86); border: 1px solid rgba(122, 42, 28, .85);
+  box-shadow: inset 0 2px 0 rgba(255, 178, 154, .85), inset 0 -2px 0 rgba(206, 74, 52, .8), 0 1px 0 rgba(3, 16, 31, .55); text-shadow: 1px 1px 0 rgba(255, 226, 210, .55);
 }
 .gain .g-lv.on { display: inline-block; animation: lvPop .32s steps(4); }
 @keyframes lvPop { 0% { transform: translateY(6px); opacity: 0; } 60% { transform: translateY(-2px); opacity: 1; } 100% { transform: translateY(0); opacity: 1; } }
@@ -541,6 +550,7 @@ img, canvas { image-rendering: pixelated; }
 .card.card-v15 .face {
   display: block; width: 300px; height: 412px;
   image-rendering: pixelated;
+  filter: var(--art-fx);   /* 核心画面微提明，从压暗的外圈 UI 中跳出 */
   user-select: none; -webkit-user-drag: none;
 }
 .cm-stage > .card.card-v15 { width: 300px; }
@@ -574,7 +584,7 @@ img, canvas { image-rendering: pixelated; }
 .dx .th15 { width: 68px; height: 92px; display: flex; align-items: center; justify-content: center; }
 .dx .th15 img {
   display: block; width: 68px; height: 92px;
-  filter: drop-shadow(1px 2px 0 rgba(4, 10, 22, .55));
+  filter: brightness(1.08) saturate(1.04) drop-shadow(1px 2px 0 rgba(4, 10, 22, .55));
 }
 .dx.lock .th15 img { filter: grayscale(1) brightness(.42) contrast(1.05) opacity(.62) drop-shadow(1px 2px 0 rgba(4, 10, 22, .4)); }
 .dx.lock { opacity: .55; filter: grayscale(.85); cursor: default; }
@@ -584,7 +594,7 @@ img, canvas { image-rendering: pixelated; }
 #cardModal {
   position: absolute; inset: 0; z-index: 55; display: none;
   flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  background-color: rgba(5, 17, 32, .86);
+  background-color: rgba(5, 17, 32, .78);
   background-image: radial-gradient(rgba(120, 180, 220, .10) 1px, transparent 1px);
   background-size: 6px 6px;
 }
@@ -622,14 +632,14 @@ img, canvas { image-rendering: pixelated; }
 }
 
 /* ═══════════ 像素风轻量滚动条（图鉴纵向 #dexSb / 水族箱底栏横向 #tankSb）：6px 胶囊轨道（两端阶梯倒圆角）+ 4px 胶囊滑块 ═══════════ */
-.pxsb { position: absolute; z-index: 9; }
+.pxsb { position: absolute; z-index: 9; filter: var(--chrome-fx); }
 .pxsb.off { display: none; }
 .pxsb .pxsb-track {
-  position: absolute; inset: 0; display: block; background-color: #04121f;
-  box-shadow: inset 0 0 0 1px #0d3050;
+  position: absolute; inset: 0; display: block; background-color: rgba(4, 18, 31, .62);
+  box-shadow: inset 0 0 0 1px rgba(13, 48, 80, .88);
 }
 .pxsb .pxsb-thumb {
-  position: absolute; display: block; background-color: #4aa0d2;
+  position: absolute; display: block; background-color: rgba(74, 160, 210, .92);
   background-image: linear-gradient(180deg, #6ec0e8 0, #4aa0d2 45%, #2f7fb4 100%);
   box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #1e5f94;
   cursor: pointer; touch-action: none;
@@ -659,10 +669,11 @@ img, canvas { image-rendering: pixelated; }
   position: absolute; left: 0; right: 0; bottom: 46px; z-index: 6;   /* 位于底部导航栏上方 */
   display: flex; align-items: stretch; gap: 3px;
   padding: 4px 5px 8px;   /* 底部 8px 留给横向胶囊滚动条 */
-  background-color: rgba(8, 22, 38, .90);
-  border-top: 1px solid #03101f;
-  box-shadow: inset 0 1px 0 rgba(116, 182, 221, .18);
+  background-color: rgba(8, 22, 38, .78);
+  border-top: 1px solid rgba(3, 16, 31, .9);
+  box-shadow: inset 0 1px 0 rgba(116, 182, 221, .16);
   overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  filter: saturate(.8) brightness(.88);
 }
 .bar-hint { font-size: 12px; line-height: 24px; color: #8fb6d4; letter-spacing: 1px; align-self: center; padding: 0 4px; }
 #tankBar .cnt { margin-left: auto; align-self: center; font-size: 12px; line-height: 12px; color: #8fb6d4; letter-spacing: 1px; white-space: nowrap; padding-left: 4px; }
@@ -764,7 +775,7 @@ img, canvas { image-rendering: pixelated; }
 #toast {
   position: absolute; left: 0; right: 0; width: fit-content; margin: 0 auto; bottom: 22%; z-index: 70;
   padding: 4px 8px;
-  background: #04162a; border: 1px solid #4aa0d2;
+  background: rgba(4, 22, 42, .86); border: 1px solid rgba(74, 160, 210, .8);
   box-shadow: 0 2px 0 rgba(2, 10, 12, .6);
   font-size: 12px; line-height: 12px; letter-spacing: 1px; color: #fff9e8; white-space: nowrap;
   pointer-events: none; opacity: 0; transition: opacity 0.2s;
@@ -868,11 +879,12 @@ img, canvas { image-rendering: pixelated; }
   position: relative; z-index: 2; flex: 0 0 auto;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   width: 240px; height: 38px; padding: 0 8px;
-  background-color: #07253c;
-  background-image: radial-gradient(#051624 1px, transparent 1px);
+  background-color: rgba(7, 37, 60, .66);   /* 半透明玻璃面板：透出舞台底色 */
+  background-image: radial-gradient(rgba(5, 22, 36, .5) 1px, transparent 1px);
   background-size: 5px 5px;
-  border: 1px solid #f0e3c4;
-  box-shadow: 0 0 0 1px #082236, inset 0 0 0 1px #bea97c, inset 0 0 0 2px #07253c, inset 0 2px 0 2px rgba(168, 220, 245, .10), 0 2px 0 1px rgba(2, 12, 14, .55);
+  border: 1px solid rgba(240, 227, 196, .62);
+  box-shadow: 0 0 0 1px rgba(8, 34, 54, .85), inset 0 0 0 1px rgba(190, 169, 124, .55), inset 0 0 0 2px rgba(7, 37, 60, .45), inset 0 2px 0 2px rgba(168, 220, 245, .08), 0 2px 0 1px rgba(2, 12, 14, .5);
+  filter: var(--chrome-fx);
 }
 .q-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
 .q-head { display: flex; align-items: center; gap: 4px; height: 12px; }
@@ -913,7 +925,7 @@ img, canvas { image-rendering: pixelated; }
 @keyframes qPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.2); } }
 
 /* 卡包舞台四角：奶白 L 形角饰 + 珊瑚菱形钉（相对 #packWrap 定位，随卡包一起居中） */
-#packWrap .stc { position: absolute; width: 18px; height: 18px; z-index: 1; pointer-events: none; opacity: .85; }
+#packWrap .stc { position: absolute; width: 18px; height: 18px; z-index: 1; pointer-events: none; opacity: .55; }
 #packWrap .stc::before { content: ""; position: absolute; inset: 0; }
 #packWrap .stc::after {
   content: ""; position: absolute; width: 5px; height: 5px;

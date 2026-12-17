@@ -83,7 +83,6 @@ function claimQuota() {
   S.packs += n; S.qLeft = 0; S.qAt = Date.now() + QUOTA_MS;
   save();
   refreshHud();
-  toast('领取成功 · 卡包 +' + n);
   pulseClass($('packBtn'), 'pulse');
 }
 /** 渲染额度条：5 格额度图标 + 文案（就绪/倒计时）+ 进度条 + 按钮 */
@@ -556,19 +555,20 @@ function renderTankBar() {
     return;
   }
   owned.forEach((f) => {
-    const on = S.tank[f.id] ? 1 : 0, R = RARITY[f.rarity], F = FACTIONS[f.faction];
+    const on = S.tank[f.id] ? 1 : 0, R = RARITY[f.rarity];
     const b = document.createElement('button');
     b.className = 'fishchip' + (on ? ' on' : '');
     b.dataset.r = f.rarity;
     b.title = (on ? '从水族箱移除：' : '放入水族箱：') + f.zh;
+    // 第十八轮：底栏鱼卡改为与图鉴 v15 缩略卡面一致的迷你卡（稀有度外框切角 + 半透明鱼窗 + 右上稀有度盾徽 + 底部名牌）
     b.innerHTML = `
+      <span class="fc-base" aria-hidden="true"><span class="fc-rim"></span><span class="fc-line"></span></span>
       <span class="thumb">
         <canvas></canvas>
-        <i class="fac" style="background:${F.color}"></i>
-        <i class="rb">${R.tag}</i>
-        <i class="tick"></i>
       </span>
-      <span class="nm">${f.zh.split('（')[0]}</span>`;
+      <i class="rb" aria-hidden="true"><b>${R.tag}</b></i>
+      <span class="nm">${f.zh.split('（')[0]}</span>
+      <i class="tick" aria-hidden="true"></i>`;
     b.onclick = () => {
       // 用实时值判断（不能用闭包里的 on，否则连续点击状态错乱）
       const cur = S.tank[f.id] ? 1 : 0;

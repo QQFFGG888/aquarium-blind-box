@@ -19,9 +19,9 @@
   --neutral-0: #0a0812; --neutral-1: #1c1928; --neutral-2: #3a3550;
   --neutral-3: #756f92; --neutral-4: #f0ecdf;
   --water-0: #0b2e50; --water-1: #1d5469; --water-2: #1e5f94;
-  --water-3: #5da39b; --water-4: #7fb9df;
+  --water-3: #5da39b; --water-4: #d6ecfa;
   --stone-0: #2a2b4a; --stone-1: #44515f; --stone-2: #5c7a75;
-  --stone-3: #8fb6d4; --stone-4: #b4caaa;
+  --stone-3: #cfe9fb; --stone-4: #b4caaa;
   --plant-0: #262b26; --plant-1: #364e28; --plant-2: #3e7421;
   --plant-3: #669639; --plant-4: #8eb953;
   --sand-0: #4e3542; --sand-1: #8c7b62; --sand-2: #d3c58b; --sand-3: #ecde95;
@@ -119,7 +119,7 @@ img, canvas { image-rendering: pixelated; }
 
 /* ═══════════ 视觉层次（第十一轮）：外圈 UI 降饱和/降明退后 · 核心画面微提明 · 玻璃半透明组件 ═══════════ */
 :root {
-  --chrome-fx: saturate(.76) brightness(.86);   /* 外圈 chrome：顶栏 / 底栏 / 补给条 / 滚动条 / 水族箱底栏 */
+  --chrome-fx: none;   /* 第十八轮：外圈 UI 不再压暗（原 saturate(.76) brightness(.86) 会把顶栏/底栏/补给条/滚动条/水族箱底栏的文字一起压暗） */
   --art-fx: brightness(1.08) saturate(1.04);    /* 核心画面：卡面 / 图鉴缩略 / 卡包画布（水族箱背景不改动） */
 }
 
@@ -191,7 +191,7 @@ img, canvas { image-rendering: pixelated; }
   clip-path: polygon(0 0, calc(100% - 3px) 0, calc(100% - 3px) 1px, calc(100% - 2px) 1px, calc(100% - 2px) 2px, calc(100% - 1px) 2px, calc(100% - 1px) 3px, 100% 3px, 100% 100%, 0 100%);
 }
 #topbar .cutline { position: absolute; right: 1px; top: 2px; width: 4px; height: 1px; background: #4aa0d2; transform: rotate(45deg); opacity: .85; }
-#topbar .s-k { position: absolute; left: 6px; top: 2px; display: flex; align-items: center; gap: 2px; height: 12px; font-size: 12px; line-height: 12px; letter-spacing: 0; color: #a9d8ef; text-shadow: 1px 1px 0 #03101f; white-space: nowrap; }
+#topbar .s-k { position: absolute; left: 6px; top: 2px; display: flex; align-items: center; gap: 2px; height: 12px; font-size: 12px; line-height: 12px; letter-spacing: 0; color: #d6ecfa; text-shadow: 1px 1px 0 #03101f; white-space: nowrap; }
 #topbar .kd { display: block; width: 3px; height: 3px; background: #4aa0d2; clip-path: polygon(1px 0, 2px 0, 2px 1px, 3px 1px, 3px 2px, 2px 2px, 2px 3px, 1px 3px, 1px 2px, 0 2px, 0 1px, 1px 1px); flex: 0 0 auto; }
 #topbar .s-v { position: absolute; left: 6px; top: 14px; display: block; height: 12px; font-size: 12px; line-height: 12px; font-weight: 400; color: #fff9e8; white-space: nowrap; text-shadow: 0 1px 0 #03101f; }
 #topbar .s-pack { left: 174px; width: 70px; }
@@ -201,7 +201,7 @@ img, canvas { image-rendering: pixelated; }
 #topbar .s-pack .kd { background: #fc7f60; }
 #topbar .dexv { display: flex; align-items: baseline; gap: 1px; }
 #topbar .dexv b { font-weight: 400; }
-#topbar .dexv em { font-style: normal; font-size: 12px; line-height: 12px; color: #a9d8ef; text-shadow: 1px 1px 0 #03101f; }
+#topbar .dexv em { font-style: normal; font-size: 12px; line-height: 12px; color: #d6ecfa; text-shadow: 1px 1px 0 #03101f; }
 #topbar .pbar { position: absolute; left: 4px; right: 4px; bottom: 1px; height: 2px; background: #03101f; }
 #topbar .pbar i { display: block; height: 100%; width: 0; background: #4aa0d2; box-shadow: 1px 0 0 #a8dcf5; }
 #topbar .s-pack.alert { border-color: #ce4a34; box-shadow: inset 0 1px 0 #ffb29a, inset 0 -1px 0 #5c1d12, inset 1px 0 0 #fc7f60, inset -1px 0 0 #5c1d12; }
@@ -218,7 +218,7 @@ img, canvas { image-rendering: pixelated; }
   clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 1px) calc(100% - 2px), calc(100% - 1px) calc(100% - 1px), calc(100% - 2px) calc(100% - 1px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 1px 2px, 1px 1px, 2px 1px);
   color: #fff9e8; font-size: 12px; line-height: 12px; text-shadow: 0 1px 0 #03101f; white-space: nowrap;
 }
-#topbar .xp-lv .xpl { color: #a9d8ef; }
+#topbar .xp-lv .xpl { color: #d6ecfa; }
 #topbar .xp-lv b { font-weight: 400; }
 #topbar .xp-bar {
   position: absolute; left: 50px; right: 0; top: 0; height: 18px; background: rgba(4, 22, 42, .88);
@@ -265,7 +265,7 @@ img, canvas { image-rendering: pixelated; }
   0%, 100% { background-color: #164a78; color: #fff9e8; transform: translateY(0); box-shadow: inset 0 2px 0 #2f7fb4, inset 0 -2px 0 #0b3558, inset 2px 0 0 #2070a6, inset -2px 0 0 #0e3c61; }
   50% { background-color: #dfb045; color: #2a1206; transform: translateY(-2px); box-shadow: inset 0 2px 0 #fff0b0, inset 0 -2px 0 #a87d28, inset 2px 0 0 #ffdc72, inset -2px 0 0 #8a5f1a; }
 }
-@keyframes lvGoldSub { 0%, 100% { color: #a9d8ef; } 50% { color: #5c3608; } }
+@keyframes lvGoldSub { 0%, 100% { color: #d6ecfa; } 50% { color: #5c3608; } }
 #topbar .s-v.bump { animation: numBump .36s steps(3) 2; }
 @keyframes numBump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 
@@ -304,7 +304,7 @@ img, canvas { image-rendering: pixelated; }
 }
 #nav .t-txt {
   position: relative; display: block; font-size: 12px; line-height: 12px; letter-spacing: 1px; padding-left: 1px;
-  color: #8fbcd8; text-shadow: 0 1px 0 #03101f; white-space: nowrap;
+  color: #d6ecfa; text-shadow: 0 1px 0 #03101f; white-space: nowrap;
 }
 #nav .tab.on .t-rim {
   background: rgba(47, 127, 180, .86);
@@ -500,7 +500,7 @@ img, canvas { image-rendering: pixelated; }
   font-size: 24px; font-weight: 400; letter-spacing: 2px; line-height: 24px; height: 24px; color: #fff9e8;
   text-shadow: 1px 0 0 #03101f, -1px 0 0 #03101f, 0 -1px 0 #03101f, 0 1px 0 #03101f, 1px 1px 0 #03101f, -1px 1px 0 #03101f, 1px -1px 0 #03101f, -1px -1px 0 #03101f, 0 2px 0 #03101f;
 }
-.packbtn .pb-sub { position: relative; z-index: 1; font-size: 12px; letter-spacing: 1px; line-height: 12px; height: 12px; color: #a9d8ef; text-shadow: 1px 1px 0 #03101f; }
+.packbtn .pb-sub { position: relative; z-index: 1; font-size: 12px; letter-spacing: 1px; line-height: 12px; height: 12px; color: #d6ecfa; text-shadow: 1px 1px 0 #03101f; }
 .packbtn:active { transform: translateY(2px); filter: saturate(.86) brightness(.93) drop-shadow(0 1px 0 rgba(2, 12, 14, .66)); }
 .packbtn.busy { pointer-events: none; }
 .packbtn.busy .pb-field { filter: brightness(.9) saturate(.92); }
@@ -509,7 +509,7 @@ img, canvas { image-rendering: pixelated; }
 @keyframes pbPulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 
 /* 提示条：半透明玻璃小牌（透出舞台底色） */
-#hint { position: relative; z-index: 2; height: 14px; font-size: 12px; line-height: 12px; letter-spacing: 0; color: #a9cfe6; padding: 0 6px; background-color: rgba(4, 22, 42, .42); border: 1px solid rgba(74, 160, 210, .34); box-shadow: inset 0 1px 0 rgba(168, 220, 245, .10); filter: saturate(.84) brightness(.9); }
+#hint { position: relative; z-index: 2; height: 14px; font-size: 12px; line-height: 12px; letter-spacing: 0; color: #d6ecfa; padding: 0 6px; background-color: rgba(4, 22, 42, .42); border: 1px solid rgba(74, 160, 210, .34); box-shadow: inset 0 1px 0 rgba(168, 220, 245, .10); }
 
 /* ═══════════ 开卡结果：观鱼盒 ═══════════ */
 #v-reveal {
@@ -561,7 +561,7 @@ img, canvas { image-rendering: pixelated; }
 }
 
 /* 抽卡正向反馈：稀有度经验标签 + 升级奖励标签（位于「收好卡片」下方） */
-.gain { display: flex; align-items: center; justify-content: center; gap: 6px; height: 18px; filter: saturate(.88) brightness(.95); }
+.gain { display: flex; align-items: center; justify-content: center; gap: 6px; height: 18px; filter: none; }
 .gain.empty { visibility: hidden; }
 .gain .g-xp {
   display: inline-block; height: 18px; padding: 2px 6px; font-size: 12px; line-height: 12px; white-space: nowrap;
@@ -729,75 +729,103 @@ img, canvas { image-rendering: pixelated; }
   box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #1e5f94;
   clip-path: polygon(1px 0, calc(100% - 1px) 0, calc(100% - 1px) 1px, 100% 1px, 100% 3px, calc(100% - 1px) 3px, calc(100% - 1px) 4px, 1px 4px, 1px 3px, 0 3px, 0 1px, 1px 1px);
 }
-/* ═══════════ 水族箱底栏（已收集鱼种 · 可勾选入缸，鱼缩略 84×52 与缸内同颗粒） ═══════════ */
+/* ═══════════ 水族箱底栏（第十八轮：与图鉴 v15 卡面一致的迷你卡 · 半透明鱼窗透出缸景）═══════════ */
 #tankBar {
   position: absolute; left: 0; right: 0; bottom: 46px; z-index: 6;   /* 位于底部导航栏上方 */
-  display: flex; align-items: stretch; gap: 3px;
-  padding: 4px 5px 8px;   /* 底部 8px 留给横向胶囊滚动条 */
-  background-color: rgba(8, 22, 38, .78);
-  border-top: 1px solid rgba(3, 16, 31, .9);
-  box-shadow: inset 0 1px 0 rgba(116, 182, 221, .16);
+  display: flex; align-items: flex-start; gap: 6px;
+  padding: 5px 6px 9px;   /* 底部 9px 留给横向胶囊滚动条 */
+  background-color: rgba(6, 22, 40, .26);   /* 低不透明度底栏：透出水族箱画面，鱼窗半透明才能看到背后缸景 */
+  border-top: 1px solid rgba(3, 16, 31, .5);
+  box-shadow: inset 0 1px 0 rgba(168, 220, 245, .25);
   overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
-  filter: saturate(.8) brightness(.88);
+  filter: none;
 }
-.bar-hint { font-size: 12px; line-height: 24px; color: #8fb6d4; letter-spacing: 1px; align-self: center; padding: 0 4px; }
-#tankBar .cnt { margin-left: auto; align-self: center; font-size: 12px; line-height: 12px; color: #8fb6d4; letter-spacing: 1px; white-space: nowrap; padding-left: 4px; }
+.bar-hint { font-size: 12px; line-height: 100px; color: #cfe9fb; letter-spacing: 1px; align-self: stretch; padding: 0 4px; }
+#tankBar .cnt { margin-left: auto; align-self: center; font-size: 12px; line-height: 12px; color: #cfe9fb; letter-spacing: 1px; white-space: nowrap; padding: 0 4px; text-shadow: 1px 1px 0 rgba(3, 16, 31, .8); }
+/* 迷你卡（84×100）：1px 墨线 → 稀有度 2px 浮雕框 → 1px 暗线 → 墨线内衬 → 半透明鱼窗 74×52 + 底部名牌 74×35 + 稀有度盾徽 + 入缸勾选菱钉 */
 .fishchip {
-  --rc: #7cc3e0;
+  --fc-out: #122a4c; --fc-hi: #c2dcf0; --fc-mid: #84b0d6; --fc-dk: #1a365c;
+  --fc-win: rgba(23, 50, 90, .28); --fc-line: rgba(200, 224, 242, .55);
+  --fc-plate: #4f80ae; --fc-plate-hi: #84b2d6; --fc-plate-lo: #396087;
+  --fc-badge: #3f98e0; --fc-badge-hi: #96bed6; --fc-badge-dk: #2a70b2; --fc-badge-txt: #fff9e8;
   position: relative; flex: 0 0 auto;
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
-  width: 92px; padding: 2px 2px 3px;
-  background-color: #0f2649;
-  border: 1px solid #1d5469;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), inset 0 -1px 0 rgba(0, 0, 0, .34);
-  cursor: pointer;
+  width: 84px; height: 100px; padding: 0; margin: 0;
+  background-color: transparent;   /* 卡面本体透明：鱼窗区域由 .fc-base 的 evenodd 挖空，露出背后水族箱 */
+  border: 0; box-shadow: none;
+  cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent;
   transition: transform .1s steps(2);
+  filter: drop-shadow(0 1px 0 rgba(3, 16, 31, .55));
 }
-.fishchip[data-r="1"] { --rc: #7cc3e0; }
-.fishchip[data-r="2"] { --rc: #dcefe0; }
-.fishchip[data-r="3"] { --rc: #ffb29a; }
-.fishchip[data-r="4"] { --rc: #7cc3e0; }
-.fishchip:active { transform: translateY(1px); }
+/* 稀有度配色（取自图鉴 68×92 缩略卡面采样：外框/亮边/中色/暗线/名牌/盾徽） */
+.fishchip[data-r="2"] { --fc-out: #2a2c46; --fc-hi: #f6f7fb; --fc-mid: #d6dbe8; --fc-dk: #303652; --fc-win: rgba(38, 42, 74, .38); --fc-line: rgba(238, 241, 250, .55); --fc-plate: #99a2c0; --fc-plate-hi: #cad1e4; --fc-plate-lo: #747e9e; --fc-badge: #8fb2e6; --fc-badge-hi: #becad4; --fc-badge-dk: #6884bc; --fc-badge-txt: #fff9e8; }
+.fishchip[data-r="3"] { --fc-out: #3e2a0a; --fc-hi: #fbe9a8; --fc-mid: #edc95c; --fc-dk: #4a3310; --fc-win: rgba(46, 38, 6, .40); --fc-line: rgba(251, 234, 168, .55); --fc-plate: #d6a83a; --fc-plate-hi: #f0d474; --fc-plate-lo: #a87f22; --fc-badge: #f4b62c; --fc-badge-hi: #e9ca8d; --fc-badge-dk: #c88a16; --fc-badge-txt: #fff9e8; }
+.fishchip[data-r="4"] { --fc-out: #3a1832; --fc-hi: #f8d4e6; --fc-mid: #e6a070; --fc-dk: #461e40; --fc-win: rgba(54, 22, 58, .40); --fc-line: rgba(251, 228, 242, .55); --fc-plate: #c85e94; --fc-plate-hi: #ea96be; --fc-plate-lo: #9a4074; --fc-badge: #e0607a; --fc-badge-hi: #eda3b2; --fc-badge-dk: #a8405c; --fc-badge-txt: #ffe66e; }
+/* 卡面基座：整卡墨线底 + 2px 浮雕框 + 暗线，用 evenodd 挖空鱼窗（x5..79, y5..57）→ 窗区完全透明 */
+.fishchip .fc-base {
+  position: absolute; inset: 0; display: block; pointer-events: none;
+  background-color: var(--fc-out);
+  clip-path: polygon(evenodd, 6px 0px, 78px 0px, 78px 2px, 80px 2px, 80px 4px, 82px 4px, 82px 6px, 84px 6px, 84px 94px, 82px 94px, 82px 96px, 80px 96px, 80px 98px, 78px 98px, 78px 100px, 6px 100px, 6px 98px, 4px 98px, 4px 96px, 2px 96px, 2px 94px, 0px 94px, 0px 6px, 2px 6px, 2px 4px, 4px 4px, 4px 2px, 6px 2px, 5px 5px, 79px 5px, 79px 57px, 5px 57px);
+}
+.fishchip .fc-rim {
+  position: absolute; inset: 1px; display: block; pointer-events: none;
+  background-color: var(--fc-mid);
+  box-shadow: inset 0 2px 0 var(--fc-hi), inset 2px 0 0 var(--fc-hi), inset 0 -2px 0 var(--fc-dk), inset -2px 0 0 var(--fc-dk);
+  clip-path: polygon(4px 0px, 78px 0px, 78px 2px, 80px 2px, 80px 4px, 82px 4px, 82px 94px, 80px 94px, 80px 96px, 78px 96px, 78px 98px, 4px 98px, 4px 96px, 2px 96px, 2px 94px, 0px 94px, 0px 4px, 2px 4px, 2px 2px, 4px 2px);
+}
+.fishchip .fc-line {
+  position: absolute; inset: 3px; display: block; pointer-events: none;
+  background-color: var(--fc-dk);
+  clip-path: polygon(2px 0px, 76px 0px, 76px 2px, 78px 2px, 78px 92px, 76px 92px, 76px 94px, 2px 94px, 2px 92px, 0px 92px, 0px 2px, 2px 2px);
+}
 .fishchip .thumb {
-  position: relative; display: block; width: 100%; height: 54px; overflow: hidden;
-  background-color: #164a78;
-  border: 1px solid rgba(255, 255, 255, .35);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+  position: absolute; left: 5px; top: 5px; width: 74px; height: 52px; display: block; overflow: hidden;
+  background-color: var(--fc-win);            /* 半透明鱼窗：透出背后的水族箱画面 */
+  box-shadow: inset 0 0 0 1px var(--fc-line), inset 0 0 0 2px rgba(3, 16, 31, .5), inset 0 3px 0 rgba(3, 16, 31, .16);
 }
 .fishchip .thumb canvas {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   width: 84px; height: 52px;
-  filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .35));
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 1px 0 rgba(3, 16, 31, .5));
 }
-.fishchip .thumb .fac {
-  position: absolute; left: 2px; top: 2px; width: 3px; height: 3px;
+.fishchip .rb {
+  position: absolute; right: 2px; top: 2px; z-index: 2; display: block;
+  padding: 1px; background-color: var(--fc-out); font-style: normal;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2, calc(100% - 2px) 2, calc(100% - 2px) 4, calc(100% - 0px) 4, 100% 4, 100% 13, calc(100% - 2px) 13, calc(100% - 2px) 15, calc(100% - 4px) 15, calc(100% - 4px) 17, 4px 17, 4px 15, 2px 15, 2px 13, 0px 13, 0 13, 0 4, 2px 4, 2px 2, 4px 2);
 }
-.fishchip .thumb .rb {
-  position: absolute; right: 2px; bottom: 2px;
-  padding: 0 2px; font-style: normal; font-size: 12px; line-height: 12px; font-weight: 400; letter-spacing: 0;
-  color: #04162a; background-color: var(--rc);
-}
-.fishchip .thumb .tick {
-  position: absolute; right: 2px; top: 2px;
-  width: 5px; height: 5px;
-  background-color: transparent; border: 1px solid #f0ecdf;
-  opacity: 0;
+.fishchip .rb b {
+  display: block; height: 15px; min-width: 15px; padding: 0 2px;
+  font-size: 12px; font-weight: 400; line-height: 15px; letter-spacing: 0; text-align: center;
+  color: var(--fc-badge-txt); background-color: var(--fc-badge); text-shadow: 1px 1px 0 var(--fc-badge-dk);
+  box-shadow: inset 0 0 0 1px var(--fc-badge-hi), inset 0 -2px 0 var(--fc-badge-dk);
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2, calc(100% - 0px) 2, 100% 2, 100% 13, calc(100% - 2px) 13, calc(100% - 2px) 15, 2px 15, 2px 13, 0px 13, 0 13, 0 2, 2px 2);
 }
 .fishchip .nm {
-  max-width: 100%; font-size: 12px; line-height: 12px; color: #7fb9df;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  position: absolute; left: 5px; top: 60px; width: 74px; height: 35px; z-index: 1;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; line-height: 12px; letter-spacing: 0; color: #fff9e8;
+  background-color: var(--fc-plate);
+  box-shadow: inset 0 2px 0 var(--fc-plate-hi), inset 0 -2px 0 var(--fc-plate-lo), inset 0 0 0 1px rgba(3, 16, 31, .32);
+  text-shadow: 1px 1px 0 rgba(3, 16, 31, .7);
+  clip-path: polygon(2px 0px, 72px 0px, 72px 2px, 74px 2px, 74px 33px, 72px 33px, 72px 35px, 2px 35px, 2px 33px, 0px 33px, 0px 2px, 2px 2px);
 }
-.fishchip.on {
-  background-color: #164a78;
-  border-color: var(--rc);
-  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .34), inset 0 0 0 1px var(--rc);
+.fishchip .tick {
+  position: absolute; left: -3px; top: -3px; z-index: 3; width: 11px; height: 11px; display: block;
+  background-color: transparent; opacity: 0; pointer-events: none;
 }
-.fishchip.on::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
-  background-color: var(--rc);
+.fishchip .tick::before {
+  content: ""; position: absolute; left: 1px; top: 1px; width: 9px; height: 9px; display: block;
+  background-color: #fc7f60; clip-path: polygon(4px 0, 5px 0, 5px 1px, 6px 1px, 6px 2px, 7px 2px, 7px 3px, 8px 3px, 8px 4px, 9px 4px, 9px 5px, 8px 5px, 8px 6px, 7px 6px, 7px 7px, 6px 7px, 6px 8px, 5px 8px, 5px 9px, 4px 9px, 4px 8px, 3px 8px, 3px 7px, 2px 7px, 2px 6px, 1px 6px, 1px 5px, 0 5px, 0 4px, 1px 4px, 1px 3px, 2px 3px, 2px 2px, 3px 2px, 3px 1px, 4px 1px);
 }
-.fishchip.on .thumb .tick { opacity: 1; background-color: var(--rc); border-color: #04162a; }
-.fishchip.on .nm { color: #fff9e8; }
+.fishchip .tick::after {
+  content: ""; position: absolute; left: 3px; top: 3px; width: 2px; height: 2px; display: block;
+  background-color: #ffe3d6;
+}
+.fishchip:active { transform: translateY(1px); }
+.fishchip.on { transform: translateY(-2px); }
+.fishchip.on .tick { opacity: 1; background-color: #03101f; clip-path: polygon(5px 0, 6px 0, 6px 1px, 7px 1px, 7px 2px, 8px 2px, 8px 3px, 9px 3px, 9px 4px, 10px 4px, 10px 5px, 11px 5px, 11px 6px, 10px 6px, 10px 7px, 9px 7px, 9px 8px, 8px 8px, 8px 9px, 7px 9px, 7px 10px, 6px 10px, 6px 11px, 5px 11px, 5px 10px, 4px 10px, 4px 9px, 3px 9px, 3px 8px, 2px 8px, 2px 7px, 1px 7px, 1px 6px, 0 6px, 0 5px, 1px 5px, 1px 4px, 2px 4px, 2px 3px, 3px 3px, 3px 2px, 4px 2px, 4px 1px, 5px 1px); }
+.fishchip.on .thumb { box-shadow: inset 0 0 0 1px #fff9e8, inset 0 0 0 2px #fc7f60; }
+.fishchip.on .nm { color: #2a0d07; background-color: #fc7f60; box-shadow: inset 0 2px 0 #ffb29a, inset 0 -2px 0 #ce4a34; text-shadow: none; }
 
 /* ───────── 详情弹层（兜底） ───────── */
 #sheet {
@@ -819,16 +847,16 @@ img, canvas { image-rendering: pixelated; }
 #sheet .tag { display: inline-flex; align-items: center; gap: 2px; padding: 1px 3px; border: 1px solid currentColor; font-size: 12px; line-height: 12px; }
 #sheet .tag i { display: inline-block; width: 3px; height: 3px; background: currentColor; }
 #sheet .hd .tag.r { margin-left: auto; color: #04162a; background: #4aa0d2; border-color: #04162a; }
-#sheet .lat { font-size: 12px; line-height: 12px; color: #9fcbe4; margin-bottom: 6px; }
+#sheet .lat { font-size: 12px; line-height: 12px; color: #d6ecfa; margin-bottom: 6px; }
 #sheet .row {
   display: flex; gap: 6px; align-items: flex-start;
   padding: 3px 0;
   border-bottom: 1px solid rgba(74, 160, 210, .25);
   line-height: 14px;
 }
-#sheet .row em { font-style: normal; color: #8fbcd8; width: 60px; flex: 0 0 auto; }
+#sheet .row em { font-style: normal; color: #d6ecfa; width: 60px; flex: 0 0 auto; }
 #sheet .row b { font-weight: 400; color: #fff9e8; line-height: 14px; }
-#sheet .src { margin-top: 6px; font-size: 12px; line-height: 16px; color: #8fbcd8; }
+#sheet .src { margin-top: 6px; font-size: 12px; line-height: 16px; color: #d6ecfa; }
 #sheet .close {
   width: 100%; height: 24px; margin-top: 6px; font-size: 12px; letter-spacing: 2px;
   color: #fff9e8; background-color: #1e5f94; border: 1px solid #4aa0d2;
@@ -937,7 +965,7 @@ img, canvas { image-rendering: pixelated; }
   background-color: #a8dcf5;
   transition: width .25s steps(8);
 }
-.ld-hint { font-size: 12px; line-height: 12px; letter-spacing: 0; color: #9fcbe4; }
+.ld-hint { font-size: 12px; line-height: 12px; letter-spacing: 0; color: #d6ecfa; }
 
 /* ═══════════ 卡包补给条（每 2 分钟可领取 5 个 · 领取后刷新） ═══════════ */
 .quota {
@@ -970,7 +998,7 @@ img, canvas { image-rendering: pixelated; }
   background-color: #4aa0d2; border-color: #f0e3c4;
   box-shadow: inset 0 0 0 1px #0d2c4d;
 }
-.q-sub { font-size: 12px; letter-spacing: 0; line-height: 12px; color: #a9d8ef; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.q-sub { font-size: 12px; letter-spacing: 0; line-height: 12px; color: #d6ecfa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .q-prog { display: none; height: 4px; background-color: #04162a; border: 1px solid #1b4f78; }
 .q-prog.on { display: block; }
 .q-prog i { display: block; height: 2px; width: 0; background-color: #6ec0e8; transition: width .25s linear; }
@@ -987,7 +1015,7 @@ img, canvas { image-rendering: pixelated; }
 .q-btn span { pointer-events: none; }
 .q-btn:active { transform: translateY(2px); filter: brightness(.95); }
 .q-btn.cooling {
-  border-color: #1b466b; background-color: #0b2c47; color: #6c98b5; text-shadow: none; filter: none;
+  border-color: #1b466b; background-color: #0b2c47; color: #a9d1ea; text-shadow: none; filter: none;
   box-shadow: 0 0 0 1px #051624, inset 0 2px 0 rgba(168, 220, 245, .10), inset 0 -2px 0 rgba(2, 12, 14, .5);
 }
 .q-btn.cooling:active { transform: none; }

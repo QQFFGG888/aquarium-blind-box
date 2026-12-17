@@ -1,4 +1,4 @@
-// 线上内容审计（v15 卡面 + 顶部信息栏 + 开包即结算 + 等级菱点 + 鱼缸捞网待机 + 卡包补给 + 四阶段捞鱼开包动画 + 屏幕像素边框 + 图鉴 4 列裸卡）：只读文本标记，不跑渲染。
+// 线上内容审计（v15 卡面 + 顶部信息栏 + 开包即结算 + 等级菱点 + 鱼缸捞网待机 + 卡包补给 + 四阶段捞鱼开包动画 + 加厚屏幕像素边框 + 明亮字体 + 图鉴卡面式鱼卡）：只读文本标记，不跑渲染。
 // 用法：node tools/audit-online.mjs   （全部通过 exit 0）
 const BASE = 'https://aquarium-blind-box.app.workbuddy.host/';
 const URL = BASE + '?sharecode=X6JFOVOWX3';
@@ -62,7 +62,7 @@ const R = {
     revealBtn: index.text.includes('id="btnNext"') && !index.text.includes('btnPeek'),
     rvTag: /id="v-reveal"[\s\S]{0,120}?class="rv-tag"[\s\S]{0,40}?获得新鱼/.test(index.text),
     btnShine: /id="packBtn"[\s\S]{0,700}?class="pb-field"[\s\S]{0,80}?class="pb-shine"/.test(index.text),
-    frameCanvas: index.text.includes('<canvas id="frameCanvas" aria-hidden="true"></canvas>') && index.text.includes('id="backdrop" aria-hidden="true"></div><canvas id="frameCanvas"') && index.text.includes('function paintFrame(vw, vh, ox, oy, k)') && index.text.includes("ring(15, 13, 14, 12, '#03101f')") && index.text.includes("ring(13, 9, 12, 10, '#2f7fb4')") && index.text.includes('chamferPath') && index.text.includes('#fc7f60') && index.text.includes('sideMotif(180, -10, true)') && index.text.includes('sideMotif(370, 320, false)'),
+    frameCanvas: index.text.includes('<canvas id="frameCanvas" aria-hidden="true"></canvas>') && index.text.includes('id="backdrop" aria-hidden="true"></div><canvas id="frameCanvas"') && index.text.includes('function paintFrame(vw, vh, ox, oy, k)') && index.text.includes("ring(16, 8, 14, 8, '#15497a')") && index.text.includes("ring(24, 17, 22, 16, '#2f7fb4')") && index.text.includes("ring(28, 25, 26, 23, '#3a93dd')") && index.text.includes("ring(29, 28, 27, 26, '#03101f')") && index.text.includes('chamferPath') && index.text.includes('bevel(') && index.text.includes('diamond(cx, cy, 9,') && index.text.includes('#fc7f60') && index.text.includes('sideMotif(180, -10, true)') && index.text.includes('sideMotif(370, 320, false)'),
     noIframe: !index.text.includes('gacha-stage.html'),
   },
   data: {
@@ -94,10 +94,12 @@ const R = {
     dexNoText: ui.text.includes("el.title = own ? f.zh : '未获得'") && !ui.text.includes('class="lt"'),
     barArt: ui.text.includes('BAR_PIX') && ui.text.includes('assets/barfish/') && ui.text.includes('BAR_W = 84, BAR_H = 52') && ui.text.includes('function paintFishCanvas') && ui.text.includes('putImageData') && !ui.text.includes("cv.classList.toggle('tall'"),
     stageSyn: ui.text.includes("classList.add('playing')") && ui.text.includes("classList.remove('playing')") && ui.text.includes('stage.stop()') && ui.text.includes('stage.idle()'),
+    noClaimToast: !ui.text.includes('领取成功') && !ui.text.includes("toast('领取成功"),
+    tankCard: ui.text.includes('class="fc-base"') && ui.text.includes('class="fc-rim"') && ui.text.includes('class="fc-line"') && ui.text.includes('class="rb" aria-hidden="true"><b>') && ui.text.includes('class="tick" aria-hidden="true"') && !ui.text.includes('class="fac"') && ui.text.includes('第十八轮：底栏鱼卡改为与图鉴 v15 缩略卡面一致的迷你卡'),
   },
   css: {
     status: css.status,
-    chromeDim: css.text.includes('--chrome-fx: saturate(.76) brightness(.86)') && css.text.includes('--art-fx: brightness(1.08) saturate(1.04)') && (css.text.match(/filter: var\(--chrome-fx\)/g) || []).length >= 4,
+    brightText: css.text.includes('--chrome-fx: none;') && css.text.includes('--art-fx: brightness(1.08) saturate(1.04)') && css.text.includes('color: #d6ecfa') && css.text.includes('color: #cfe9fb') && !['#a9d8ef', '#8fbcd8', '#a9cfe6', '#8fb6d4', '#7fb9df', '#9fcbe4', '#6c98b5'].some((c) => css.text.includes(c)) && /^#hint \{[^}]*filter:/m.test(css.text) === false && /\.gain \{[^}]*filter: none;/.test(css.text) && /\.packbtn \.pb-sub \{[^}]*color: #d6ecfa/.test(css.text),
     artBright: /\.card\.card-v15 \.face \{[^}]*filter: var\(--art-fx\)/.test(css.text) && /\.dx \.th15 img \{[^}]*filter: brightness\(1\.08\) saturate\(1\.04\)/.test(css.text) && /#packCanvas \{[^}]*filter: var\(--art-fx\)/.test(css.text) && !/#view \{[^}]*filter:/.test(css.text),
     translucent: css.text.includes('background-color: rgba(8, 42, 68, .62)') && css.text.includes('background-color: rgba(6, 28, 48, .82)') && css.text.includes('background-color: rgba(10, 42, 73, .70)') && css.text.includes('background-color: rgba(15, 61, 98, .70)') && css.text.includes('background-color: rgba(4, 18, 31, .62)') && css.text.includes('background-color: rgba(252, 127, 96, .86)') && css.text.includes('background-color: rgba(4, 22, 42, .42)'),
     topbar: css.text.includes('#topbar') && css.text.includes('.titleplate') && css.text.includes('font-size: 24px') && css.text.includes('.sbox') && css.text.includes('#topbar .xp-bar') && css.text.includes('#topbar .xp-fill') && css.text.includes('.s-pack.alert') && !css.text.includes('.lvpips') && !css.text.includes('#topbar .tabs') && !css.text.includes('#topbar .crest'),
@@ -128,6 +130,7 @@ const R = {
     px360: css.text.includes('width: 360px; height: 640px;') && css.text.includes('image-rendering: pixelated'),
     backdrop: css.text.includes('#backdrop') && css.text.includes('#backdrop::after') && /#backdrop \{[^}]*linear-gradient/.test(css.text) && !/#backdrop \{[^}]*url\(/.test(css.text),
     frame: css.text.includes('#frameCanvas {') && css.text.includes('z-index: 1; pointer-events: none; image-rendering: pixelated;') && css.text.includes('position: absolute; left: 0; top: 0; z-index: 2;') && css.text.includes('#stage.playing #packCanvas { visibility: hidden; }') && css.text.includes('.gacha-canvas { position: absolute; left: 0; top: -70px; display: block; width: 360px; height: 640px; filter: var(--art-fx); }') && css.text.includes('background-color: transparent;   /* 待机→入水→捞起阶段透明露出舞台场景'),
+    tankCard: css.text.includes('.fishchip .fc-base') && css.text.includes('polygon(evenodd,') && css.text.includes('--fc-win: rgba(23, 50, 90, .28)') && css.text.includes('.fishchip .thumb') && css.text.includes('background-color: rgba(6, 22, 40, .26)') && css.text.includes('.fishchip .rb b') && css.text.includes('.fishchip.on .nm') && css.text.includes('.fishchip.on .tick') && css.text.includes('.fishchip[data-r="2"]') && !css.text.includes('.fishchip .fac') && css.text.includes('clip-path: polygon(evenodd'),
   },
   stage: {
     status: stage.status, sceneStatus: scene.status,
@@ -139,6 +142,8 @@ const R = {
   scene: {
     status: scene.status,
     draw: scene.text.includes('export function drawTankScene') && scene.text.includes('export const SCENE') && ['NET_HOVER', 'NET_DIP', 'NET_LIFT', 'NET_EXIT', 'WATER_Y', 'FISH_IDLE'].every((k) => scene.text.includes(k)) && scene.text.includes('function drawPlant') && scene.text.includes('function drawNet') && scene.text.includes('function drawFishShadow'),
+    flatTop: scene.text.includes('topCh: 0') && scene.text.includes('function tankPoints') && scene.text.includes("BOX: { x: 22, y: 112, w: 196, h: 124, ch: 10, topCh: 0 }") && scene.text.includes('顶部直角平口'),
+    netArt: ['gripRidge', 'gripDeep', 'coralBand', 'ferCols', 'rodCols', 'cap1 = uEnd + 6', '金属箍', '端帽', '菱格网眼'].every((k) => scene.text.includes(k)),
   },
   anim: {
     status: anim.status, len: anim.text.length,
@@ -162,9 +167,9 @@ const R = {
 need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.scrollbars && R.index.xpUi && R.index.xpAnim && R.index.navChamfer && R.index.revealOct && R.index.packScene && R.index.corners && R.index.btn && R.index.revealBtn && R.index.rvTag && R.index.btnShine && R.index.frameCanvas && R.index.noIframe, 'index.html 标记不完整', R.index);
 need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed && R.data.rarAlbonubes && R.data.rarCarassius && R.data.displayRule && R.data.actualSizeKept, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
-need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.xpAnim && R.css.revealOct && R.css.navChamfer && R.css.pxCapsule && R.css.chromeDim && R.css.artBright && R.css.translucent && R.css.pixelFx && R.css.noSmoothGradient && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.btnChunky && R.css.btnShine && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.revealSync && R.css.px360 && R.css.backdrop && R.css.frame, 'ui.css 标记不完整', R.css);
+need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.xpAnim && R.css.revealOct && R.css.navChamfer && R.css.pxCapsule && R.css.brightText && R.css.tankCard && R.css.artBright && R.css.translucent && R.css.pixelFx && R.css.noSmoothGradient && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.btnChunky && R.css.btnShine && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.revealSync && R.css.px360 && R.css.backdrop && R.css.frame, 'ui.css 标记不完整', R.css);
 need(stage.status === 200 && R.stage.tank && R.stage.noSpin && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 应改为鱼缸捞网待机场景', R.stage);
-need(scene.status === 200 && R.scene.draw, 'tankscene.js 鱼缸像素场景不符', R.scene);
+need(scene.status === 200 && R.scene.draw && R.scene.flatTop && R.scene.netArt, 'tankscene.js 鱼缸像素场景不符', R.scene);
 need(anim.status === 200 && R.anim.tank && R.anim.noSpin && R.anim.card && R.anim.phases && R.anim.pop && R.anim.rarity && R.anim.tiers && R.anim.net && R.anim.sync && R.anim.debug && R.anim.ambient && R.anim.noIframe, 'packanim.js 应为四阶段鱼缸捞鱼开包动画', R.anim);
 need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 历史图集仍应保留（旧资产不删）', R.spin);
 need(tankjs.status === 200 && R.tank.speed && R.tank.speeds && R.tank.display, 'tank2d.js 鱼速/尺寸标记不符', R.tank);

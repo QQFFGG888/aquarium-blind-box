@@ -2,14 +2,15 @@
 // 抽卡舞台 · 玻璃鱼缸 + 捞网像素场景（待机与开包动画共用，保证待机→入水→捞起→弹出全程同一套像素画）
 // ------------------------------------------------------------------
 // 画布局部坐标 240×240（对应 #packWrap 60,145,240,240；1 逻辑像素 = 1 画布像素，无 AA）。
-// 参考 concept A：玻璃鱼缸（切角玻璃框 / 水面线 / 两条斜向光柱 / 水草 / 沙床 / 鱼影）+ 右上斜柄像素捞网 + 网内宝石
+// 参考 concept A：玻璃鱼缸（顶部直角平口 / 底部切角玻璃框 / 水面线 / 两条斜向光柱 / 水草 / 沙床 / 鱼影）
+// + 右上斜柄像素捞网（实心杆握把 + 浮雕椭圆网圈 + 菱格网兜 + 网内宝石）
 // 所有图元均为整数像素矩形；随机元素使用确定性 hash，同一 t 渲染结果完全一致。
 
 export const SCENE = {
   W: 240, H: 240,
-  // 鱼缸外框（局部坐标）：宽 196 × 高 124，中心 (120, 174)
-  BOX: { x: 22, y: 112, w: 196, h: 124, ch: 10 },
-  INNER: { x: 26, y: 118, w: 188, h: 112, ch: 6 },
+  // 鱼缸外框（局部坐标）：宽 196 × 高 124，中心 (120, 174)；顶部直角平口（topCh 0），仅底部两角 2px 台阶切角
+  BOX: { x: 22, y: 112, w: 196, h: 124, ch: 10, topCh: 0 },
+  INNER: { x: 26, y: 118, w: 188, h: 112, ch: 6, topCh: 0 },
   WATER_Y: 138,                         // 水面线（局部 y）
   NET_HOVER: { x: 126, y: 82, rot: -0.58 },   // 待机：悬停鱼缸上方，手柄斜向右上
   NET_DIP: { x: 127, y: 144, rot: -0.78 },    // 入水：网圈沉到水面下方
@@ -38,17 +39,28 @@ const K = {
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
-function chamferPoints(x, y, w, h, ch, step = 2) {
-  const n = Math.floor(ch / step), pts = [];
-  const add = (px, py) => pts.push([px, py]);
-  add(x + ch, y); add(x + w - ch, y);
-  for (let i = 0; i < n; i++) { const yy = y + (i + 1) * step; add(x + w - ch + i * step, yy); add(x + w - ch + (i + 1) * step, yy); }
-  add(x + w, y + ch); add(x + w, y + h - ch);
-  for (let i = 0; i < n; i++) { const xx = x + w - (i + 1) * step; add(xx, y + h - ch + i * step); add(xx, y + h - ch + (i + 1) * step); }
+// 2px 台阶切角多边形：顶部 topCh=0 时左右上角为直角平口（玻璃缸口不倒角），底部两角按 ch 切角
+function tankPoints(x, y, w, h, ch, topCh = 0, step = 2) {
+  const pts = [];
+  const add = (px, py) => { const l = pts[pts.length - 1]; if (!l || l[0] !== px || l[1] !== py) pts.push([px, py]); };
+  const nB = Math.floor(ch / step), nT = Math.floor(topCh / step);
+  // 左上角
+  if (nT > 0) { for (let i = 0; i < nT; i++) { add(x, y + topCh - i * step); add(x + (i + 1) * step, y + topCh - (i + 1) * step); } }
+  else add(x, y);
+  // 顶边（平口）
+  add(x + topCh, y); add(x + w - topCh, y);
+  // 右上角
+  if (nT > 0) { for (let i = 0; i < nT; i++) { add(x + w - topCh + i * step, y + (i + 1) * step); add(x + w - topCh + (i + 1) * step, y + (i + 1) * step); } }
+  // 右边
+  add(x + w, y + topCh); add(x + w, y + h - ch);
+  // 右下角
+  for (let i = 0; i < nB; i++) { const xx = x + w - (i + 1) * step; add(xx, y + h - ch + i * step); add(xx, y + h - ch + (i + 1) * step); }
+  // 底边
   add(x + w - ch, y + h); add(x + ch, y + h);
-  for (let i = 0; i < n; i++) { const yb = y + h - (i + 1) * step; add(x + ch - i * step, yb); add(x + ch - (i + 1) * step, yb); }
-  add(x, y + h - ch); add(x, y + ch);
-  for (let i = 0; i < n; i++) { const xt = x + (i + 1) * step; add(xt, y + ch - i * step); add(xt, y + ch - (i + 1) * step); }
+  // 左下角
+  for (let i = 0; i < nB; i++) { const yb = y + h - (i + 1) * step; add(x + ch - i * step, yb); add(x + ch - (i + 1) * step, yb); }
+  // 左边回到起点
+  add(x, y + h - ch); add(x, y + topCh);
   return pts;
 }
 
@@ -68,12 +80,15 @@ export function drawTankScene(ctx, st) {
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
     ctx.globalAlpha = 1;
   }
-  function fillChamfer(x, y, w, h, ch, c, a = 1) {
-    const pts = chamferPoints(x, y, w, h, ch);
+  function pathOf(pts) {
     const p = new Path2D();
     p.moveTo(pts[0][0], pts[0][1]);
     for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]);
     p.closePath();
+    return p;
+  }
+  function fillTank(x, y, w, h, ch, topCh, c, a = 1) {
+    const p = pathOf(tankPoints(x, y, w, h, ch, topCh));
     ctx.globalAlpha = a; ctx.fillStyle = c; ctx.fill(p); ctx.globalAlpha = 1;
   }
   function diamond(cx, cy, r, c, a = 1) {
@@ -144,47 +159,116 @@ export function drawTankScene(ctx, st) {
       }
     }
   }
+
+  // ── 重设计兜网（局部坐标，中心 = 网圈中心）────────────────────────────────
+  // 结构：① 实心杆手柄（5px：墨线描边 + 3px 海蓝杆身 + 亮青高光）
+  //       ② 握把（7px 深蓝缠绕带 + 4px 一组的棱线 + 首尾珊瑚环）
+  //       ③ 金属箍（网圈与手柄衔接处的 7px 亮青箍环）+ 圆头端帽（内置珊瑚菱钉）
+  //       ④ 网圈（旋转椭圆像素扫描：1px 墨线外沿 + 4px 浮雕圈 + 1px 内暗沿）
+  //       ⑤ 网兜（半透明深色内腔 + 斜向菱格网眼 + 右下内阴影）
+  //       ⑥ 网内宝石（多面菱形 + 光晕 + 星芒）
   function drawNet(n) {
     const a = n.alpha == null ? 1 : n.alpha;
     if (a <= 0.01) return;
     const rot = n.rot || 0;
     const cx = n.x, cy = n.y;
-    const rx = 20, ry = 17;
-    // 1) 手柄：从网圈外缘沿 rot 斜向右上（深色描边 + 海蓝杆 + 亮青高光像素点）
-    const L = n.handle == null ? 56 : n.handle;
+    const rx = 21, ry = 18;
     const c0 = Math.cos(rot), s0 = Math.sin(rot);
-    for (let i = 0; i <= L; i += 2) {
-      const px = Math.round(cx + c0 * (rx - 2 + i)), py = Math.round(cy + s0 * (ry - 2 + i));
-      R(px - 2, py - 2, 5, 5, K.netDk, a * 0.92);
-      R(px - 1, py - 1, 3, 3, K.netRim, a);
-      if (i % 4 === 0) R(px - 1, py - 2, 2, 1, K.netHi, a);
+    const qx = -s0, qy = c0;              // 垂直手柄方向：v>0 指向右下（暗侧）
+    const L = n.handle == null ? 56 : n.handle;
+    const u0 = 22, uEnd = u0 + L;
+    const fer0 = u0 + 2, ferLen = 5;          // 金属箍
+    const capLen = 6, cap0 = uEnd - capLen + 1;
+    const grip1 = cap0 - 2, grip0 = grip1 - 20;
+    // ①～③ 手柄：屏幕像素反向映射到 (u,v) 局部轴，得到实心旋转杆体（无断点/无珠串）
+    //  杆 5px（墨线 + 高光/本色/暗面）· 金属箍 7px · 握把 7px（5px 一组棱纹 + 珊瑚环）· 端帽 9px 圆头（内置珊瑚菱钉）
+    const fer1 = fer0 + 4, cap1 = uEnd + 6;
+    const rodCols = ['#6cc0f4', '#3a93dd', '#1f5d97'];
+    const ferCols = ['#d6ecfa', '#8fd4ff', '#4aa0d2', '#1f5d97', '#0b2e50'];
+    const gripBase = ['#6cc0f4', '#4aa0d2', '#2f7fb4', '#1f5d97', '#143f68', '#0b2e50', '#082236'];
+    const gripRidge = ['#a8dcf5', '#6cc0f4', '#4aa0d2', '#2f7fb4', '#1f5d97', '#143f68', '#0b2e50'];
+    const gripDeep = ['#2f7fb4', '#1f5d97', '#143f68', '#0b2e50', '#082236', '#04162a', '#03101f'];
+    const coralBand = ['#ffd0bc', '#ffb29a', '#fc7f60', '#fc7f60', '#ce4a34', '#7a2a1c', '#5c1d12'];
+    let hx0 = 1e9, hx1 = -1e9, hy0 = 1e9, hy1 = -1e9;
+    for (const [uu, vv] of [[fer0, -5], [cap1, -5], [cap1, 5], [fer0, 5]]) {
+      const sx = cx + c0 * uu + qx * vv, sy = cy + s0 * uu + qy * vv;
+      hx0 = Math.min(hx0, sx); hx1 = Math.max(hx1, sx); hy0 = Math.min(hy0, sy); hy1 = Math.max(hy1, sy);
     }
-    const ex = Math.round(cx + c0 * (rx - 2 + L)), ey = Math.round(cy + s0 * (ry - 2 + L));
-    R(ex - 3, ey - 3, 7, 7, K.netDk, a);
-    R(ex - 2, ey - 2, 5, 5, K.netRim, a);
-    R(ex - 2, ey - 3, 3, 2, K.netHi, a);
-    R(ex + 1, ey + 1, 2, 2, K.netLo, a);
-    // 2) 网圈 + 网格：按像素扫描旋转椭圆（2×2 棋盘网格）
+    for (let py = Math.floor(hy0) - 1; py <= Math.ceil(hy1) + 1; py++) {
+      for (let px = Math.floor(hx0) - 1; px <= Math.ceil(hx1) + 1; px++) {
+        const dx = px - cx, dy = py - cy;
+        const u = dx * c0 + dy * s0, v = -dx * s0 + dy * c0;
+        if (u < fer0 || u > cap1) continue;
+        const vi = Math.round(v);
+        if (u > uEnd) {
+          // 端帽：6 行圆头（5→7→9→9→7→5px 阶梯收圆）
+          const du6 = Math.round(u - (uEnd + 1));
+          if (du6 < 0 || du6 > 5) continue;
+          const half = (du6 === 0 || du6 === 5) ? 2 : (du6 === 1 || du6 === 4) ? 3 : 4;
+          if (Math.abs(vi) > half) continue;
+          if (Math.abs(vi) === half) { R(px, py, 1, 1, K.ink, a * 0.95); continue; }
+          if (du6 === 1 && vi <= -2) { R(px, py, 1, 1, '#d6ecfa', a); continue; }
+          if (Math.abs(du6 - 3) + Math.abs(vi) <= 1) { R(px, py, 1, 1, (vi < 0 ? '#ffb29a' : vi === 0 && du6 === 3 ? '#fc7f60' : '#fc7f60'), a); continue; }
+          R(px, py, 1, 1, vi <= -3 ? '#6cc0f4' : vi === -2 ? '#4aa0d2' : vi === -1 ? '#2f7fb4' : vi === 0 ? '#1f5d97' : vi <= 2 ? '#143f68' : '#0b2e50', a);
+          continue;
+        }
+        if (u <= fer1) {
+          // 金属箍 7px
+          if (Math.abs(vi) > 3) continue;
+          if (Math.abs(vi) === 3) { R(px, py, 1, 1, K.ink, a * 0.95); continue; }
+          R(px, py, 1, 1, ferCols[vi + 2], a); continue;
+        }
+        if (u >= grip0 && u <= grip1) {
+          // 握把 9px：两端 3px 珊瑚环，其余 4px 一组缠绕棱纹（亮棱 / 本色 / 暗槽）
+          if (Math.abs(vi) > 4) continue;
+          if (Math.abs(vi) === 4) { R(px, py, 1, 1, K.ink, a * 0.95); continue; }
+          const k = Math.round(u - grip0);
+          if (k <= 2 || k >= 17) { R(px, py, 1, 1, coralBand[vi + 3], a); continue; }
+          const ph = (k - 3) % 4;
+          const pal = ph === 0 ? gripRidge : (ph === 1 || ph === 2) ? gripBase : gripDeep;
+          R(px, py, 1, 1, pal[vi + 3], a); continue;
+        }
+        // 杆身 5px
+        if (Math.abs(vi) > 2) continue;
+        if (Math.abs(vi) === 2) { R(px, py, 1, 1, K.ink, a * 0.95); continue; }
+        R(px, py, 1, 1, rodCols[vi + 1], a);
+      }
+    }
+
+    // ④⑤ 网圈 + 网兜：按像素扫描旋转椭圆
     const cr = Math.cos(-rot), sr = Math.sin(-rot);
-    for (let py = -Math.ceil(ry) - 4; py <= Math.ceil(ry) + 4; py++) {
-      for (let px = -Math.ceil(rx) - 4; px <= Math.ceil(rx) + 4; px++) {
+    for (let py = -Math.ceil(ry) - 5; py <= Math.ceil(ry) + 5; py++) {
+      for (let px = -Math.ceil(rx) - 5; px <= Math.ceil(rx) + 5; px++) {
         const lx = px * cr - py * sr, ly = px * sr + py * cr;
         const rd = Math.sqrt((lx * lx) / (rx * rx) + (ly * ly) / (ry * ry));
+        if (rd > 1.16) continue;
         const gx = Math.round(cx + px), gy = Math.round(cy + py);
-        if (rd <= 1.12 && rd > 1.02) { R(gx, gy, 1, 1, K.netDk, a * 0.7); continue; }
-        if (rd <= 1.02 && rd >= 0.80) {
-          const light = -(lx / rx + ly / ry);
-          const col = light > 0.42 ? K.netHi : light > -0.2 ? K.netRim : K.netLo;
+        if (rd > 1.05) { R(gx, gy, 1, 1, K.ink, a * 0.95); continue; }
+        if (rd >= 0.88) {
+          // 浮雕圈：左上受光、右下入影；内外沿各压 1px 暗线
+          const light = -(lx / rx * 0.72 + ly / ry * 0.72);
+          let col;
+          if (rd > 1.015 || rd < 0.905) col = '#0d2c4d';
+          else if (light > 0.46) col = '#d6ecfa';
+          else if (light > 0.2) col = '#8fd4ff';
+          else if (light > -0.08) col = '#3a93dd';
+          else if (light > -0.4) col = '#1f5d97';
+          else col = '#123f68';
           R(gx, gy, 1, 1, col, a);
           continue;
         }
-        if (rd < 0.80) {
-          // 网兜：2px 棋盘格（斜向网格）
-          if (((px + py) & 2) === 0) R(gx, gy, 1, 1, K.netMesh, a * 0.58);
-        }
+        // 网兜：半透明深色内腔（可隐约透出水体）+ 斜向菱格网眼
+        R(gx, gy, 1, 1, '#04162a', a * 0.34);
+        const m1 = ((lx * 0.82 + ly * 0.57) % 6 + 6) % 6;
+        const m2 = ((ly * 0.82 - lx * 0.57) % 6 + 6) % 6;
+        const l1 = m1 < 1.05, l2 = m2 < 1.05;
+        if (l1 && l2) R(gx, gy, 1, 1, '#a8dcf5', a * 0.72);
+        else if (l1 || l2) R(gx, gy, 1, 1, K.netMesh, a * 0.5);
+        // 右下内阴影（网兜深度）
+        if ((lx / rx + ly / ry) > 0.5) R(gx, gy, 1, 1, '#03101f', a * 0.22);
       }
     }
-    // 3) 网内宝石（待机微亮，捞起时全亮）
+    // ⑥ 网内宝石：多面菱形（待机微亮，捞起时全亮）
     const gem = n.gem || 0;
     if (gem > 0.02) {
       const gx = Math.round(cx), gy = Math.round(cy + 2);
@@ -196,9 +280,18 @@ export function drawTankScene(ctx, st) {
         }
       }
       const gr = 2 + Math.round(gem * 2);
-      diamond(gx, gy, gr + 1, K.netDk, a * 0.85);
+      diamond(gx, gy, gr + 1, K.ink, a * 0.92);
       diamond(gx, gy, gr, K.gem, a * gem);
-      diamond(gx, gy, Math.max(1, gr - 1), K.gemHi, a * gem);
+      // 多面切光：左上白亮面 + 右下蓝灰暗面 + 白芯高光
+      for (let dy = -gr + 1; dy <= 0; dy++) {
+        const w = gr - Math.abs(dy);
+        if (w >= 1) R(gx - w, gy + dy, Math.max(1, w), 1, K.gemHi, a * gem * 0.9);
+      }
+      for (let dy = 1; dy <= gr - 1; dy++) {
+        const w = gr - dy;
+        if (w >= 2) R(gx + 1, gy + dy, w - 1, 1, K.gemLo, a * gem * 0.7);
+      }
+      if (gr >= 3) R(gx - 1, gy - 1, 1, 1, '#ffffff', a * gem);
       if (gem > 0.7) {
         const rr = 2 + Math.round((gem - 0.7) * 8);
         star4(gx - 4, gy - 4, rr, K.gemHi, a * 0.85);
@@ -212,23 +305,21 @@ export function drawTankScene(ctx, st) {
     const w = Math.round(104 * Math.sqrt(Math.max(0, 1 - (dy / 78.4) ** 2)));
     R(120 - w, 174 + dy, 2 * w + 1, 1, '#1e5f94', 0.08);
   }
-  // ── 1) 鱼缸玻璃外框 ──
-  fillChamfer(S.BOX.x, S.BOX.y, S.BOX.w, S.BOX.h, S.BOX.ch, K.ink, 1);
-  fillChamfer(S.BOX.x + 2, S.BOX.y + 2, S.BOX.w - 4, S.BOX.h - 4, Math.max(4, S.BOX.ch - 2), K.glassRim, 1);
-  // 玻璃浮雕边：上/左亮、下/右暗
-  R(S.BOX.x + S.BOX.ch, S.BOX.y + 2, S.BOX.w - S.BOX.ch * 2, 2, K.glassHi, 1);
-  R(S.BOX.x + 2, S.BOX.y + S.BOX.ch, 2, S.BOX.h - S.BOX.ch * 2, K.glassMid, 1);
+  // ── 1) 鱼缸玻璃外框（顶部直角平口 · 仅底部两角 2px 台阶切角） ──
+  fillTank(S.BOX.x, S.BOX.y, S.BOX.w, S.BOX.h, S.BOX.ch, S.BOX.topCh, K.ink, 1);
+  fillTank(S.BOX.x + 2, S.BOX.y + 2, S.BOX.w - 4, S.BOX.h - 4, Math.max(4, S.BOX.ch - 2), S.BOX.topCh, K.glassRim, 1);
+  // 顶部平口通栏高光（倒角取消后整条缸口为直线，高光贯通全宽）+ 内侧 1px 反光
+  R(S.BOX.x + 2, S.BOX.y + 2, S.BOX.w - 4, 2, K.glassHi, 1);
+  R(S.BOX.x + 2, S.BOX.y + 5, S.BOX.w - 4, 1, '#a8dcf5', 0.5);
+  // 玻璃浮雕边：左亮、下/右暗
+  R(S.BOX.x + 2, S.BOX.y + 4, 2, S.BOX.h - S.BOX.ch - 4, K.glassMid, 1);
   R(S.BOX.x + S.BOX.ch, S.BOX.y + S.BOX.h - 4, S.BOX.w - S.BOX.ch * 2, 2, K.glassLo, 1);
-  R(S.BOX.x + S.BOX.w - 4, S.BOX.y + S.BOX.ch, 2, S.BOX.h - S.BOX.ch * 2, K.glassDk, 1);
+  R(S.BOX.x + S.BOX.w - 4, S.BOX.y + 4, 2, S.BOX.h - S.BOX.ch - 4, K.glassDk, 1);
   // 内腔
-  fillChamfer(S.INNER.x, S.INNER.y, S.INNER.w, S.INNER.h, S.INNER.ch, K.air, 1);
-  const innerClip = new Path2D();
-  {
-    const pts = chamferPoints(S.INNER.x, S.INNER.y, S.INNER.w, S.INNER.h, S.INNER.ch);
-    innerClip.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length; i++) innerClip.lineTo(pts[i][0], pts[i][1]);
-    innerClip.closePath();
-  }
+  const innerPts = tankPoints(S.INNER.x, S.INNER.y, S.INNER.w, S.INNER.h, S.INNER.ch, S.INNER.topCh);
+  const innerClip = pathOf(innerPts);
+  ctx.fillStyle = K.air;
+  ctx.fill(innerClip);
   ctx.save();
   ctx.clip(innerClip);
   // ── 2) 缸内：空气层 + 水体 + 光柱 + 沙床 + 水草 + 鱼影 ──

@@ -96,7 +96,8 @@ const R = {
     stageSyn: ui.text.includes("classList.add('playing')") && ui.text.includes("classList.remove('playing')") && ui.text.includes('stage.stop()') && ui.text.includes('stage.idle()'),
     noClaimToast: !ui.text.includes('领取成功') && !ui.text.includes("toast('领取成功"),
     tankCard: ui.text.includes('class="fc-base"') && ui.text.includes('class="fc-rim"') && ui.text.includes('class="fc-line"') && ui.text.includes('class="rb" aria-hidden="true"><b>') && ui.text.includes('class="tick" aria-hidden="true"') && !ui.text.includes('class="fac"') && ui.text.includes('第十八轮：底栏鱼卡改为与图鉴 v15 缩略卡面一致的迷你卡'),
-    newPrompt: ui.text.includes('async function playGachaAnim(f, isNew = true)') && ui.text.includes('{ isNew }') && ui.text.includes("rv.classList.toggle('no-new', !isNew)") && ui.text.includes('const seqDemo = (id, opts)') && ui.text.includes('if (isNew) {') && ui.text.includes("badge.textContent = '获得新鱼'"),
+    newPrompt: ui.text.includes('async function playGachaAnim(f, isNew = true)') && ui.text.includes('isNew, pose,') && ui.text.includes("rv.classList.toggle('no-new', !isNew)") && ui.text.includes('const seqDemo = (id, opts)') && ui.text.includes('if (isNew) {') && ui.text.includes("badge.textContent = '获得新鱼'"),
+    seamless: ui.text.includes("const pose = stage && typeof stage.snapshot === 'function' ? stage.snapshot() : null;") && ui.text.includes('onFirstFrame()') && ui.text.includes("stEl.classList.add('playing');") && ui.text.includes('preloadPackCards(FISH.map((f) => f.id))') && ui.text.includes("import { playPackSequence, preloadPackCards } from './packanim.js';"),
     packFx: ui.text.includes('let shownPacks = -1, packFxTimer = 0;') && ui.text.includes('function packGainFx(n)') && ui.text.includes("pn.dataset.delta = '+' + n") && ui.text.includes("sp.classList.add('pkup')") && ui.text.includes('if (prevPacks >= 0 && S.packs > prevPacks) packGainFx(S.packs - prevPacks);'),
   },
   css: {
@@ -141,6 +142,7 @@ const R = {
     noSpin: !stage.text.includes('pack_spin') && !stage.text.includes('drawImage') && !stage.text.includes('FRAMES'),
     noOldAtlas: !stage.text.includes('atlas.png'),
     debug: stage.text.includes('window.__packStage'),
+    seamless: stage.text.includes('snapshot()') && stage.text.includes('pose = { t, x: netX') && stage.text.includes('const shaftA = 0.86 + 0.14 * Math.sin(t * 1.3);') && stage.text.includes('const surfaceGlow = 0.12 + 0.08 * Math.sin(t * 1.7);') && stage.text.includes('water: { shaftA, surfaceGlow, ripples: [] }'),
   },
   scene: {
     status: scene.status,
@@ -163,6 +165,7 @@ const R = {
     ambient: anim.text.includes('ambient') && anim.text.includes('AMBIENT_MS') && anim.text.includes('!ambient') && anim.text.includes('function stop()'),
     newGate: anim.text.includes('export async function playPackSequence(wrap, fish, layout = {}, opts = {})') && anim.text.includes('const isNew = !(opts && opts.isNew === false);') && anim.text.includes('isNew && tt >= T.pop - 0.02') && anim.text.includes('isNew };'),
     noIframe: !anim.text.includes('postMessage'),
+    seamless: anim.text.includes('const pose = (opts && opts.pose) || null;') && anim.text.includes("const T0 = pose && typeof pose.t === 'number' ? pose.t : 0;") && anim.text.includes('onFirstFrame') && anim.text.includes('const cardP = loadCard(fish.id);') && anim.text.includes('await cardP') && anim.text.includes('export function preloadPackCards') && anim.text.includes('Math.sin((tt + T0) * 1.5) * settle') && anim.text.includes('baseGlow + evGlow') && anim.text.includes('if (stopped || !canvas.isConnected'),
   },
   spin: { status: spin.status, bytes: spin.text.length },
   tank: { status: tankjs.status, speed: tankjs.text.includes('speciesSpeed') && tankjs.text.includes('f.speed'), speeds: tankjs.text.includes('speeds()') && tankjs.text.includes('resize'), display: tankjs.text.includes('displayCmOf(f.size, f.id)') && tankjs.text.includes('displayPxOf(f.size, f.id)') && tankjs.text.includes('display()'), motion: tankjs.text.includes('function pickHeading') && tankjs.text.includes('motion()') && tankjs.text.includes('Math.abs(hx) * 0.5') && tankjs.text.includes('o.turnIn') && tankjs.text.includes('o.x += o.vx * fishDt; o.y += o.vy * fishDt;') },
@@ -172,9 +175,9 @@ need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.de
 need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed && R.data.rarAlbonubes && R.data.rarCarassius && R.data.displayRule && R.data.actualSizeKept, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
 need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.xpAnim && R.css.revealOct && R.css.navChamfer && R.css.pxCapsule && R.css.brightText && R.css.tankCard && R.css.packFx && R.css.artBright && R.css.translucent && R.css.pixelFx && R.css.noSmoothGradient && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.btnChunky && R.css.btnShine && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.revealSync && R.css.px360 && R.css.backdrop && R.css.frame, 'ui.css 标记不完整', R.css);
-need(stage.status === 200 && R.stage.tank && R.stage.noSpin && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 应改为鱼缸捞网待机场景', R.stage);
+need(stage.status === 200 && R.stage.tank && R.stage.noSpin && R.stage.noOldAtlas && R.stage.debug && R.stage.seamless, 'packstage.js 待机场景或姿态快照标记不符', R.stage);
 need(scene.status === 200 && R.scene.draw && R.scene.flatTop && R.scene.netArt, 'tankscene.js 鱼缸像素场景不符', R.scene);
-need(anim.status === 200 && R.anim.tank && R.anim.noSpin && R.anim.card && R.anim.phases && R.anim.pop && R.anim.rarity && R.anim.tiers && R.anim.net && R.anim.sync && R.anim.newGate && R.anim.debug && R.anim.ambient && R.anim.noIframe, 'packanim.js 应为四阶段鱼缸捞鱼开包动画', R.anim);
+need(anim.status === 200 && R.anim.tank && R.anim.noSpin && R.anim.card && R.anim.phases && R.anim.pop && R.anim.rarity && R.anim.tiers && R.anim.net && R.anim.sync && R.anim.newGate && R.anim.debug && R.anim.ambient && R.anim.noIframe && R.anim.seamless, 'packanim.js 应为四阶段鱼缸捞鱼开包动画（含无缝交棒）', R.anim);
 need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 历史图集仍应保留（旧资产不删）', R.spin);
 need(tankjs.status === 200 && R.tank.speed && R.tank.speeds && R.tank.display && R.tank.motion, 'tank2d.js 鱼速/尺寸标记不符', R.tank);
 {

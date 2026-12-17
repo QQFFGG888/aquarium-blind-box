@@ -120,6 +120,13 @@ const res = await page.evaluate(async () => {
   const rBg = await fetch('assets/bg_pixel_360.png', { cache: 'no-store' });
   const rSc = await fetch('assets/scene_pack_360.png', { cache: 'no-store' });
   o.pixelBg = { status: rBg.status, bg: rBg.ok ? (await rBg.blob()).size : 0, scene: rSc.ok ? (await rSc.blob()).size : 0 };
+  const rU = await fetch('ui.js', { cache: 'no-store' });
+  const ut = rU.ok ? await rU.text() : '';
+  o.seamless = {
+    stage: pt.includes('snapshot()') && pt.includes('pose = { t, x: netX') && pt.includes('const shaftA = 0.86 + 0.14 * Math.sin(t * 1.3);') && pt.includes('const surfaceGlow = 0.12 + 0.08 * Math.sin(t * 1.7);') && pt.includes('water: { shaftA, surfaceGlow, ripples: [] }'),
+    anim: at.includes('const pose = (opts && opts.pose) || null;') && at.includes("const T0 = pose && typeof pose.t === 'number' ? pose.t : 0;") && at.includes('Math.sin((tt + T0) * 1.5) * settle') && at.includes('onFirstFrame') && at.includes('const cardP = loadCard(fish.id);') && at.includes('await cardP') && at.includes('export function preloadPackCards') && at.includes('if (stopped || !canvas.isConnected'),
+    ui: ut.includes("const pose = stage && typeof stage.snapshot === 'function' ? stage.snapshot() : null;") && ut.includes('onFirstFrame()') && ut.includes("stEl.classList.add('playing');") && ut.includes('preloadPackCards(FISH.map((f) => f.id))') && ut.includes('isNew, pose,'),
+  };
   return o;
 });
 out.res = { fishCount: res.data.fishCount, dataOk: res.data.ok, stage: res.stage, anim: res.anim, spin: res.spin, missingAssets: res.cards };
@@ -136,6 +143,8 @@ check(res.spin.status === 200 && res.spin.size > 10000, 'pack_spin.png 历史图
 out.pixelBg = res.pixelBg;
 check(res.pixelBg && res.pixelBg.status === 200 && res.pixelBg.bg > 2000 && res.pixelBg.scene > 1000, '像素底图与抽卡场景叠层资源应可访问（bg_pixel_360.png / scene_pack_360.png）', res.pixelBg);
 check(Object.keys(res.cards).length === 0, '部分鱼资源缺失', res.cards);
+out.seamlessRes = res.seamless;
+check(res.seamless && res.seamless.stage && res.seamless.anim && res.seamless.ui, '待机→开包无缝交棒实现标记缺失（packstage.snapshot / packanim pose+onFirstFrame+卡面异步 / ui 同任务交棒与卡面预热）', res.seamless);
 
 // ── 2) 首屏：新顶部信息栏（放大标题/信息盒/页签）/牌匾/角饰/额度条/新按钮/旋转卡包舞台 ──
 await page.waitForFunction(() => window.__ready === true, null, { timeout: 30000 }).catch(() => {});
@@ -505,6 +514,35 @@ check(qr.qAt === 0 && !qr.progOn, '刷新后冷却字段与进度条应清空', 
 check(qr.pkupGone === true, '卡包增长动画应在约 0.95s 后自动清理（pkup 类与 data-delta 移除）', qr.pkupGone);
 
 // ── 3) 开启卡包 → 静水待机 → 入水搅动 → 捞起鱼影 → 弹出卡牌 四阶段动画（Canvas2D） ──
+// 无缝交棒探针：点击捕获阶段记录待机画布最后一帧；#stage 首次加上 playing 时（同一任务内）取动画首帧比对
+await page.evaluate(() => {
+  const rec = window.__seam = { swap: null, top: 145, hasPose: false };
+  const gf = document.getElementById('gachaFx'), pc = document.getElementById('packCanvas'), st = document.getElementById('stage'), scaler = document.getElementById('scaler');
+  window.addEventListener('click', (e) => {
+    if (!(e.target.closest && e.target.closest('#packBtn'))) return;
+    const pt = Math.round(document.querySelector('#packWrap').getBoundingClientRect().top / (scaler.getBoundingClientRect().width / 360));
+    rec.top = pt;
+    rec.hasPose = !!(window.__packStage && window.__packStage.snapshot && window.__packStage.snapshot());
+    const idle = new Uint8ClampedArray(pc.getContext('2d').getImageData(0, 0, 240, 240).data);
+    const mo = new MutationObserver(() => {
+      if (!st.classList.contains('playing')) return;
+      mo.disconnect();
+      const gc = gf.querySelector('.gacha-canvas');
+      const o = { hasCanvas: !!gc, vis: getComputedStyle(pc).visibility, painted: 0, diff: -1 };
+      if (gc) {
+        const d = gc.getContext('2d').getImageData(60, pt, 240, 240).data;
+        let dd = 0, painted = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] > 0) painted++;
+          if (d[i] !== idle[i] || d[i + 1] !== idle[i + 1] || d[i + 2] !== idle[i + 2] || d[i + 3] !== idle[i + 3]) dd++;
+        }
+        o.painted = painted; o.diff = dd;
+      }
+      rec.swap = o;
+    });
+    mo.observe(st, { attributes: true, attributeFilter: ['class'] });
+  }, true);
+});
 await page.click('#packBtn');
 await page.waitForSelector('#gachaFx.on canvas.gacha-canvas', { timeout: 8000 });
 // 动画播放时：游戏 UI（顶栏 + 导航）必须可见可点，动画层只覆盖 y=122 以下的主内容区
@@ -532,6 +570,9 @@ out.uiDuringAnim = duringAnim;
 check(duringAnim.fxTop === 70 && duringAnim.fxLeft === 0 && duringAnim.fxW === 360 && duringAnim.cv && duringAnim.cv[0] === 360 && duringAnim.cv[1] === 640, '动画层应只覆盖主内容区（y=70 以下）且画布为 360×640（1 美术像素 = 1 逻辑像素）', duringAnim);
 check(duringAnim.topVisible && duringAnim.navVisible && duringAnim.topbarTop === 0 && duringAnim.topbarH === 70 && duringAnim.navTop === 594 && duringAnim.navBottom === 640 && duringAnim.navHit === 'tank', '抽卡动画播放时顶栏与底部导航应可见且可点（不被动画遮挡）', duringAnim);
 check(duringAnim.stagePlaying && duringAnim.packCvHidden && duringAnim.gachaBg === 'rgba(0, 0, 0, 0)', '开包动画播放时待机鱼缸画布应隐藏（#stage.playing），动画层背景应透明以露出舞台鱼缸场景', { stagePlaying: duringAnim.stagePlaying, packCvHidden: duringAnim.packCvHidden, gachaBg: duringAnim.gachaBg });
+const seam = await page.evaluate(() => ({ swap: window.__seam && window.__seam.swap, top: window.__seam && window.__seam.top, hasPose: window.__seam && window.__seam.hasPose }));
+out.seam = seam;
+check(seam.hasPose && seam.top === 145 && seam.swap && seam.swap.hasCanvas && seam.swap.vis === 'hidden' && seam.swap.painted > 5000 && seam.swap.diff === 0, '待机→开包应无缝交棒：待机画布隐藏的同一任务内动画首帧已绘制，且与待机最后一帧逐像素一致（无空帧、无跳变）', seam);
 let animState = null;
 for (let i = 0; i < 90; i++) {
   animState = await page.evaluate(() => (window.__packAnim ? { ...window.__packAnim.state(), meta: window.__packAnim.meta } : null));
@@ -1331,6 +1372,83 @@ check(l1.fill === Math.round((l1.barW - 6) * lXp.xp / needFn(lXp.lv)) + 'px' && 
 await lpage.screenshot({ path: 'shots/online-levelup.png' });
 check(lerrs.length === 0, '升级奖励场景存在页面错误', lerrs);
 await lctx.close();
+
+// ── 10) 无缝交棒（慢网络卡面加载）：禁用空闲预热 + 卡面请求延迟 350ms，点击后立即出现待机姿态且全程不消失 ──
+const sctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
+const spage = await sctx.newPage();
+const serrs = [];
+spage.on('pageerror', (e) => serrs.push('pageerror: ' + e.message));
+spage.on('console', (m) => { if (m.type() === 'error') serrs.push('console: ' + m.text()); });
+await spage.addInitScript(() => {
+  try { localStorage.setItem('aquarium-blind-box:v1', JSON.stringify({ v: 1, packs: 3, opened: 5, owned: { 'paracheirodon-innesi': 1 }, tank: { 'paracheirodon-innesi': 1 } })); } catch (e) {}
+  window.requestIdleCallback = () => 0;   // 禁用卡面预热：强制首次开包等待网络
+});
+await spage.route('**/assets/cards/*.png', async (route) => { await sleep(350); await route.continue(); });
+await spage.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await spage.waitForFunction(() => window.__ready === true, null, { timeout: 30000 }).catch(() => {});
+await spage.waitForFunction(() => { const l = document.getElementById('loading'); return !l || l.classList.contains('done'); }, null, { timeout: 5000 }).catch(() => {});
+await sleep(500);
+await spage.evaluate(() => {
+  const rec = window.__seamSlow = { ready: false, frames: [], gap: 0, swap: null };
+  const gf = document.getElementById('gachaFx'), pc = document.getElementById('packCanvas'), st = document.getElementById('stage'), scaler = document.getElementById('scaler');
+  window.addEventListener('click', (e) => {
+    if (!(e.target.closest && e.target.closest('#packBtn'))) return;
+    const pt = Math.round(document.querySelector('#packWrap').getBoundingClientRect().top / (scaler.getBoundingClientRect().width / 360));
+    const idle = new Uint8ClampedArray(pc.getContext('2d').getImageData(0, 0, 240, 240).data);
+    const mo = new MutationObserver(() => {
+      if (!st.classList.contains('playing')) return;
+      mo.disconnect();
+      const gc = gf.querySelector('.gacha-canvas');
+      const o = { hasCanvas: !!gc, vis: getComputedStyle(pc).visibility, painted: 0, diff: -1, animApi: !!window.__packAnim };
+      if (gc) {
+        const d = gc.getContext('2d').getImageData(60, pt, 240, 240).data;
+        let dd = 0, painted = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] > 0) painted++;
+          if (d[i] !== idle[i] || d[i + 1] !== idle[i + 1] || d[i + 2] !== idle[i + 2] || d[i + 3] !== idle[i + 3]) dd++;
+        }
+        o.painted = painted; o.diff = dd;
+      }
+      rec.swap = o;
+    });
+    mo.observe(st, { attributes: true, attributeFilter: ['class'] });
+  }, true);
+  const tick = () => {
+    if (rec.swap) {
+      const gc = gf.querySelector('.gacha-canvas');
+      const vis = getComputedStyle(pc).visibility;
+      let painted = 0;
+      if (gc) { const d = gc.getContext('2d').getImageData(60, 145, 240, 240).data; for (let i = 3; i < d.length; i += 64) if (d[i] > 0) painted++; }
+      if (vis === 'hidden' && !(gc && painted > 0)) rec.gap++;
+      rec.frames.push({ vis, painted, animApi: !!window.__packAnim });
+      if (rec.frames.length >= 18) { rec.ready = true; return; }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
+await spage.click('#packBtn');
+await spage.waitForSelector('#gachaFx.on canvas.gacha-canvas', { timeout: 8000 });
+await sleep(120);
+const seamSlowMid = await spage.evaluate(() => {
+  const gf = document.getElementById('gachaFx'), pc = document.getElementById('packCanvas');
+  const gc = gf.querySelector('.gacha-canvas');
+  let painted = 0;
+  if (gc) { const d = gc.getContext('2d').getImageData(60, 145, 240, 240).data; for (let i = 3; i < d.length; i += 64) if (d[i] > 0) painted++; }
+  return { swap: window.__seamSlow.swap, midPainted: painted, midVis: getComputedStyle(pc).visibility, midAnimApi: !!window.__packAnim };
+});
+await spage.waitForFunction(() => !!window.__packAnim, null, { timeout: 8000 }).catch(() => {});
+await spage.waitForFunction(() => window.__seamSlow && window.__seamSlow.ready, null, { timeout: 10000 }).catch(() => {});
+const seamSlowEnd = await spage.evaluate(() => ({
+  swap: window.__seamSlow.swap, gap: window.__seamSlow.gap, frames: window.__seamSlow.frames.length,
+  sawHold: window.__seamSlow.frames.some((f) => f.animApi === false && f.painted > 0),
+  state: window.__packAnim ? window.__packAnim.state() : null,
+}));
+out.seamSlow = { mid: seamSlowMid, end: seamSlowEnd };
+check(seamSlowMid.swap && seamSlowMid.swap.hasCanvas && seamSlowMid.swap.vis === 'hidden' && seamSlowMid.swap.painted > 5000 && seamSlowMid.swap.diff === 0 && seamSlowMid.swap.animApi === false, '慢网（卡面延迟 350ms）：点击后待机画布隐藏的同一任务内动画首帧已绘制且与待机逐像素一致（卡面未就绪时停在待机姿态）', seamSlowMid);
+check(seamSlowMid.midPainted > 0 && seamSlowMid.midVis === 'hidden' && seamSlowMid.midAnimApi === false, '慢网等待卡面期间动画画布应保持可见的待机姿态（鱼缸与捞网不消失）', seamSlowMid);
+check(seamSlowEnd.gap === 0 && seamSlowEnd.frames >= 10 && seamSlowEnd.state && seamSlowEnd.state.total === 3.06 && serrs.length === 0, '慢网场景全程不应出现「待机隐藏且动画画布为空」的空帧，卡面就绪后动画正常启动', seamSlowEnd);
+await sctx.close();
 
 out.errs = errs;
 check(errs.length === 0, '页面存在错误', errs);

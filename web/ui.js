@@ -3,7 +3,7 @@
 import { FISH, FACTIONS, RARITY, TEMPER, LAYER } from './data.js';
 import { createPackStage } from './packstage.js';
 import { mountCardShine } from './cardshine.js';
-import { playPackSequence } from './packanim.js';
+import { playPackSequence, preloadPackCards } from './packanim.js';
 
 /* ═══════════ 稀有度主题（主题色 = 闪面色，一处定义同时驱动 CSS 与 WebGL2 闪光） ═══════════ */
 const THEME = {
@@ -241,8 +241,9 @@ async function playGachaAnim(f, isNew = true) {
   stopGachaFx();
   wrap.innerHTML = '';
   const stEl = $('stage');
-  if (stEl) stEl.classList.add('playing');   // 隐藏待机鱼缸画布，由动画画布接管同一场景
-  if (stage) stage.stop();
+  // 无缝交棒（第二十一轮）：先取待机画布最后一帧的姿态快照；动画画布在同一任务内按同一姿态同步绘制首帧，
+  // 再通过 onFirstFrame 回调隐藏待机画布 → 无空帧、无姿态跳变（卡面图加载慢时也停在待机姿态，不会消失）
+  const pose = stage && typeof stage.snapshot === 'function' ? stage.snapshot() : null;
   // 第二十轮：仅抽出此前未拥有的新鱼时才创建「获得新鱼」标签（重复鱼不显示任何新鱼提示）
   if (isNew) {
     const badge = document.createElement('div');
@@ -251,7 +252,13 @@ async function playGachaAnim(f, isNew = true) {
   }
   wrap.classList.add('on');
   try {
-    const seq = await playPackSequence(wrap, f, animLayout(), { isNew });
+    const seq = await playPackSequence(wrap, f, animLayout(), {
+      isNew, pose,
+      onFirstFrame() {
+        if (stEl) stEl.classList.add('playing');   // 动画首帧已就绪：同一任务内隐藏待机鱼缸画布（动画画布接管同一姿态）
+        if (stage) stage.stop();
+      },
+    });
     gachaSeq = seq;
     await seq.promise;       // 落定即返回（进入背景待机）；背景动效继续播放
     return seq;
@@ -816,6 +823,10 @@ export async function initUI(hooks = {}) {
 
   await loadFishImages();
   await initStage();
+  // 空闲时预热全部卡面图（不阻塞首屏；开包动画首帧不等待网络，点击后画面立即连续推进）
+  const warmCards = () => { try { preloadPackCards(FISH.map((f) => f.id)); } catch (e) { /* ignore */ } };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(warmCards, { timeout: 2500 });
+  else setTimeout(warmCards, 800);
 
   $('packBtn').addEventListener('click', openPack);
   const qBtn = $('qBtn');

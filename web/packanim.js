@@ -1,7 +1,8 @@
 // @ts-check
 // 抽卡开包动画：玻璃鱼缸捞网捕捞（concept A · 4 阶段演出 · 3.06s 落定即交棒揭示页）
 // ------------------------------------------------------------------
-// 阶段 01 0.0s 静水待机：鱼缸 + 悬停捞网（与待机舞台 #packCanvas 同一套 tankscene 绘制）
+// 阶段 01 0.0s 静水待机：鱼缸 + 悬停捞网（与待机舞台 #packCanvas 同一套 tankscene 绘制；
+//   首帧按待机画布最后一帧的姿态快照同步绘制，待机→动画无缝交棒，无空帧无跳变）
 // 阶段 02 0.9s 入水搅动：捞网沉入水面 → 涟漪 1 圈 + 气泡 5 颗 + 鱼群四散
 // 阶段 03 1.8s 捞起鱼影：捞网抬起 → 鱼影带 2 枚残像 + 宝石全亮 + 水珠回落
 // 阶段 04 2.8s 弹出卡牌：卡面弹出（3.06s 落定；卡面 + 收好卡片按钮同帧出现）+ 捞网退场 + 气泡回落 3 颗
@@ -92,19 +93,28 @@ function loadImg(src) {
   });
 }
 function loadCard(id) { if (!cardCache.has(id)) cardCache.set(id, loadImg(`assets/cards/${id}.png`)); return cardCache.get(id); }
+/** 预热全部卡面图（空闲时后台调用：首次开包不再等网络，慢网下开场同样连续） */
+export function preloadPackCards(ids) {
+  if (!ids || typeof ids.length !== 'number') return;
+  for (let i = 0; i < ids.length; i++) loadCard(ids[i]).catch(() => {});
+}
 
 /**
  * 播放抽卡开包序列（concept A · 玻璃鱼缸捞网捕捞）。
  * @param {HTMLElement} wrap 覆盖层容器（#gachaFx）
  * @param {{id:string, rarity:number, zh?:string}} fish
  * @param {{H?:number, packTop?:number, cardTop?:number}} layout
- * @param {{isNew?:boolean}} [opts] isNew=false 时不显示「获得新鱼」标签（重复鱼）
+ * @param {{isNew?:boolean, pose?:{t:number}, onFirstFrame?:()=>void}} [opts]
+ *        isNew=false 时不显示「获得新鱼」标签（重复鱼）；
+ *        pose = 待机画布最后一帧姿态快照（首帧按同一姿态绘制，无缝续接）；
+ *        onFirstFrame = 首帧同步绘制完成回调（调用方在此隐藏待机画布，同一任务内完成交棒）
  * @returns {Promise<{promise:Promise<void>, skip:()=>void}>}
  */
 export async function playPackSequence(wrap, fish, layout = {}, opts = {}) {
-  const [card] = await Promise.all([loadCard(fish.id)]);
   const meta = META[fish.rarity] || META[1];
   const isNew = !(opts && opts.isNew === false);
+  const pose = (opts && opts.pose) || null;
+  const T0 = pose && typeof pose.t === 'number' ? pose.t : 0;   // 待机场景时钟初相位（续接悬停摆动）
   if (!wrap.isConnected) return { promise: Promise.resolve(), skip() {}, stop() {} };
 
   const H = Math.max(640, Math.round(layout.H || 640));
@@ -124,6 +134,8 @@ export async function playPackSequence(wrap, fish, layout = {}, opts = {}) {
   if (!ctx) throw new Error('no 2d context');
   ctx.imageSmoothingEnabled = false;
   const badge = wrap.querySelector('.ga-badge');
+  let card = null;                       // 卡面图（弹出阶段才用）：异步加载、不阻塞首帧绘制
+  const cardP = loadCard(fish.id);
 
   let t = 0, frozen = false, raf = 0, start = performance.now(), resolveP = () => {};
   const promise = new Promise((r) => { resolveP = r; });
@@ -419,10 +431,15 @@ export async function playPackSequence(wrap, fish, layout = {}, opts = {}) {
   const FISH_SCATTER = [{ x: 52, y: 198, dir: -1 }, { x: 186, y: 170, dir: 1 }, { x: 152, y: 208, dir: 1 }];
 
   function netPose(tt) {
-    const n = { x: HOV.x, y: HOV.y + Math.round(Math.sin(tt * 1.5)), rot: HOV.rot + Math.sin(tt * 0.9) * 0.025, alpha: 1, gem: 0.2, spark: 0 };
+    const n = { x: HOV.x, y: HOV.y, rot: HOV.rot, alpha: 1, gem: 0.2, spark: 0 };
     if (tt < T.dip) {
+      // 待机悬停：以 T0 为初相位续接摆动（0→0.72s 摆幅线性收敛到 0），0.72→0.9s 微抬准备入水
+      const settle = 1 - clamp01(tt / 0.72);
+      n.y = HOV.y + Math.round(Math.sin((tt + T0) * 1.5) * settle);
+      n.rot = HOV.rot + Math.sin((tt + T0) * 0.9) * 0.025 * settle;
+      n.gem = 0.22 + 0.12 * (0.5 + 0.5 * Math.sin((tt + T0) * 2.1));
       const a = easeIn(clamp01((tt - 0.72) / 0.18));
-      n.y -= Math.round(a * 3); n.rot += a * 0.05; n.gem = 0.22 + 0.1 * (0.5 + 0.5 * Math.sin(tt * 2.1));
+      n.y -= Math.round(a * 3); n.rot += a * 0.05;
       return n;
     }
     if (tt < T.lift) {
@@ -436,7 +453,10 @@ export async function playPackSequence(wrap, fish, layout = {}, opts = {}) {
         n.y = DIP.y + Math.round(Math.sin(q * Math.PI * 5.5 + 0.6) * 2.5);
         n.rot = DIP.rot + Math.sin(q * Math.PI * 6) * 0.12;
       }
-      n.gem = 0.24 + 0.08 * Math.sin(tt * 6);
+      // 宝石亮度自待机姿态平滑过渡到入水搅动（避免入水瞬间 1px 跳变）
+      const gIdle = 0.22 + 0.12 * (0.5 + 0.5 * Math.sin((tt + T0) * 2.1));
+      const gDip = 0.24 + 0.08 * Math.sin(tt * 6);
+      n.gem = p < 0.2 ? lerp(gIdle, gDip, p / 0.2) : gDip;
       return n;
     }
     if (tt < T.pop) {
@@ -578,12 +598,15 @@ export async function playPackSequence(wrap, fish, layout = {}, opts = {}) {
       const fish = fishAt(tt);
       const ripples = ripplesAt(tt);
       const bubbles = bubblesAt(tt);
-      const shaftA = 1 + 0.08 * Math.sin(live * 1.3);
-      const surfaceGlow = tt >= T.dip && tt < T.dip + 0.6 ? (1 - (tt - T.dip) / 0.6) * 0.8
+      // 光照状态与待机场景同一公式（以 T0 为初相位续接）：待机最后一帧 → 动画首帧逐像素一致
+      const shaftA = 0.86 + 0.14 * Math.sin((live + T0) * 1.3);
+      const baseGlow = 0.12 + 0.08 * Math.sin((live + T0) * 1.7);
+      const evGlow = tt >= T.dip && tt < T.dip + 0.6 ? (1 - (tt - T.dip) / 0.6) * 0.8
         : tt >= T.lift && tt < T.lift + 0.5 ? (1 - (tt - T.lift) / 0.5) * 0.6 : 0;
+      const surfaceGlow = baseGlow + evGlow;
       ctx.save();
       ctx.translate(PACK_LEFT, PACK_TOP);
-      drawTankScene(ctx, { t: live, net, fish, water: { shaftA, surfaceGlow, ripples }, bubbles });
+      drawTankScene(ctx, { t: live + T0, net, fish, water: { shaftA, surfaceGlow, ripples }, bubbles });
       ctx.restore();
     } else {
       // 阶段 04：弹出卡牌 → 落定（深海底景 + 大卡 + 稀有度环绕光效 + 气泡回落 3 颗）
@@ -638,7 +661,7 @@ export async function playPackSequence(wrap, fish, layout = {}, opts = {}) {
     resolveOnce();
   }
   function onSkip() {
-    if (stopped) return;
+    if (stopped || !card) return;     // 卡面未就绪前不跳过（时间轴尚未启动）
     frozen = false;
     t = TOTAL;
     curPhase = render(TOTAL);
@@ -664,6 +687,14 @@ export async function playPackSequence(wrap, fish, layout = {}, opts = {}) {
   }
   wrap.addEventListener('pointerdown', onSkip);
 
+  // 首帧同步绘制（姿态 = 待机画布最后一帧）→ 同一任务内通知调用方隐藏待机画布：待机→动画无缝交棒，无空帧
+  curPhase = render(0);
+  if (opts && typeof opts.onFirstFrame === 'function') { try { opts.onFirstFrame(); } catch (e) { /* ignore */ } }
+
+  // 卡面图异步加载：加载期间画面停在待机姿态（t=0，不闪断）；就绪后再启动时间轴并暴露调试接口
+  try { card = await cardP; } catch (e) { console.warn('[pack] 卡面加载失败', e); }
+  if (stopped || !canvas.isConnected || !wrap.classList.contains('on')) { stop(); return { promise, skip: onSkip, stop }; }
+
   // 调试 / 验证接口：seek(t) 冻结时间轴渲染确定帧；skip() 跳到落定并进入背景待机；stop() 彻底停止（清理）
   // @ts-ignore
   window.__packAnim = {
@@ -675,7 +706,6 @@ export async function playPackSequence(wrap, fish, layout = {}, opts = {}) {
     stop,
   };
 
-  curPhase = render(0);
   start = performance.now();
   raf = requestAnimationFrame(frame);
   return { promise, skip: onSkip, stop };

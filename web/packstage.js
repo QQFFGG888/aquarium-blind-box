@@ -21,6 +21,7 @@ export async function createPackStage(canvas, cfg = {}) {
 
   let running = false, raf = 0, lastDraw = -1, clock = 0, mode = 'idle';
   let netY = SCENE.NET_HOVER.y, netX = SCENE.NET_HOVER.x, netRot = SCENE.NET_HOVER.rot;
+  let pose = null;   // 最近一帧实际绘制的画面姿态（开包动画首帧按同一姿态绘制 → 待机→动画无缝交棒）
 
   function draw() {
     const t = clock;
@@ -30,13 +31,16 @@ export async function createPackStage(canvas, cfg = {}) {
     netY = SCENE.NET_HOVER.y + Math.round(Math.sin(t * 1.5));
     netRot = SCENE.NET_HOVER.rot + Math.sin(t * 0.9) * 0.025;
     const gemPulse = 0.22 + 0.12 * (0.5 + 0.5 * Math.sin(t * 2.1));
+    const shaftA = 0.86 + 0.14 * Math.sin(t * 1.3);
+    const surfaceGlow = 0.12 + 0.08 * Math.sin(t * 1.7);
     drawTankScene(ctx, {
       t,
       net: { x: netX, y: netY, rot: netRot, alpha: 1, dip: 0, gem: gemPulse },
       fish: SCENE.FISH_IDLE,
-      water: { shaftA: 0.86 + 0.14 * Math.sin(t * 1.3), surfaceGlow: 0.12 + 0.08 * Math.sin(t * 1.7), ripples: [] },
+      water: { shaftA, surfaceGlow, ripples: [] },
       bubbles: [],
     });
+    pose = { t, x: netX, y: netY, rot: netRot, gem: gemPulse, shaftA, surfaceGlow };
   }
 
   function loop(now) {
@@ -65,6 +69,10 @@ export async function createPackStage(canvas, cfg = {}) {
     start() { if (running) return; running = true; lastDraw = -1; raf = requestAnimationFrame(loop); },
     stop() { running = false; cancelAnimationFrame(raf); },
     get phase() { return mode; },
+    /** 当前画面姿态快照：开包动画首帧用同一姿态绘制（与待机画布逐像素一致，无空帧无跳变） */
+    snapshot() {
+      return pose ? { t: pose.t, x: pose.x, y: pose.y, rot: pose.rot, gem: pose.gem, shaftA: pose.shaftA, surfaceGlow: pose.surfaceGlow } : null;
+    },
     /** 调试 / 验证：待机场景状态（时钟推进 / 捞网位置 / 帧计数） */
     debug() {
       return {

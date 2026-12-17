@@ -1,12 +1,16 @@
 # -*- coding: utf-8 -*-
-"""统一鱼类像素规格 v1（FISH_SPEC）
+"""统一鱼类像素规格 v2（水族箱等效显示体长）
 
 规格（所有鱼种强制一致，后续新鱼必须遵守）：
   - 画布：CANVAS_W × CANVAS_H = 84 × 52（含透明留白，图形居中）
-  - 像素密度：1 精灵像素 = 1 画布像素（同一像素网格，禁止再按种缩放画布）
-  - 鱼体在画布内按真实体长比例缩放，最长边 ≤ 80、高 ≤ 48（四周留 2px 安全边）
-  - 卡面/图鉴展示固定 2×（168×104），水族箱固定 1×（84×52）
-  体长差异只体现在画布内的实际占用像素，像素点大小在任意界面完全一致。
+  - 像素密度：1 精灵像素 = 1 画布像素（水族箱 1:1 绘制，不缩放，像素点大小完全一致）
+  - 屏幕显示长度：按「等效显示体长」规则换算（仅影响显示，不改实际体长数据）：
+        3–10 cm      → 5 cm   （含 3 与 10 边界）
+        >10 且 ≤20 cm → 10 cm
+        >20 且 ≤30 cm → 15 cm
+        >30 cm       → 20 cm
+    显示像素 = 等效显示体长 × 4 px → 20 / 40 / 60 / 80 px（最小:最大 = 1:4）
+  - 高 ≤ 51（画布 52 高仅留 1px 边）；长宽比按原图保持（黑白魟俯视竖图旋转 90° 横向绘制）
 
 来源图：assets/ref/*.s.png
 输出：web/fish/*.png + web/fish/sizes.json
@@ -42,7 +46,7 @@ os.makedirs(OUT, exist_ok=True)
 
 CANVAS_W, CANVAS_H = 84, 52
 PAD = 2
-MAX_W, MAX_H = CANVAS_W - PAD * 2, CANVAS_H - PAD * 2   # 80 × 48
+MAX_W, MAX_H = CANVAS_W - PAD * 2, CANVAS_H - 1   # 80 × 51（长 80px = 20cm 等效显示体长的上限）
 
 NCOLORS = 24
 ALPHA_CUT = 96
@@ -75,11 +79,19 @@ BODY_CM = {
     'phractocephalus-hemioliopterus': 60.0,
 }
 
-# 体长 → 画布内目标宽度（封顶 MAX_W）。3cm→40px，90cm→80px，比例压缩但保留层次。
+# ── 水族箱屏幕显示长度：实际体长 → 等效显示体长（仅用于屏幕显示，不改 data.js 的实际体长数据）──
+# 规则（边界清晰）：3–10 cm → 5；>10 且 ≤20 cm → 10；>20 且 ≤30 cm → 15；>30 cm → 20
+# 显示像素 = 等效显示体长 × 4：5/10/15/20 cm → 20/40/60/80 px；最小鱼 : 最大鱼 = 1 : 4
+DISPLAY_PX_PER_CM = 4
+def display_cm(cm):
+    if cm <= 10: return 5      # 3–10 cm（含 3 与 10）→ 5 cm 等效
+    if cm <= 20: return 10     # 大于 10 至 20 cm（含 20）→ 10 cm 等效
+    if cm <= 30: return 15     # 大于 20 至 30 cm（含 30）→ 15 cm 等效
+    return 20                  # 大于 30 cm → 20 cm 等效
+
 def target_width(cm):
-    lo, hi = 3.0, 90.0
-    t = min(1.0, max(0.0, (cm - lo) / (hi - lo)))
-    return int(round(40 + (MAX_W - 40) * (t ** 0.55)))
+    """鱼体在画布内的显示宽度（px）= 等效显示体长 × 4"""
+    return display_cm(cm) * DISPLAY_PX_PER_CM
 
 
 def process(name):
@@ -89,6 +101,10 @@ def process(name):
     bbox = solid.getbbox()
     if bbox:
         im = im.crop(bbox)
+    if name == 'potamotrygon-leopoldi':
+        # 黑白魟参考图是俯视竖图（圆盘 + 长尾）：旋转 90° 让尾部朝右、鱼头朝左（与其它鱼原生朝左一致），
+        # 从而能按 80px 显示长度横向游动（旋转后 256×157 → 80×49）。
+        im = im.rotate(90, expand=True)
 
     w0, h0 = im.size
     tw = min(MAX_W, target_width(BODY_CM[name]))
@@ -150,12 +166,14 @@ if __name__ == '__main__':
     sizes = {}
     for name in BODY_CM:
         tw, th = process(name)
-        sizes[name] = {'w': CANVAS_W, 'h': CANVAS_H, 'bodyW': tw, 'bodyH': th}
+        sizes[name] = {'w': CANVAS_W, 'h': CANVAS_H, 'bodyW': tw, 'bodyH': th,
+                       'displayCm': display_cm(BODY_CM[name]), 'displayPx': target_width(BODY_CM[name])}
         print(f'{name:32s} body {tw}×{th} -> canvas {CANVAS_W}×{CANVAS_H}')
     with open(f'{OUT}/sizes.json', 'w', encoding='utf-8') as fp:
         json.dump({
             'spec': {'canvasW': CANVAS_W, 'canvasH': CANVAS_H,
-                     'cardScale': 2, 'tankScale': 1, 'px': '1 sprite px = 1 canvas px'},
+                     'cardScale': 2, 'tankScale': 1, 'px': '1 sprite px = 1 canvas px',
+                     'displayRule': '<=10cm->5cm; <=20cm->10cm; <=30cm->15cm; >30cm->20cm; displayPx = displayCm*4 (20/40/60/80)'},
             'sizes': sizes,
         }, fp, ensure_ascii=False, indent=1)
-    print('saved sizes.json (FISH_SPEC v1)')
+    print('saved sizes.json (FISH_SPEC v2: 等效显示体长 20/40/60/80px)')

@@ -28,6 +28,7 @@ const stage = await get('packstage.js');
 const anim = await get('packanim.js');
 const spin = await get('assets/pack/pack_spin.png');
 const tankjs = await get('tank2d.js');
+const sizesRaw = await get('fish/sizes.json');
 const oldGacha = await get('gacha-stage.html');
 const bgPxSize = await sizeOf('assets/bg_pixel_360.png');
 const scenePxSize = await sizeOf('assets/scene_pack_360.png');
@@ -64,6 +65,8 @@ const R = {
     status: data.status, count: ids.length, unique: new Set(ids).size,
     new14: NEW14.filter((k) => ids.includes(k)).length,
     renamed: !data.text.includes('红莲灯') && !data.text.includes('印度矮鲀') && !data.text.includes('L046'),
+    displayRule: data.text.includes('DISPLAY_PX_PER_CM = 4') && data.text.includes('function displayCmOf') && data.text.includes('function displayPxOf') && data.text.includes('3–10 cm（含 3 与 10） → 等效 5 cm'),
+    actualSizeKept: data.text.includes('"size": "最多 3 cm"') && data.text.includes('"size": "约 10 cm"') && data.text.includes('"size": "约 40 cm（盘径）"') && data.text.includes('"size": "最多 90 cm"') && data.text.includes('"size": "最多 10.5 cm"'),
     rarAlbonubes: /"id": "tanichthys-albonubes",[\s\S]{0,400}?"rarity": 3,/.test(data.text),
     rarCarassius: /"id": "carassius-auratus",[\s\S]{0,400}?"rarity": 3,/.test(data.text),
   },
@@ -137,17 +140,24 @@ const R = {
     noIframe: !anim.text.includes('postMessage'),
   },
   spin: { status: spin.status, bytes: spin.text.length },
-  tank: { status: tankjs.status, speed: tankjs.text.includes('speciesSpeed') && tankjs.text.includes('f.speed'), speeds: tankjs.text.includes('speeds()') && tankjs.text.includes('resize') },
+  tank: { status: tankjs.status, speed: tankjs.text.includes('speciesSpeed') && tankjs.text.includes('f.speed'), speeds: tankjs.text.includes('speeds()') && tankjs.text.includes('resize'), display: tankjs.text.includes('displayCmOf') && tankjs.text.includes('displayPxOf') && tankjs.text.includes('display()') },
 };
 
 need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.scrollbars && R.index.xpUi && R.index.xpAnim && R.index.navChamfer && R.index.revealOct && R.index.packScene && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
-need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed && R.data.rarAlbonubes && R.data.rarCarassius, 'data.js 鱼类数据不符', R.data);
+need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed && R.data.rarAlbonubes && R.data.rarCarassius && R.data.displayRule && R.data.actualSizeKept, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
 need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.xpAnim && R.css.revealOct && R.css.navChamfer && R.css.pxCapsule && R.css.chromeDim && R.css.artBright && R.css.translucent && R.css.pixelFx && R.css.noSmoothGradient && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.px360 && R.css.backdrop, 'ui.css 标记不完整', R.css);
 need(stage.status === 200 && R.stage.spinAtlas && R.stage.frames24 && R.stage.canvas2d && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 不符', R.stage);
 need(anim.status === 200 && R.anim.atlas && R.anim.card && R.anim.six && R.anim.pop && R.anim.rarity && R.anim.net && R.anim.debug && R.anim.ambient && R.anim.noIframe, 'packanim.js 不符', R.anim);
 need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 图集不可取', R.spin);
-need(tankjs.status === 200 && R.tank.speed && R.tank.speeds, 'tank2d.js 鱼速/尺寸标记不符', R.tank);
+need(tankjs.status === 200 && R.tank.speed && R.tank.speeds && R.tank.display, 'tank2d.js 鱼速/尺寸标记不符', R.tank);
+{
+  let so = null; try { so = JSON.parse(sizesRaw.text); } catch (e) {}
+  const rows = so && so.sizes ? Object.values(so.sizes) : [];
+  const bwSet = [...new Set(rows.map((s) => s.bodyW))].sort((x, y) => x - y);
+  const okSizes = sizesRaw.status === 200 && rows.length === 24 && bwSet.join(',') === '20,40,80' && rows.every((s) => s.w === 84 && s.h === 52 && s.bodyH <= 51 && s.displayPx === s.bodyW && s.displayPx === s.displayCm * 4) && (so.spec && String(so.spec.displayRule || '').includes('displayPx'));
+  need(okSizes, '鱼精灵规格（sizes.json）不符：应按等效显示体长 20/40/80px 生成', { status: sizesRaw.status, n: rows.length, bwSet });
+}
 need(!oldGacha.ok || oldGacha.text.length < 1000, '旧的 gacha-stage.html 应已替换为废弃占位页（部署不删旧文件）', { status: oldGacha.status, len: oldGacha.text.length });
 
 need(bgPxSize > 2000 && scenePxSize > 1000, '像素底图/场景叠层资源缺失或过小', { bgPxSize, scenePxSize });

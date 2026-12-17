@@ -258,6 +258,49 @@ const tani = await page.evaluate(async () => {
 });
 out.tani = tani;
 check(tani.w === 84 && tani.h === 52 && tani.sat >= 0.55 && tani.bri >= 125, '白云金丝鱼精灵应已增艳（不再发灰：饱和度≥0.55，亮度≥125）', tani);
+// 第十三轮：水族箱等效显示体长（仅屏幕显示长度换算，不改实际体长数据）
+// 规则：3–10cm→5；>10 且 ≤20cm→10；>20 且 ≤30cm→15；>30cm→20；显示长度 = 等效 cm × 4 px → 20/40/60/80px（最小:最大=1:4）
+const sizeRule = await page.evaluate(async () => {
+  const D = await import('./data.js');
+  const cases = [['最多 3 cm', 5, 20], ['最多 5 cm', 5, 20], ['约 10 cm', 5, 20], ['最多 10.1 cm', 10, 40], ['最多 10.5 cm', 10, 40], ['最多 20 cm', 10, 40], ['最多 20.5 cm', 15, 60], ['最多 30 cm', 15, 60], ['最多 30.5 cm', 20, 80], ['最多 90 cm', 20, 80]]
+    .map(([s, dcm, dpx]) => ({ s, dcm, dpx, cm: D.displayCmOf(s), px: D.displayPxOf(s) }));
+  const all = D.FISH.map((f) => ({ id: f.id, actual: f.size, cm: D.displayCmOf(f.size), px: D.displayPxOf(f.size) }));
+  return { k: D.DISPLAY_PX_PER_CM, cases, all };
+});
+out.sizeRule = { k: sizeRule.k, buckets: sizeRule.all.reduce((m, x) => { m[x.px] = (m[x.px] || 0) + 1; return m; }, {}) };
+check(sizeRule.k === 4 && sizeRule.cases.every((c) => c.cm === c.dcm && c.px === c.dpx), '等效显示体长边界应清晰：3–10cm→5、>10–20cm→10、>20–30cm→15、>30cm→20（px=等效cm×4）', sizeRule.cases);
+const pxVals = sizeRule.all.map((x) => x.px);
+const minPx = Math.min(...pxVals), maxPx = Math.max(...pxVals);
+check(sizeRule.all.length === 24 && pxVals.every((p) => p === 20 || p === 40 || p === 60 || p === 80) && minPx === 20 && maxPx === 80 && maxPx / minPx <= 4, '水族箱显示长度应只取 20/40/60/80px（等效 5/10/15/20cm），最小:最大 = 1:4 不超过 4 倍', { minPx, maxPx, ratio: maxPx / minPx, buckets: out.sizeRule.buckets });
+const actualMap = { 'paracheirodon-innesi': '最多 3 cm', 'carassius-auratus': '约 10 cm', 'pterophyllum-scalare': '最多 10.5 cm', 'symphysodon-aequifasciatus': '最多 13.7 cm', 'amphilophus-citrinellus': '最多 35 cm', 'scleropages-formosus': '最多 90 cm', 'potamotrygon-leopoldi': '约 40 cm（盘径）', 'phractocephalus-hemioliopterus': '最多 60 cm' };
+const actualKept = Object.keys(actualMap).filter((id) => { const r = sizeRule.all.find((x) => x.id === id); return r && r.actual === actualMap[id]; }).length;
+check(actualKept === Object.keys(actualMap).length, '实际体长数据（data.js size 文案）不得改动，仅调整屏幕显示长度', { actualKept, expect: Object.keys(actualMap).length });
+const spriteSpec = await page.evaluate(async () => {
+  const r = await fetch('fish/sizes.json', { cache: 'no-store' }); const j = await r.json();
+  const D = await import('./data.js');
+  const rows = D.FISH.map((f) => { const s = j.sizes[f.id] || {}; return { id: f.id, want: D.displayPxOf(f.size), bw: s.bodyW, bh: s.bodyH, w: s.w, h: s.h, dcm: s.displayCm, dpx: s.displayPx }; });
+  return { n: rows.length, rows, rule: (j.spec && j.spec.displayRule) || '' };
+});
+out.spriteSpec = { n: spriteSpec.n, rule: spriteSpec.rule, bad: spriteSpec.rows.filter((r) => r.bw !== r.want || r.dcm * 4 !== r.want || r.dpx !== r.want || !(r.bh <= 51) || r.w !== 84 || r.h !== 52).map((r) => r.id) };
+check(spriteSpec.n === 24 && spriteSpec.rule.includes('displayPx') && out.spriteSpec.bad.length === 0, '鱼精灵规格（sizes.json）应全部按等效显示体长生成：bodyW = displayPx（20/40/80）、高 ≤ 51、画布 84×52', out.spriteSpec);
+const raySpec = spriteSpec.rows.find((r) => r.id === 'potamotrygon-leopoldi');
+check(raySpec && raySpec.bw === 80 && raySpec.bh < raySpec.bw, '黑白魟应旋转为横向精灵（80×49，宽>高），以按 20cm 等效显示长度横向游动', raySpec);
+const spritePng = await page.evaluate(async () => {
+  const D = await import('./data.js');
+  const out = [];
+  for (const f of D.FISH) {
+    const im = new Image(); im.src = 'fish/' + f.id + '.png'; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let x0 = c.width, x1 = -1, y0 = c.height, y1 = -1;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    out.push({ id: f.id, w: c.width, h: c.height, bw: x1 - x0 + 1, bh: y1 - y0 + 1, want: D.displayPxOf(f.size) });
+  }
+  return out;
+});
+out.spritePng = { bad: spritePng.filter((r) => r.w !== 84 || r.h !== 52 || Math.abs(r.bw - r.want) > 2 || r.bh > 52).map((r) => r.id + ':' + r.bw + '/' + r.want) };
+check(spritePng.length === 24 && out.spritePng.bad.length === 0, '24 张鱼精灵 PNG 实测可见体宽应等于等效显示长度（±2px，1:1 像素、无缩放）', out.spritePng);
 const H = boot.header;
 check(H.tb && H.tb[0] === 0 && H.tb[1] === 0 && H.tb[2] === 360 && H.tb[3] === 70, '顶部信息栏应为 360×70 的卡框铭牌（360×640 逻辑像素网格）', H.tb);
 check(H.k === '2', '360×640 逻辑画布应按设备像素整数倍缩放（360×640@2 时 --k 应为 2）', H.k);
@@ -630,6 +673,7 @@ const tank = await page.evaluate(() => {
     chipRect: cr ? [cr.width / sc, cr.height / sc].map((v) => Math.round(v)) : null,
     barSb: (() => { const b = document.getElementById('tankSb'); const t = b ? b.querySelector('.pxsb-thumb') : null; const trk = b ? b.querySelector('.pxsb-track') : null; const tr = trk ? trk.getBoundingClientRect() : null; const r = t ? t.getBoundingClientRect() : null; return b && r && tr ? { off: b.classList.contains('off'), trackW: Math.round(tr.width), trackH: Math.round(tr.height), thumbW: Math.round(r.width), thumbH: Math.round(r.height), trackClip: (getComputedStyle(trk).clipPath || '').slice(0, 44), thumbClip: (getComputedStyle(t).clipPath || '').slice(0, 44) } : null; })(),
     speeds: (window.__scene && typeof window.__scene.speeds === 'function') ? window.__scene.speeds() : null,
+    display: (window.__scene && typeof window.__scene.display === 'function') ? window.__scene.display() : null,
     err: (document.getElementById('err')?.textContent || '').slice(0, 160),
   };
 });
@@ -637,6 +681,9 @@ out.tank = tank;
 check(tank.view && tank.bar >= 1, '水族箱视图异常', tank);
 check(tank.cvBuf && tank.cvBuf[0] === 360 && tank.cvBuf[1] === 640 && tank.cvRect && tank.cvRect[0] === 0 && tank.cvRect[1] === 0 && tank.cvRect[2] === 360 && tank.cvRect[3] === 640, '水族箱画布应为 360×640 并 1:1 铺满逻辑画布（不再出现缩小/压扁）', tank);
 check(tank.chipRect && tank.chipRect[0] === 84 && tank.chipRect[1] === 52, '底栏鱼缩略应为 84×52（与缸内鱼 1:1 同颗粒）', tank.chipRect);
+const dmap = tank.display || {};
+const dRows = ['paracheirodon-innesi', 'carassius-auratus', 'pterophyllum-scalare', 'amphilophus-citrinellus', 'scleropages-formosus', 'potamotrygon-leopoldi'].map((id) => ({ id, px: dmap[id] && dmap[id].px, bw: dmap[id] && dmap[id].bodyW }));
+check(Object.keys(dmap).length === 24 && dRows[0].px === 20 && dRows[1].px === 20 && dRows[2].px === 40 && dRows[3].px === 80 && dRows[4].px === 80 && dRows[5].px === 80 && dRows.every((r) => Math.abs(r.bw - r.px) <= 2), '水族箱渲染层应报告 24 种鱼的显示长度（红绿灯/金鱼 20px、神仙鱼 40px、红魔鬼/龙鱼/黑白魟 80px）且可见体宽吻合', dRows);
 check(tank.barSb && !tank.barSb.off && tank.barSb.trackW >= 200 && tank.barSb.trackH === 6 && tank.barSb.thumbH === 4 && tank.barSb.thumbW >= 16 && tank.barSb.thumbW < tank.barSb.trackW, '水族箱底栏应显示像素风横向滚动条（6px 胶囊轨道 + 4px 按比例滑块）', tank.barSb);
 check(tank.barSb && /^polygon\(2px 0(px)?, calc\(100% - 2px\) 0(px)?/.test(tank.barSb.trackClip || '') && /^polygon\(1px 0(px)?, calc\(100% - 1px\) 0(px)?/.test(tank.barSb.thumbClip || ''), '横向像素滚动条两端应倒圆角（轨道 3 阶胶囊、滑块 1 阶收圆）', { trackClip: tank.barSb && tank.barSb.trackClip, thumbClip: tank.barSb && tank.barSb.thumbClip });
 const spv = tank.speeds ? Object.values(tank.speeds) : [];

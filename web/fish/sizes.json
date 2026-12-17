@@ -4,152 +4,201 @@
   "canvasH": 52,
   "cardScale": 2,
   "tankScale": 1,
-  "px": "1 sprite px = 1 canvas px"
+  "px": "1 sprite px = 1 canvas px",
+  "displayRule": "<=10cm->5cm; <=20cm->10cm; <=30cm->15cm; >30cm->20cm; displayPx = displayCm*4 (20/40/60/80)"
  },
  "sizes": {
   "paracheirodon-innesi": {
    "w": 84,
    "h": 52,
-   "bodyW": 40,
-   "bodyH": 19
+   "bodyW": 20,
+   "bodyH": 9,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "paracheirodon-axelrodi": {
    "w": 84,
    "h": 52,
-   "bodyW": 42,
-   "bodyH": 20
+   "bodyW": 20,
+   "bodyH": 10,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "hoplisoma-panda": {
    "w": 84,
    "h": 52,
-   "bodyW": 45,
-   "bodyH": 24
+   "bodyW": 20,
+   "bodyH": 11,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "hypancistrus-zebra": {
    "w": 84,
    "h": 52,
-   "bodyW": 47,
-   "bodyH": 24
+   "bodyW": 20,
+   "bodyH": 10,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "betta-splendens": {
    "w": 84,
    "h": 52,
-   "bodyW": 47,
-   "bodyH": 31
+   "bodyW": 20,
+   "bodyH": 13,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "amphilophus-citrinellus": {
    "w": 84,
    "h": 52,
-   "bodyW": 63,
-   "bodyH": 40
+   "bodyW": 80,
+   "bodyH": 51,
+   "displayCm": 20,
+   "displayPx": 80
   },
   "scleropages-formosus": {
    "w": 84,
    "h": 52,
    "bodyW": 80,
-   "bodyH": 27
+   "bodyH": 27,
+   "displayCm": 20,
+   "displayPx": 80
   },
   "carinotetraodon-travancoricus": {
    "w": 84,
    "h": 52,
-   "bodyW": 42,
-   "bodyH": 14
+   "bodyW": 20,
+   "bodyH": 7,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "potamotrygon-leopoldi": {
    "w": 84,
    "h": 52,
-   "bodyW": 30,
-   "bodyH": 48
+   "bodyW": 80,
+   "bodyH": 49,
+   "displayCm": 20,
+   "displayPx": 80
   },
   "carassius-auratus": {
    "w": 84,
    "h": 52,
-   "bodyW": 50,
-   "bodyH": 32
+   "bodyW": 20,
+   "bodyH": 13,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "danio-rerio": {
    "w": 84,
    "h": 52,
-   "bodyW": 43,
-   "bodyH": 15
+   "bodyW": 20,
+   "bodyH": 7,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "poecilia-reticulata": {
    "w": 84,
    "h": 52,
-   "bodyW": 46,
-   "bodyH": 24
+   "bodyW": 20,
+   "bodyH": 10,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "astronotus-ocellatus": {
    "w": 84,
    "h": 52,
-   "bodyW": 63,
-   "bodyH": 36
+   "bodyW": 80,
+   "bodyH": 45,
+   "displayCm": 20,
+   "displayPx": 80
   },
   "symphysodon-aequifasciatus": {
    "w": 84,
    "h": 52,
-   "bodyW": 52,
-   "bodyH": 48
+   "bodyW": 40,
+   "bodyH": 37,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "tanichthys-albonubes": {
    "w": 84,
    "h": 52,
-   "bodyW": 43,
-   "bodyH": 17
+   "bodyW": 20,
+   "bodyH": 8,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "trigonostigma-heteromorpha": {
    "w": 84,
    "h": 52,
-   "bodyW": 45,
-   "bodyH": 24
+   "bodyW": 20,
+   "bodyH": 11,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "hyphessobrycon-pulchripinnis": {
    "w": 84,
    "h": 52,
-   "bodyW": 43,
-   "bodyH": 23
+   "bodyW": 20,
+   "bodyH": 11,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "xiphophorus-maculatus": {
    "w": 84,
    "h": 52,
-   "bodyW": 45,
-   "bodyH": 26
+   "bodyW": 20,
+   "bodyH": 12,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "trichopodus-leerii": {
    "w": 84,
    "h": 52,
-   "bodyW": 51,
-   "bodyH": 30
+   "bodyW": 40,
+   "bodyH": 24,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "trichogaster-lalius": {
    "w": 84,
    "h": 52,
-   "bodyW": 50,
-   "bodyH": 33
+   "bodyW": 20,
+   "bodyH": 13,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "mikrogeophagus-ramirezi": {
    "w": 84,
    "h": 52,
-   "bodyW": 43,
-   "bodyH": 29
+   "bodyW": 20,
+   "bodyH": 13,
+   "displayCm": 5,
+   "displayPx": 20
   },
   "chromobotia-macracanthus": {
    "w": 84,
    "h": 52,
-   "bodyW": 65,
-   "bodyH": 32
+   "bodyW": 80,
+   "bodyH": 40,
+   "displayCm": 20,
+   "displayPx": 80
   },
   "pterophyllum-scalare": {
    "w": 84,
    "h": 52,
-   "bodyW": 45,
-   "bodyH": 48
+   "bodyW": 40,
+   "bodyH": 42,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "phractocephalus-hemioliopterus": {
    "w": 84,
    "h": 52,
-   "bodyW": 72,
-   "bodyH": 29
+   "bodyW": 80,
+   "bodyH": 32,
+   "displayCm": 20,
+   "displayPx": 80
   }
  }
 }

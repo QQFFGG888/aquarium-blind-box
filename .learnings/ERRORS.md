@@ -144,6 +144,7 @@
 
 | W48 | 删掉落定停顿后，验证脚本 `seek(2.92)`（旧 TOTAL 3.54 时是 hold 帧）会把时间夹到新 TOTAL=2.82，下一帧 `frame()` 见 `t>=TOTAL` 自动 `enterAmbient()` → 揭示页提前出现、动画层 `.ga-badge` 消失、`startXpSample` 在经验条已涨了若干格后才开始，主流程断言错位 | `seek()` 是「冻结时间轴渲染确定帧」的调试接口，不应触发真实播放结束的交棒。→ `frame()` 改为 `if (!frozen && t >= TOTAL) enterAmbient();`（真实播放 frozen=false 行为不变）；落定帧截图用 `seek(2.82)` 可稳定冻结在持卡+光效+标签画面。 |
 | W49 | 线上验证偶发两条经验条断言失败：升级场景缺 `0px` 或起始 `252px`（采样器 16ms 轮询漏掉仅 24ms 的状态）；同时段 ambient 每 33ms 重绘明显变卡 | ① 新增的 UR/SSR 环绕光效里 `ellipseFill` 贴身辉光每帧 ~430 次 fillRect + 光点偏多，软件渲染下主线程出现 >24ms 卡顿；② `startXpSample` 放在 `waitForSelector('#v-reveal.on')`/新增 handoff evaluate 之后才启动，而 `renderCard()` 同帧已开始经验条动画（首 tick 24ms），容易被晚采。→ ① 贴身辉光改 4 条矩形光带、halo 点 `64+halo*10`、冲击环 `96+i*14`；② 三处流程都把 `startXpSample` 提前到 `skip()` 之前就绪；翻级归零断言容忍 `≤10px` 的零位采样（仍要求 280px 后出现 ≤10px 且随后继续增长）。复跑两次线上均 `ok:true`。 |
+| W50 | 把按钮切角的 1px 细阶梯升级为 2px 台阶时，右/左下角公式写错导致边角出现外凸缺口（computed clipPath 里出现 `calc(100% - 2px) calc(100% - 2px), 100% calc(100% - 2px), 100% 100%` 之类错误连线） | 2px 台阶的角点必须「沿边先走 2px 再做垂直 2px」：右下角第 k 级横段终点 x = W-(k+1)*step（不是 W-(ch-(k+1)*step)，后者在 k=n-1 时算出 100% 造成跳到最右缘），左下角同理用 y = H-(k+1)*step；每个角循环 n=ch/step 次，且相邻重复点/首尾重复点要清理。→ 用生成器统一产出 9 处 clip-path（pack deep/mid/hi/field/ico、btnNext deep/mid/hi/field），改完在浏览器读 computed clipPath 前缀 + 放大截图核对四角对称。 |
 ---
 
 ## E-PROC 工具与流程

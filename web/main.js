@@ -7,7 +7,8 @@ import { TANK_W, TANK_H, createTank2D } from './tank2d.js';
 
 let canvas = document.getElementById('view');
 const BAND = { top: [0.15, 0.34], mid: [0.36, 0.58], bottom: [0.60, 0.74] };
-const SPEED = { 1: 4.2, 2: 5.0, 3: 5.8, 4: 6.6 };
+const SPEED = { 1: 3.0, 2: 3.4, 3: 3.8, 4: 4.2 };
+const speciesSpeed = (f) => SPEED[f.rarity] * (0.72 + 0.28 * (typeof f.speed === 'number' ? f.speed : 0.8));
 
 const state = {
   ui: null, app: null, scene: null, fallback: null,
@@ -169,7 +170,7 @@ async function buildGLScene(app, PIX) {
         const y = Math.round(H * (band[0] + (band[1] - band[0]) * hash1(i * 13 + 3, 9)));
         const kit = life.add(createPainted({ layer: play, name: 'surface', art: art[f.id], x, y, z: 0.30 }));
         kit.moveTo(x, y); kit.setFace(-dir);   // 鱼图原生朝左：face<0 才镜像
-        pool.push({ f, kit, x, y, px: x, py: y, dir, band, drift: hash1(i, 21) * 6.28, dirty: false });
+        pool.push({ f, kit, x, y, px: x, py: y, dir, band, spd: speciesSpeed(f), drift: hash1(i, 21) * 6.28, dirty: false });
       }
     }
     return pool.length;
@@ -191,7 +192,7 @@ async function buildGLScene(app, PIX) {
   function update(dt) {
     clock += dt;
     for (const o of pool) {
-      o.x += o.dir * SPEED[o.f.rarity] * dt;
+      o.x += o.dir * o.spd * dt;
       o.drift += dt * 0.30;
       o.y += Math.sin(o.drift) * 0.08;
       if (o.x > W - 10) { o.x = W - 10; o.dir = -1; o.kit.setFace(1); }    // 向左游：不镜像
@@ -335,6 +336,7 @@ function useFallback(ui) {
     rebuild: (t) => fb.rebuild(t),
     syncOnce: () => fb.redraw(),
     resize: (h) => fb.resize(h),
+    speeds: () => fb.speeds(),
   };
   window.__scene = state.scene;
   if (state.view === 'tank') fb.start();

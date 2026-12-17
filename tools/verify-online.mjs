@@ -131,6 +131,8 @@ const boot = await page.evaluate(() => ({
       layers: document.querySelectorAll('#packBtn .pb-l').length,
       txtColor: getComputedStyle(document.querySelector('#packBtn .pb-txt')).color,
       fieldBg: getComputedStyle(document.querySelector('#packBtn .pb-field')).backgroundColor,
+      fieldBgImg: getComputedStyle(document.querySelector('#packBtn .pb-field')).backgroundImage,
+      octClip: getComputedStyle(document.querySelector('#packBtn .pb-deep')).clipPath.startsWith('polygon'),
       rect: [r.left, r.top, r.width, r.height].map((v) => Math.round(v / sc)), hit: hit ? (hit.id || hit.className || hit.tagName) : null,
       txtInBtn: txt.left >= br.left && txt.right <= br.right && txt.top >= br.top && txt.bottom <= br.bottom,
       icoInField: ico.left >= field.left && ico.right <= field.right && ico.top >= field.top && ico.bottom <= field.bottom,
@@ -140,6 +142,24 @@ const boot = await page.evaluate(() => ({
 }));
 out.boot = boot;
 check(boot.ready, '主站未就绪 window.__ready', boot);
+// 荷兰凤凰鱼精灵应已重绘增艳（84×52，饱和度与亮度较旧版明显提高）
+const ram = await page.evaluate(async () => {
+  const im = new Image(); im.src = 'fish/mikrogeophagus-ramirezi.png';
+  await im.decode();
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  let n = 0, s = 0, b = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] > 0) {
+      const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+      s += mx ? (mx - mn) / mx : 0; b += (d[i] + d[i + 1] + d[i + 2]) / 3; n++;
+    }
+  }
+  return { w: im.naturalWidth, h: im.naturalHeight, sat: +(s / n).toFixed(3), bri: +(b / n).toFixed(1) };
+});
+out.ram = ram;
+check(ram.w === 84 && ram.h === 52 && ram.sat >= 0.36 && ram.bri >= 110, '荷兰凤凰鱼精灵应已重绘增艳（不再灰暗，饱和度≥0.36）', ram);
 const H = boot.header;
 check(H.tb && H.tb[0] === 0 && H.tb[1] === 0 && H.tb[2] === 360 && H.tb[3] === 70, '顶部信息栏应为 360×70 的卡框铭牌（360×640 逻辑像素网格）', H.tb);
 check(H.k === '2', '360×640 逻辑画布应按设备像素整数倍缩放（360×640@2 时 --k 应为 2）', H.k);
@@ -158,7 +178,7 @@ check(boot.hint.includes('捞网出卡'), '提示文案应更新为捞网出卡'
 check(boot.err === '', '页面 err 框非空', boot.err);
 check(!boot.plaque.exists && !boot.plaque.title, '卡池牌匾（第 1 期卡池 · 淡水鱼）应已删除', boot.plaque);
 check(boot.corners === 4, '舞台四角角饰数量应为 4', boot.corners);
-check(boot.packWrap && boot.packWrap[0] === 60 && boot.packWrap[1] === 172 && boot.packWrap[2] === 240 && boot.packWrap[3] === 240, '卡包舞台应在舞台内整数居中（360×640 时 60,172,240,240）', boot.packWrap);
+check(boot.packWrap && boot.packWrap[0] === 60 && boot.packWrap[1] === 168 && boot.packWrap[2] === 240 && boot.packWrap[3] === 240, '卡包舞台应在舞台内整数居中（360×640 时 60,168,240,240）', boot.packWrap);
 check(boot.fx.rays === 3 && boot.fx.sparks === 6 && boot.fx.bubs === 8 && boot.fx.animated >= 15, '抽卡静态背景 UX 动效（光柱/星芒/气泡）未就绪', boot.fx);
 check(boot.noScrollbar, '图鉴 / 水族箱底栏不应显示浏览器原生滚动条（scrollbar-width:none）');
 check(boot.stage && boot.stage.frames === 24 && boot.stage.fps === 8 && boot.stage.running === true, '旋转卡包舞台未就绪', boot.stage);
@@ -167,8 +187,9 @@ check(boot.quota.exists && boot.quota.pipsTotal === 5 && boot.quota.pipsOn === 5
 // 开启卡包按钮：无锯齿的阶梯圆角按钮（深海蓝描边 + 海蓝浮雕框 + 奶白竖褶面板 + 软包徽 + 副文案），整按钮命中可点
 check(boot.btn.txt === '开启卡包' && boot.btn.sub === '消耗 1 个', '开启卡包按钮文案不符（副文案应为「消耗 1 个」）', boot.btn);
 check(boot.btn.zigs === 0 && boot.btn.layers === 3 && boot.btn.icoSize[0] >= 12 && boot.btn.icoSize[1] === 23, '开启卡包按钮不应再有锯齿（pb-zig），且三层海蓝框/软包徽 17×23 应完整', boot.btn);
-check(boot.btn.txtColor === 'rgb(10, 49, 86)' && boot.btn.fieldBg === 'rgb(255, 249, 232)', '开启卡包按钮应为深海蓝字 + 奶白面板（新配色）', boot.btn);
-check(boot.btn.rect[2] === 240 && boot.btn.rect[3] === 60 && boot.btn.txtInBtn && boot.btn.icoInField && boot.btn.hit === 'packBtn', '开启卡包按钮尺寸 240×60/内部布局/命中异常', boot.btn);
+check(boot.btn.txtColor === 'rgb(255, 249, 232)' && boot.btn.fieldBg === 'rgb(16, 57, 92)', '开启卡包按钮应为奶白字 + 深蓝卡框面板（卡牌边框同语言新配色）', boot.btn);
+check(boot.btn.octClip && boot.btn.fieldBgImg.length > 0 && !/repeating-linear-gradient/.test(boot.btn.fieldBgImg), '开启卡包按钮应为八边形阶梯切角边框，且面板不再使用条纹填充', { oct: boot.btn.octClip, bgImg: boot.btn.fieldBgImg });
+check(boot.btn.rect[2] === 240 && boot.btn.rect[3] === 66 && boot.btn.txtInBtn && boot.btn.icoInField && boot.btn.hit === 'packBtn', '开启卡包按钮尺寸 240×66/内部布局/命中异常', boot.btn);
 const bootOwned = parseInt(boot.dexN, 10) || 0;
 // 旋转动画推进：约 0.75s 后帧号应变化、clock 递增
 const s1 = boot.stage;
@@ -402,6 +423,9 @@ const dex = await page.evaluate(() => {
     hudDex: document.getElementById('dexN')?.textContent || '', dexTot: document.getElementById('dexTot')?.textContent || '',
     dexFill: document.getElementById('dexFill')?.style.width || '',
     hudPack: document.getElementById('packN')?.textContent || '',
+    names: document.querySelectorAll('#dex .dx .nm, #dex .dx .lt').length,
+    cellText: first ? (first.textContent || '').trim() : '',
+    cellH: first ? Math.round(first.getBoundingClientRect().height / sc) : 0,
   };
 });
 out.dex = dex;
@@ -417,6 +441,17 @@ check(dex.cols === 4, '图鉴应为 4 列', dex.cols);
 check(dex.firstBg === 'rgba(0, 0, 0, 0)' && dex.firstBorder === 0 && dex.firstPadL === 0, '图鉴卡片不应再垫底色块/边框/内边距（裸卡相邻排列）', { bg: dex.firstBg, border: dex.firstBorder, pad: dex.firstPadL });
 check(dex.dxTop >= 70, '图鉴首排不应被顶栏遮挡（顶部应 ≥ 70 逻辑像素）', dex.dxTop);
 check(dex.firstRect && dex.firstRect[0] === 26 && dex.firstRect[1] === 78 && dex.firstRect[2] === 68 && dex.firstRect[3] === 92, '图鉴缩略显示尺寸应为 68×92（1:1 颗粒，首卡 26,78）', dex.firstRect);
+check(dex.names === 0 && dex.cellText === '' && dex.cellH === 92, '图鉴卡片下方不应再显示鱼类名称/拉丁名（无文字裸卡）', { names: dex.names, text: dex.cellText, h: dex.cellH });
+// 自定义像素滚动条（图鉴纵向）：可见、滑块按比例、滚动时跟随移动
+const sbA = await page.evaluate(() => { const b = document.getElementById('dexSb'); const t = b ? b.querySelector('.pxsb-thumb') : null; const tr = b ? b.querySelector('.pxsb-track').getBoundingClientRect() : null; const r = t ? t.getBoundingClientRect() : null; return b && r && tr ? { off: b.classList.contains('off'), trackW: Math.round(tr.width), thumbH: Math.round(r.height), thumbTop: Math.round(r.top) } : null; });
+await page.evaluate(() => { document.getElementById('dex').scrollTop = 150; });
+await sleep(180);
+const sbB = await page.evaluate(() => { const t = document.querySelector('#dexSb .pxsb-thumb'); const r = t.getBoundingClientRect(); return { top: Math.round(r.top), tf: t.style.transform }; });
+out.pxscroll = { dex: { a: sbA, b: sbB } };
+check(sbA && !sbA.off && sbA.trackW === 4 && sbA.thumbH >= 16 && sbA.thumbH < 556, '图鉴应显示像素风纵向滚动条（4px 轨道 + 按比例滑块）', sbA);
+check(sbB.top > sbA.thumbTop && /translateY\(/.test(sbB.tf), '图鉴滚动后像素滚动条滑块应跟随移动', { a: sbA, b: sbB });
+await page.evaluate(() => { document.getElementById('dex').scrollTop = 0; });
+await sleep(150);
 await page.screenshot({ path: 'shots/online-dex.png' });
 
 // ── 5) 水族箱视图 ──
@@ -434,6 +469,8 @@ const tank = await page.evaluate(() => {
     cvBuf: cv ? [cv.width, cv.height] : null,
     cvRect: r ? [r.left, r.top, r.width, r.height].map((v) => Math.round(v / sc)) : null,
     chipRect: cr ? [cr.width / sc, cr.height / sc].map((v) => Math.round(v)) : null,
+    barSb: (() => { const b = document.getElementById('tankSb'); const t = b ? b.querySelector('.pxsb-thumb') : null; const tr = b ? b.querySelector('.pxsb-track').getBoundingClientRect() : null; const r = t ? t.getBoundingClientRect() : null; return b && r && tr ? { off: b.classList.contains('off'), trackW: Math.round(tr.width), thumbW: Math.round(r.width) } : null; })(),
+    speeds: (window.__scene && typeof window.__scene.speeds === 'function') ? window.__scene.speeds() : null,
     err: (document.getElementById('err')?.textContent || '').slice(0, 160),
   };
 });
@@ -441,6 +478,9 @@ out.tank = tank;
 check(tank.view && tank.bar >= 1, '水族箱视图异常', tank);
 check(tank.cvBuf && tank.cvBuf[0] === 360 && tank.cvBuf[1] === 640 && tank.cvRect && tank.cvRect[0] === 0 && tank.cvRect[1] === 0 && tank.cvRect[2] === 360 && tank.cvRect[3] === 640, '水族箱画布应为 360×640 并 1:1 铺满逻辑画布（不再出现缩小/压扁）', tank);
 check(tank.chipRect && tank.chipRect[0] === 84 && tank.chipRect[1] === 52, '底栏鱼缩略应为 84×52（与缸内鱼 1:1 同颗粒）', tank.chipRect);
+check(tank.barSb && !tank.barSb.off && tank.barSb.trackW >= 200 && tank.barSb.thumbW >= 16 && tank.barSb.thumbW < tank.barSb.trackW, '水族箱底栏应显示像素风横向滚动条（按比例滑块）', tank.barSb);
+const spv = tank.speeds ? Object.values(tank.speeds) : [];
+check(spv.length >= 1 && spv.every((v) => v >= 2.4) && spv.some((v) => v >= 3.0) && new Set(spv.map((v) => v.toFixed(3))).size >= 2, '缸内鱼速应整体提高且各鱼种存在细微差异', tank.speeds);
 check(tank.err === '', '水族箱 err 非空', tank.err);
 await page.screenshot({ path: 'shots/online-tank.png' });
 
@@ -546,7 +586,7 @@ out.zeroPack = { boot: z0 };
 check(z0.packN === '0', '零卡包存档应显示 0 包', z0);
 check(z0.qLeft === 5 && z0.pipsOn === 5 && !z0.qDisabled, '旧存档迁移后应直接获得满额 5 格可领取额度', z0);
 check(/disabled/.test(z0.packCls) && z0.packSub.includes('先领取额度'), '零卡包时开包按钮应置灰并提示先领取额度', z0);
-check(z0.packRect[2] === 240 && z0.packRect[3] === 60 && z0.packHit === 'packBtn', '零卡包置灰按钮仍应保持结构尺寸 240×60 并可点击提示', z0);
+check(z0.packRect[2] === 240 && z0.packRect[3] === 66 && z0.packHit === 'packBtn', '零卡包置灰按钮仍应保持结构尺寸 240×66 并可点击提示', z0);
 check(z0.sPackAlert === true && z0.packSub === '卡包已用完 · 先领取额度', '零卡包时顶栏「卡包」信息盒应转珊瑚告警（.alert）', { alert: z0.sPackAlert, sub: z0.packSub });
 check(z0.lv === '2' && z0.lvPipsOn === 2 && z0.dex === '4' && z0.dexTot === '/24' && z0.dexFill === '16.7%', '老存档 opened=5 时：等级应为 2、菱点 2 颗亮、图鉴 4/24', { lv: z0.lv, pips: z0.lvPipsOn, dex: z0.dex, tot: z0.dexTot, fill: z0.dexFill });
 check(/need/.test(z0.quotaCls), '零卡包时额度条应高亮引导（need）', z0.quotaCls);
@@ -633,7 +673,7 @@ out.tall = { boot: tall0 };
 check(tall0.k === '3' && tall0.H === '640px' && tall0.logical[0] === 360 && tall0.logical[1] === 640, '高屏 360×800@3 应保持 360×640 逻辑画布（9:16 比例不变）并按整数 3× 放大', tall0);
 check(tall0.rect[0] === 0 && tall0.rect[1] === 80 && tall0.rect[2] === 360 && tall0.rect[3] === 640, '高屏下 360×640 画布应整数居中显示（上下各留 80px 空余，不拉伸变形）', tall0);
 check(tall0.backdrop && tall0.backdrop.covers && tall0.backdrop.bg, '高屏上下空余应露出自绘低明度蓝色叠底背景（#backdrop 铺满视口）', tall0);
-check(tall0.wrap && tall0.wrap[1] === 172 && tall0.wrap[3] === 240 && tall0.btn && tall0.btn[1] === 560 && tall0.btn[3] === 60, '高屏下卡包舞台应在 360×640 画布内整数居中（y=172）', tall0);
+check(tall0.wrap && tall0.wrap[1] === 168 && tall0.wrap[3] === 240 && tall0.btn && tall0.btn[1] === 552 && tall0.btn[3] === 66, '高屏下卡包舞台应在 360×640 画布内整数居中（y=168）', tall0);
 await tpage.click('#packBtn');
 await tpage.waitForSelector('#gachaFx.on canvas.gacha-canvas', { timeout: 8000 });
 await tpage.waitForFunction(() => !!window.__packAnim, null, { timeout: 8000 }).catch(() => {});

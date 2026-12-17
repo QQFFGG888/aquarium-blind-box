@@ -298,62 +298,59 @@ img, canvas { image-rendering: pixelated; }
 #packWrap { position: relative; z-index: 1; width: 240px; height: 240px; flex: 0 0 auto; }
 #packCanvas { position: absolute; left: 0; top: 0; display: block; width: 240px; height: 240px; z-index: 1; }
 
-/* ───────── 开启卡包按钮：无锯齿的阶梯圆角按钮 —— 深海蓝描边 + 海蓝浮雕框 + 奶白竖褶面板 ───────── */
+/* ───────── 开启卡包按钮：与卡牌边框同语言的八边形浮雕边框（阶梯切角 10px，无条纹填充） ─────────
+   层次：深海蓝外描边 1px → 海蓝高光浮雕边 2px（上/左亮、下/右暗）→ 内暗线 1px → 内亮饰线 1px → 深海蓝面板（斜光） */
 .packbtn {
   position: relative; z-index: 2; display: block; flex: 0 0 auto;
-  width: 240px; height: 60px; padding: 0; border: 0; background: none; cursor: pointer;
+  width: 240px; height: 66px; padding: 0; border: 0; background: none; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   filter: drop-shadow(0 3px 0 rgba(2, 12, 14, .66));
   transition: transform .1s steps(2), filter .1s;
 }
-/* 主体：三层框（深蓝外描边 1px → 暗蓝框 1px → 亮海蓝浮雕 2px）+ 奶白面板（内缩 4px） */
 .packbtn .pb-l { position: absolute; display: block; pointer-events: none; }
-.packbtn .pb-l, .packbtn .pb-field {
-  clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 1px, calc(100% - 5px) 1px, calc(100% - 5px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 5px, calc(100% - 1px) 5px, calc(100% - 1px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 1px) calc(100% - 6px), calc(100% - 1px) calc(100% - 5px), calc(100% - 2px) calc(100% - 5px), calc(100% - 2px) calc(100% - 4px), calc(100% - 3px) calc(100% - 4px), calc(100% - 3px) calc(100% - 3px), calc(100% - 4px) calc(100% - 3px), calc(100% - 4px) calc(100% - 2px), calc(100% - 5px) calc(100% - 2px), calc(100% - 5px) calc(100% - 1px), calc(100% - 6px) calc(100% - 1px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 1px), 5px calc(100% - 1px), 5px calc(100% - 2px), 4px calc(100% - 2px), 4px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 4px), 2px calc(100% - 4px), 2px calc(100% - 5px), 1px calc(100% - 5px), 1px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 1px 6px, 1px 5px, 2px 5px, 2px 4px, 3px 4px, 3px 3px, 4px 3px, 4px 2px, 5px 2px, 5px 1px, 6px 1px);
+.packbtn .pb-deep { inset: 0; background: #04162a; clip-path: polygon(10px 0, calc(100% - 10px) 0, calc(100% - 10px) 1px, calc(100% - 9px) 1px, calc(100% - 9px) 2px, calc(100% - 8px) 2px, calc(100% - 8px) 3px, calc(100% - 7px) 3px, calc(100% - 7px) 4px, calc(100% - 6px) 4px, calc(100% - 6px) 5px, calc(100% - 5px) 5px, calc(100% - 5px) 6px, calc(100% - 4px) 6px, calc(100% - 4px) 7px, calc(100% - 3px) 7px, calc(100% - 3px) 8px, calc(100% - 2px) 8px, calc(100% - 2px) 9px, calc(100% - 1px) 9px, calc(100% - 1px) 10px, calc(100% - 0px) 10px, 100% calc(100% - 10px), calc(100% - 1px) calc(100% - 10px), calc(100% - 1px) calc(100% - 9px), calc(100% - 2px) calc(100% - 9px), calc(100% - 2px) calc(100% - 8px), calc(100% - 3px) calc(100% - 8px), calc(100% - 3px) calc(100% - 7px), calc(100% - 4px) calc(100% - 7px), calc(100% - 4px) calc(100% - 6px), calc(100% - 5px) calc(100% - 6px), calc(100% - 5px) calc(100% - 5px), calc(100% - 6px) calc(100% - 5px), calc(100% - 6px) calc(100% - 4px), calc(100% - 7px) calc(100% - 4px), calc(100% - 7px) calc(100% - 3px), calc(100% - 8px) calc(100% - 3px), calc(100% - 8px) calc(100% - 2px), calc(100% - 9px) calc(100% - 2px), calc(100% - 9px) calc(100% - 1px), calc(100% - 10px) calc(100% - 1px), calc(100% - 10px) calc(100% - 0px), 10px 100%, 1px calc(100% - 10px), 1px calc(100% - 9px), 2px calc(100% - 9px), 2px calc(100% - 8px), 3px calc(100% - 8px), 3px calc(100% - 7px), 4px calc(100% - 7px), 4px calc(100% - 6px), 5px calc(100% - 6px), 5px calc(100% - 5px), 6px calc(100% - 5px), 6px calc(100% - 4px), 7px calc(100% - 4px), 7px calc(100% - 3px), 8px calc(100% - 3px), 8px calc(100% - 2px), 9px calc(100% - 2px), 9px calc(100% - 1px), 10px calc(100% - 1px), 10px calc(100% - 0px), 0 calc(100% - 10px), 0px 10px, 0px 9px, 1px 9px, 1px 8px, 2px 8px, 2px 7px, 3px 7px, 3px 6px, 4px 6px, 4px 5px, 5px 5px, 5px 4px, 6px 4px, 6px 3px, 7px 3px, 7px 2px, 8px 2px, 8px 1px, 9px 1px, 9px 0px); }
+.packbtn .pb-mid {
+  inset: 1px; background: #2f7fb4; clip-path: polygon(9px 0, calc(100% - 9px) 0, calc(100% - 9px) 1px, calc(100% - 8px) 1px, calc(100% - 8px) 2px, calc(100% - 7px) 2px, calc(100% - 7px) 3px, calc(100% - 6px) 3px, calc(100% - 6px) 4px, calc(100% - 5px) 4px, calc(100% - 5px) 5px, calc(100% - 4px) 5px, calc(100% - 4px) 6px, calc(100% - 3px) 6px, calc(100% - 3px) 7px, calc(100% - 2px) 7px, calc(100% - 2px) 8px, calc(100% - 1px) 8px, calc(100% - 1px) 9px, calc(100% - 0px) 9px, 100% calc(100% - 9px), calc(100% - 1px) calc(100% - 9px), calc(100% - 1px) calc(100% - 8px), calc(100% - 2px) calc(100% - 8px), calc(100% - 2px) calc(100% - 7px), calc(100% - 3px) calc(100% - 7px), calc(100% - 3px) calc(100% - 6px), calc(100% - 4px) calc(100% - 6px), calc(100% - 4px) calc(100% - 5px), calc(100% - 5px) calc(100% - 5px), calc(100% - 5px) calc(100% - 4px), calc(100% - 6px) calc(100% - 4px), calc(100% - 6px) calc(100% - 3px), calc(100% - 7px) calc(100% - 3px), calc(100% - 7px) calc(100% - 2px), calc(100% - 8px) calc(100% - 2px), calc(100% - 8px) calc(100% - 1px), calc(100% - 9px) calc(100% - 1px), calc(100% - 9px) calc(100% - 0px), 9px 100%, 1px calc(100% - 9px), 1px calc(100% - 8px), 2px calc(100% - 8px), 2px calc(100% - 7px), 3px calc(100% - 7px), 3px calc(100% - 6px), 4px calc(100% - 6px), 4px calc(100% - 5px), 5px calc(100% - 5px), 5px calc(100% - 4px), 6px calc(100% - 4px), 6px calc(100% - 3px), 7px calc(100% - 3px), 7px calc(100% - 2px), 8px calc(100% - 2px), 8px calc(100% - 1px), 9px calc(100% - 1px), 9px calc(100% - 0px), 0 calc(100% - 9px), 0px 9px, 0px 8px, 1px 8px, 1px 7px, 2px 7px, 2px 6px, 3px 6px, 3px 5px, 4px 5px, 4px 4px, 5px 4px, 5px 3px, 6px 3px, 6px 2px, 7px 2px, 7px 1px, 8px 1px, 8px 0px);
+  box-shadow: inset 0 2px 0 #a8dcf5, inset 2px 0 0 #6ec0e8, inset 0 -2px 0 #0d2c4d, inset -2px 0 0 #1b5a8e;
 }
-.packbtn .pb-deep { top: 0; bottom: 0; left: 0; right: 0; background: #082236; }
-.packbtn .pb-mid { top: 1px; bottom: 1px; left: 1px; right: 1px; background: #0d2c4d; }
-.packbtn .pb-hi {
-  top: 2px; bottom: 2px; left: 2px; right: 2px; background: #4aa0d2;
-  box-shadow: inset 0 2px 0 #a8dcf5, inset 0 -2px 0 #1e5f94, inset 2px 0 0 rgba(168, 220, 245, .55), inset -2px 0 0 rgba(13, 44, 77, .55);
-}
+.packbtn .pb-hi { inset: 3px; background: #082236; clip-path: polygon(7px 0, calc(100% - 7px) 0, calc(100% - 7px) 1px, calc(100% - 6px) 1px, calc(100% - 6px) 2px, calc(100% - 5px) 2px, calc(100% - 5px) 3px, calc(100% - 4px) 3px, calc(100% - 4px) 4px, calc(100% - 3px) 4px, calc(100% - 3px) 5px, calc(100% - 2px) 5px, calc(100% - 2px) 6px, calc(100% - 1px) 6px, calc(100% - 1px) 7px, calc(100% - 0px) 7px, 100% calc(100% - 7px), calc(100% - 1px) calc(100% - 7px), calc(100% - 1px) calc(100% - 6px), calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 5px), calc(100% - 3px) calc(100% - 5px), calc(100% - 3px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 3px), calc(100% - 5px) calc(100% - 3px), calc(100% - 5px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) calc(100% - 1px), calc(100% - 7px) calc(100% - 1px), calc(100% - 7px) calc(100% - 0px), 7px 100%, 1px calc(100% - 7px), 1px calc(100% - 6px), 2px calc(100% - 6px), 2px calc(100% - 5px), 3px calc(100% - 5px), 3px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 3px), 5px calc(100% - 3px), 5px calc(100% - 2px), 6px calc(100% - 2px), 6px calc(100% - 1px), 7px calc(100% - 1px), 7px calc(100% - 0px), 0 calc(100% - 7px), 0px 7px, 0px 6px, 1px 6px, 1px 5px, 2px 5px, 2px 4px, 3px 4px, 3px 3px, 4px 3px, 4px 2px, 5px 2px, 5px 1px, 6px 1px, 6px 0px); }
 .packbtn .pb-field {
-  position: absolute; top: 4px; bottom: 4px; left: 4px; right: 4px; overflow: hidden;
+  position: absolute; inset: 4px; overflow: hidden; clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 1px, calc(100% - 5px) 1px, calc(100% - 5px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 5px, calc(100% - 1px) 5px, calc(100% - 1px) 6px, calc(100% - 0px) 6px, 100% calc(100% - 6px), calc(100% - 1px) calc(100% - 6px), calc(100% - 1px) calc(100% - 5px), calc(100% - 2px) calc(100% - 5px), calc(100% - 2px) calc(100% - 4px), calc(100% - 3px) calc(100% - 4px), calc(100% - 3px) calc(100% - 3px), calc(100% - 4px) calc(100% - 3px), calc(100% - 4px) calc(100% - 2px), calc(100% - 5px) calc(100% - 2px), calc(100% - 5px) calc(100% - 1px), calc(100% - 6px) calc(100% - 1px), calc(100% - 6px) calc(100% - 0px), 6px 100%, 1px calc(100% - 6px), 1px calc(100% - 5px), 2px calc(100% - 5px), 2px calc(100% - 4px), 3px calc(100% - 4px), 3px calc(100% - 3px), 4px calc(100% - 3px), 4px calc(100% - 2px), 5px calc(100% - 2px), 5px calc(100% - 1px), 6px calc(100% - 1px), 6px calc(100% - 0px), 0 calc(100% - 6px), 0px 6px, 0px 5px, 1px 5px, 1px 4px, 2px 4px, 2px 3px, 3px 3px, 3px 2px, 4px 2px, 4px 1px, 5px 1px, 5px 0px);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  background-color: #fff9e8;
-  background-image: repeating-linear-gradient(90deg, #fff9e8 0 5px, #f0e3c4 5px 10px);
-  box-shadow: inset 0 0 0 1px #bea97c, inset 0 2px 0 0 rgba(8, 34, 54, .10), inset 0 -2px 0 0 rgba(255, 249, 232, .35);
+  background-color: #10395c;
+  background-image: linear-gradient(118deg, transparent 0 42%, rgba(168, 220, 245, .10) 42% 55%, transparent 55% 100%);
+  box-shadow: inset 0 0 0 1px #4aa0d2, inset 0 2px 0 3px rgba(168, 220, 245, .12), inset 0 -2px 0 3px rgba(4, 16, 32, .40);
   pointer-events: none;
 }
 .packbtn .pb-row { position: relative; display: flex; align-items: center; gap: 7px; height: 24px; }
-/* 迷你软包徽：奶白描边 + 海蓝身 + 珊瑚橙菱徽（全部阶梯圆角，无锯齿） */
+/* 迷你卡框徽：海蓝金属边 + 深海蓝芯 + 珊瑚橙菱徽（阶梯圆角，无锯齿） */
 .packbtn .pb-ico {
   position: relative; display: block; width: 17px; height: 23px; margin-top: 1px; flex: 0 0 auto;
-  background-color: #f0e3c4;
+  background-color: #a8dcf5;
   clip-path: polygon(2px 0, 15px 0, 15px 1px, 16px 1px, 16px 2px, 17px 2px, 17px 21px, 16px 21px, 16px 22px, 15px 22px, 15px 23px, 2px 23px, 2px 22px, 1px 22px, 1px 21px, 0 21px, 0 2px, 1px 2px, 1px 1px, 2px 1px);
 }
 .packbtn .pb-ico::before {
-  content: ""; position: absolute; left: 2px; right: 2px; top: 2px; bottom: 2px;
-  background-color: #1e5f94;
-  background-image: linear-gradient(180deg, #4aa0d2 0%, #1e5f94 46%, #164a78 100%);
-  box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #0d2c4d;
+  content: ""; position: absolute; left: 1px; right: 1px; top: 1px; bottom: 1px;
+  background-color: #2f7fb4;
+  background-image: linear-gradient(180deg, #6ec0e8 0%, #2f7fb4 46%, #164a78 100%);
+  box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #0d2c4d, inset 1px 0 0 rgba(168, 220, 245, .55), inset -1px 0 0 rgba(13, 44, 77, .55);
 }
 .packbtn .pb-ico::after {
   content: ""; position: absolute; left: 6px; top: 9px; width: 5px; height: 5px;
-  background: linear-gradient(135deg, #ffb29a 0 40%, #fc7f60 40% 70%, #ce4a34 70% 100%);
+  background: linear-gradient(135deg, #ffd0bc 0 40%, #fc7f60 40% 70%, #ce4a34 70% 100%);
   clip-path: polygon(2px 0, 3px 0, 3px 1px, 4px 1px, 4px 2px, 5px 2px, 5px 3px, 4px 3px, 4px 4px, 3px 4px, 3px 5px, 2px 5px, 2px 4px, 1px 4px, 1px 3px, 0 3px, 0 2px, 1px 2px, 1px 1px, 2px 1px);
 }
 .packbtn .pb-txt {
-  font-size: 24px; font-weight: 400; letter-spacing: 2px; line-height: 24px; height: 24px; color: #0a3156;
-  text-shadow: 0 2px 0 #9bd2ee, 1px 0 0 rgba(255, 249, 232, .9), -1px 0 0 rgba(255, 249, 232, .9), 0 -1px 0 rgba(255, 249, 232, .9);
+  font-size: 24px; font-weight: 400; letter-spacing: 2px; line-height: 24px; height: 24px; color: #fff9e8;
+  text-shadow: 1px 0 0 #03101f, -1px 0 0 #03101f, 0 -1px 0 #03101f, 0 1px 0 #03101f, 1px 1px 0 #03101f, -1px 1px 0 #03101f, 1px -1px 0 #03101f, -1px -1px 0 #03101f, 0 2px 0 #03101f;
 }
-.packbtn .pb-sub { font-size: 12px; letter-spacing: 1px; line-height: 12px; height: 12px; color: #1d5780; text-shadow: 0 1px 0 rgba(255, 249, 232, .75); }
+.packbtn .pb-sub { font-size: 12px; letter-spacing: 1px; line-height: 12px; height: 12px; color: #a9d8ef; text-shadow: 1px 1px 0 #03101f; }
 .packbtn:active { transform: translateY(2px); filter: drop-shadow(0 1px 0 rgba(2, 12, 14, .66)); }
 .packbtn.busy { pointer-events: none; }
-.packbtn.busy .pb-field { filter: brightness(.93) saturate(.92); }
-.packbtn.disabled { filter: grayscale(.5) brightness(.74) saturate(.55) drop-shadow(0 3px 0 rgba(2, 12, 14, .55)); cursor: pointer; }
+.packbtn.busy .pb-field { filter: brightness(.9) saturate(.92); }
+.packbtn.disabled { filter: grayscale(.55) brightness(.72) saturate(.5) drop-shadow(0 3px 0 rgba(2, 12, 14, .55)); cursor: pointer; }
 .packbtn.pulse { animation: pbPulse .45s steps(3); }
-@keyframes pbPulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes pbPulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } } 50% { transform: translateY(-2px); } }
 
 #hint { position: relative; z-index: 2; font-size: 12px; line-height: 12px; letter-spacing: 0; color: #9fcbe4; }
 
@@ -444,7 +441,7 @@ img, canvas { image-rendering: pixelated; }
   align-content: start;
 }
 .dx {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  position: relative; display: flex; flex-direction: column; align-items: center;
   padding: 0; background: none; border: 0; box-shadow: none; background-image: none;
   cursor: pointer; transition: transform .12s steps(3);
 }
@@ -456,9 +453,6 @@ img, canvas { image-rendering: pixelated; }
   filter: drop-shadow(1px 2px 0 rgba(4, 10, 22, .55));
 }
 .dx.lock .th15 img { filter: grayscale(1) brightness(.42) contrast(1.05) opacity(.62) drop-shadow(1px 2px 0 rgba(4, 10, 22, .4)); }
-.dx .nm, .dx .lt { width: 100%; padding-left: 1px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dx .nm { font-size: 12px; line-height: 12px; color: #dceefb; }
-.dx .lt { font-size: 12px; line-height: 12px; color: #8fbcd8; }
 .dx.lock { opacity: .55; filter: grayscale(.85); cursor: default; }
 .dx.lock:hover { transform: none; }
 
@@ -502,6 +496,21 @@ img, canvas { image-rendering: pixelated; }
   display: block; outline: none; position: relative; z-index: 1;
   width: 360px; height: 640px;
 }
+
+/* ═══════════ 像素风轻量滚动条（图鉴纵向 #dexSb / 水族箱底栏横向 #tankSb）：4px 轨道 + 4px 滑块 ═══════════ */
+.pxsb { position: absolute; z-index: 9; }
+.pxsb.off { display: none; }
+.pxsb .pxsb-track { position: absolute; inset: 0; display: block; background: #03101f; box-shadow: inset 0 0 0 1px #0d3050; }
+.pxsb .pxsb-thumb {
+  position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%;
+  background: #4aa0d2;
+  box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #1e5f94, inset 1px 0 0 #6ec0e8, inset -1px 0 0 #0d2c4d;
+  cursor: pointer; touch-action: none;
+}
+.pxsb.vsb { right: 2px; top: 6px; bottom: 8px; width: 4px; }
+.pxsb.vsb .pxsb-thumb { height: 16px; }
+.pxsb.hsb { left: 12px; right: 12px; bottom: 2px; height: 4px; }
+.pxsb.hsb .pxsb-thumb { width: 16px; height: 4px; box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #1e5f94; }
 /* ═══════════ 水族箱底栏（已收集鱼种 · 可勾选入缸，鱼缩略 84×52 与缸内同颗粒） ═══════════ */
 #tankBar {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;

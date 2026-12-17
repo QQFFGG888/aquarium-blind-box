@@ -621,7 +621,7 @@ function drawBig(card, img, sil) {
   ornLine(386, th, 2);
 }
 
-// ============================ 缩略卡 68×92：只显示鱼图 / 稀有度 / 鱼种名 ============================
+// ============================ 缩略卡 68×92：只显示鱼图 / 稀有度 / 装饰名牌（不写鱼名与拉丁名） ============================
 function drawThumb(card, img, sil) {
   const th = THEMES[card.rar];
   rrect(0, 0, TW, TH, 8, th.out);
@@ -659,7 +659,8 @@ function drawThumb(card, img, sil) {
   R(10, 57, TW - 20, 1, th.plateHi);
   R(10, 80, TW - 20, 1, th.plateLo);
   diam(11, 61, 1, th.plateStud); diam(TW - 12, 61, 1, th.plateStud);
-  drawText(card.short || card.name, TW >> 1, 62, '#ffffff', { size: 12, align: 'center', shadow: th.textOut });
+  // 名牌只保留像素菱形饰，不再绘制鱼种名 / 拉丁名（图鉴裸卡不显示文字）
+  diam(TW >> 1, 69, 2, th.plateStud); diam((TW >> 1) - 8, 69, 1, th.plateStud); diam((TW >> 1) + 8, 69, 1, th.plateStud);
 }
 
 // ============================ 背景与页面 ============================

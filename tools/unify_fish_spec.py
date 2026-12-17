@@ -13,7 +13,26 @@
 """
 import os
 import json
-from PIL import Image, ImageFilter
+import numpy as np
+from PIL import Image, ImageEnhance, ImageFilter
+
+# 个别鱼种重绘增艳（只对这些鱼种生效；其余走原管线）
+BOOST = {
+    'mikrogeophagus-ramirezi': {'sat': 1.35, 'bri': 1.06, 'con': 1.12, 'blue': 0.6, 'warm': 0.18, 'colors': 24, 'sharp': 60},
+}
+
+
+def boost_hsv(rgb, opt):
+    arr = np.asarray(rgb.convert('RGB')).astype(float) / 255.0
+    hsv = np.array(Image.fromarray((arr * 255).astype('uint8')).convert('HSV')).astype(float) / 255.0
+    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    blue = np.exp(-((h - 0.56) / 0.10) ** 2)
+    warm = np.exp(-((h - 0.13) / 0.06) ** 2)
+    s2 = np.clip(s * opt['sat'] * (1 + opt.get('blue', 0) * blue + opt.get('warm', 0) * warm), 0, 1)
+    v2 = np.clip(v * opt['bri'] * (1 + 0.06 * warm), 0, 1)
+    out = np.stack([h, s2, v2], axis=-1)
+    rgb2 = Image.fromarray((out * 255).astype('uint8'), 'HSV').convert('RGB')
+    return ImageEnhance.Contrast(rgb2).enhance(opt['con'])
 
 SRC = 'assets/ref'
 OUT = 'web/fish'
@@ -76,7 +95,12 @@ def process(name):
         th = MAX_H
         tw = max(6, round(th * w0 / h0))
 
-    small = im.resize((tw, th), Image.LANCZOS)
+    opt = BOOST.get(name)
+    src_im = im
+    if opt:
+        rgb = boost_hsv(im.convert('RGB'), opt)
+        src_im = rgb.convert('RGBA'); src_im.putalpha(im.getchannel('A'))
+    small = src_im.resize((tw, th), Image.LANCZOS)
 
     # 边缘去羽化：alpha 二值化，半透明像素吸附最近实心像素颜色
     src_a = small.getchannel('A')
@@ -107,8 +131,10 @@ def process(name):
 
     # 有限调色板量化（只量化前景）
     alpha = body.getchannel('A')
-    q = body.convert('RGB').quantize(colors=NCOLORS, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB')
-    q = q.filter(ImageFilter.UnsharpMask(radius=0.6, percent=80, threshold=3))
+    ncol = opt.get('colors', NCOLORS) if opt else NCOLORS
+    q = body.convert('RGB').quantize(colors=ncol, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB')
+    sharp = opt.get('sharp', 80) if opt else 80
+    q = q.filter(ImageFilter.UnsharpMask(radius=0.6, percent=sharp, threshold=3))
     q.putalpha(alpha)
 
     # 统一贴到固定画布中心（不缩放，保持像素网格）

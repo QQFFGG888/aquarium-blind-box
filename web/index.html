@@ -98,7 +98,7 @@
         </div>
         <button id="qBtn" class="q-btn" type="button"><span id="qBtnTxt">领取 ×5</span></button>
       </div>
-      <!-- 开启卡包：无锯齿的阶梯圆角按钮 —— 深海蓝描边 + 海蓝浮雕框 + 奶白竖褶面板 + 迷你软包徽 -->
+      <!-- 开启卡包：与卡牌边框同语言的八边形浮雕边框（切角阶梯 10px；深海蓝描边→海蓝高光浮雕边→内暗线→内亮饰线→深海蓝面板，无条纹） -->
       <button id="packBtn" class="packbtn" type="button">
         <span class="pb-l pb-deep" aria-hidden="true"></span>
         <span class="pb-l pb-mid" aria-hidden="true"></span>
@@ -122,13 +122,17 @@
       </div>
     </section>
 
-    <!-- 图鉴 -->
-    <section class="view" id="v-dex"><div id="dex"></div></section>
+    <!-- 图鉴（无名称文字裸卡 + 像素风纵向滚动条） -->
+    <section class="view" id="v-dex">
+      <div id="dex"></div>
+      <div class="pxsb vsb" id="dexSb" aria-hidden="true"><i class="pxsb-track"></i><i class="pxsb-thumb"></i></div>
+    </section>
 
     <!-- 水族箱（PixelCore WebGL2 渲染） -->
     <section class="view" id="v-tank">
       <div id="tankBox"><canvas id="view" tabindex="0"></canvas></div>
       <div id="tankBar"></div>
+      <div class="pxsb hsb" id="tankSb" aria-hidden="true"><i class="pxsb-track"></i><i class="pxsb-thumb"></i></div>
     </section>
   </main>
 </div>

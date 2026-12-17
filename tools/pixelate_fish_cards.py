@@ -6,7 +6,26 @@
 步骤：按 alpha 裁实体 → LANCZOS 降采样到目标像素 → alpha 二值保留鳍形 + 半透明边吸附邻近实色
      → 有限调色板量化（无抖动）→ 大图轻度锐化。"""
 import os
-from PIL import Image, ImageFilter
+import numpy as np
+from PIL import Image, ImageEnhance, ImageFilter
+
+# 个别鱼种重绘增艳（只对这些鱼种生效；其余走原管线）：提升饱和度/亮度，蓝色珠点与金黄体色分别加权
+BOOST = {
+    'mikrogeophagus-ramirezi': {'sat': 1.45, 'bri': 1.06, 'con': 1.16, 'blue': 0.5, 'warm': 0.18, 'colors': 52, 'tcolors': 24, 'sharp': 60},
+}
+
+
+def boost_hsv(rgb, opt):
+    arr = np.asarray(rgb.convert('RGB')).astype(float) / 255.0
+    hsv = np.array(Image.fromarray((arr * 255).astype('uint8')).convert('HSV')).astype(float) / 255.0
+    h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    blue = np.exp(-((h - 0.56) / 0.10) ** 2)      # 青蓝珠点
+    warm = np.exp(-((h - 0.13) / 0.06) ** 2)      # 金黄体色
+    s2 = np.clip(s * opt['sat'] * (1 + opt.get('blue', 0) * blue + opt.get('warm', 0) * warm), 0, 1)
+    v2 = np.clip(v * opt['bri'] * (1 + 0.06 * warm), 0, 1)
+    out = np.stack([h, s2, v2], axis=-1)
+    rgb2 = Image.fromarray((out * 255).astype('uint8'), 'HSV').convert('RGB')
+    return ImageEnhance.Contrast(rgb2).enhance(opt['con'])
 
 SRC = 'assets/ref'
 OUT = 'docs/card-faces/fish'
@@ -48,7 +67,12 @@ def convert(name, tw, ncolors):
         im = im.crop(bbox)
     w0, h0 = im.size
     th = max(6, round(tw * h0 / w0))
-    small = im.resize((tw, th), Image.LANCZOS)
+    opt = BOOST.get(name)
+    src_im = im
+    if opt:
+        rgb = boost_hsv(im.convert('RGB'), opt)
+        src_im = rgb.convert('RGBA'); src_im.putalpha(im.getchannel('A'))
+    small = src_im.resize((tw, th), Image.LANCZOS)
 
     src_a = small.getchannel('A')
     keep = src_a.point(lambda v: 255 if v >= 96 else 0)
@@ -81,8 +105,11 @@ def convert(name, tw, ncolors):
 
     alpha = out.getchannel('A')
     q = out.convert('RGB').quantize(colors=ncolors, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB')
+    sharp = 70
+    if opt and 'sharp' in opt:
+        sharp = opt['sharp']
     if tw >= 100:
-        q = q.filter(ImageFilter.UnsharpMask(radius=0.6, percent=70, threshold=3))
+        q = q.filter(ImageFilter.UnsharpMask(radius=0.6, percent=sharp, threshold=3))
     q.putalpha(alpha)
     return q, tw, th
 
@@ -90,8 +117,9 @@ def convert(name, tw, ncolors):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for name, sz in FISH.items():
-        big, bw, bh = convert(name, sz['big'], 32)
+        opt = BOOST.get(name, {})
+        big, bw, bh = convert(name, sz['big'], opt.get('colors', 32))
         big.save(f'{OUT}/big_{name}.png')
-        thumb, tw, th = convert(name, sz['thumb'], 20)
+        thumb, tw, th = convert(name, sz['thumb'], opt.get('tcolors', 20))
         thumb.save(f'{OUT}/thumb_{name}.png')
         print(f'{name}: big {bw}x{bh}  thumb {tw}x{th}')

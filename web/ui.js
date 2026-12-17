@@ -385,12 +385,94 @@ function renderDex() {
     const el = document.createElement('div');
     el.className = 'dx' + (own ? '' : ' lock'); el.dataset.r = f.rarity;
     // v15 缩略卡（docs/card-faces 导出的 68×92 像素卡，按 1:1 显示：1 texel = 1 逻辑像素；未获得时压成暗剪影）
-    el.innerHTML = `
-      <div class="th15"><img src="assets/thumbs/${f.id}.png" alt="${f.zh}" width="68" height="92" draggable="false"></div>
-      <div class="nm">${own ? f.zh : '未获得'}</div>
-      <div class="lt">${own ? f.latin : '--'}</div>`;
+    // 卡片下方不再显示鱼类名称 / 拉丁名（仅裸卡 + 悬停提示）
+    el.innerHTML = `<div class="th15"><img src="assets/thumbs/${f.id}.png" alt="${f.zh}" width="68" height="92" draggable="false"></div>`;
+    el.title = own ? f.zh : '未获得';
     el.onclick = () => (own ? openFishCard(f) : toast('尚未获得这条鱼'));
     box.appendChild(el);
+  });
+  refreshScrollbars();
+}
+
+/* ═══════════ 像素风轻量滚动条（图鉴纵向 / 水族箱底栏横向）：轨道 + 滑块，支持拖拽 / 轨道点击 / 滚轮 ═══════════ */
+const pixelScrolls = [];
+function initPixelScroll(scroller, bar, axis) {
+  if (!scroller || !bar) return null;
+  const thumb = bar.querySelector('.pxsb-thumb');
+  if (!thumb) return null;
+  const vertical = axis === 'y';
+  let trackLen = 0, thumbLen = 16, scrollMax = 0, curPos = 0;
+  function update() {
+    if (scrollMax <= 0) return;
+    const off = vertical ? scroller.scrollTop : scroller.scrollLeft;
+    const range = trackLen - thumbLen;
+    curPos = range <= 0 ? 0 : Math.round((off / scrollMax) * range);
+    thumb.style.transform = vertical ? ('translateY(' + curPos + 'px)') : ('translateX(' + curPos + 'px)');
+  }
+  function measure() {
+    bar.classList.remove('off');   // 先恢复显示再量尺寸（否则被 .off 隐藏时 clientHeight 恒为 0）
+    const viewLen = vertical ? bar.clientHeight : bar.clientWidth;
+    const contentLen = vertical ? scroller.scrollHeight : scroller.scrollWidth;
+    const clientLen = vertical ? scroller.clientHeight : scroller.clientWidth;
+    scrollMax = Math.max(0, contentLen - clientLen);
+    if (scrollMax <= 0 || viewLen <= 0) { bar.classList.add('off'); return; }
+    trackLen = viewLen;
+    thumbLen = Math.min(trackLen, Math.max(16, Math.round(trackLen * clientLen / contentLen)));
+    if (vertical) thumb.style.height = thumbLen + 'px'; else thumb.style.width = thumbLen + 'px';
+    update();
+  }
+  function setFromThumbPos(pos) {
+    if (scrollMax <= 0) return;
+    const range = trackLen - thumbLen;
+    const ratio = range <= 0 ? 0 : Math.max(0, Math.min(1, pos / range));
+    if (vertical) scroller.scrollTop = Math.round(ratio * scrollMax);
+    else scroller.scrollLeft = Math.round(ratio * scrollMax);
+    update();
+  }
+  let dragging = false, startPtr = 0, startThumb = 0;
+  const logicalPos = (e) => {
+    const r = bar.getBoundingClientRect();
+    const scale = r.width && bar.offsetWidth ? r.width / bar.offsetWidth : 1;  // 视口缩放（#scaler 的 transform scale）
+    return (vertical ? e.clientY - r.top : e.clientX - r.left) / (scale || 1);
+  };
+  bar.addEventListener('pointerdown', (e) => {
+    if (scrollMax <= 0) return;
+    e.preventDefault();
+    const pos = logicalPos(e);
+    if (e.target === thumb) {
+      dragging = true; startPtr = pos; startThumb = curPos;
+    } else {
+      setFromThumbPos(pos - thumbLen / 2);
+    }
+    try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  bar.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    setFromThumbPos(startThumb + (logicalPos(e) - startPtr));
+  });
+  const endDrag = () => { dragging = false; };
+  bar.addEventListener('pointerup', endDrag);
+  bar.addEventListener('pointercancel', endDrag);
+  bar.addEventListener('wheel', (e) => {
+    if (scrollMax <= 0) return;
+    const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (!d) return;
+    if (vertical) scroller.scrollTop += d; else scroller.scrollLeft += d;
+    e.preventDefault();
+  }, { passive: false });
+  scroller.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('ui-layout', measure);
+  window.addEventListener('resize', measure);
+  const api = { measure, update, bar, thumb };
+  pixelScrolls.push(api);
+  return api;
+}
+let scrollRaf = 0;
+function refreshScrollbars() {
+  if (scrollRaf) cancelAnimationFrame(scrollRaf);
+  scrollRaf = requestAnimationFrame(() => {
+    scrollRaf = 0;
+    for (const sb of pixelScrolls) { try { sb.measure(); } catch (e) {} }
   });
 }
 
@@ -436,6 +518,8 @@ function renderTankBar() {
   bar.appendChild(c);
   const n = FISH.filter((f) => S.tank[f.id]).length;
   c.textContent = n + ' 种在缸';
+  fitTankCanvas();
+  refreshScrollbars();
 }
 
 /* ═══════════ 水族箱画布：360×H 逻辑像素画布（H = 逻辑屏高），与整站同颗粒 1:1 铺满 ═══════════ */
@@ -476,6 +560,7 @@ function showView(v) {
   }
   if (v === 'dex') renderDex();
   if (v === 'tank') { renderTankBar(); fitTankCanvas(); setTimeout(fitTankCanvas, 60); }
+  refreshScrollbars();
   if (onView) onView(v);
 }
 
@@ -543,6 +628,11 @@ export async function initUI(hooks = {}) {
   }
   refreshHud();
   computeLayout();
+  // 像素风滚动条：图鉴纵向、水族箱底栏横向（原生滚动条已隐藏）
+  initPixelScroll($('dex'), $('dexSb'), 'y');
+  initPixelScroll($('tankBar'), $('tankSb'), 'x');
+  refreshScrollbars();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refreshScrollbars).catch(() => {});
   window.addEventListener('scalerfit', computeLayout);
   addEventListener('resize', fitTankCanvas);
   // 水族箱底栏：隐藏原生横向滚动条后，补上滚轮横滚与指针拖拽（触摸仍走原生滚动）
@@ -572,5 +662,5 @@ export async function initUI(hooks = {}) {
   }
   // seqDemo：验证/截图用，直接播放指定鱼的开包动画（不改存档状态）
   const seqDemo = (id) => { const f = FISH.find((x) => x.id === id) || FISH[0]; return playGachaAnim(f); };
-  return { PIX, S, showView, renderTankBar, fitTankCanvas, layout: computeLayout, getH: () => scalerH, seqDemo, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS } };
+  return { PIX, S, showView, renderTankBar, fitTankCanvas, layout: computeLayout, getH: () => scalerH, scrollbars: refreshScrollbars, seqDemo, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS } };
 }

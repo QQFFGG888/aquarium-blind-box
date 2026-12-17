@@ -9,7 +9,9 @@ import { FISH } from './data.js';
 export const TANK_W = 360, TANK_H = 640;
 const BASE_W = 360, BASE_H = 640;
 const BAND = { top: [0.16, 0.34], mid: [0.36, 0.58], bottom: [0.60, 0.74] };
-const SPEED = { 1: 2.1, 2: 2.5, 3: 2.9, 4: 3.3 };
+// 游动速度：按稀有度给基础值（较上一版整体约 +40%），再乘以 data.js 的鱼种 speed 系数（0.4–1.1）形成细微差异
+const SPEED = { 1: 3.0, 2: 3.4, 3: 3.8, 4: 4.2 };
+const speciesSpeed = (f) => SPEED[f.rarity] * (0.72 + 0.28 * (typeof f.speed === 'number' ? f.speed : 0.8));
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 export function createTank2D(canvas, PIX) {
@@ -78,7 +80,7 @@ export function createTank2D(canvas, PIX) {
     const fishDt = fishStep !== lastFishStep ? (fishStep - lastFishStep) : 0;
     lastFishStep = fishStep;
     for (const o of pool) {
-      o.x += o.dir * SPEED[o.f.rarity] * fishDt;
+      o.x += o.dir * o.spd * fishDt;
       o.drift += dt * 0.3;
       o.y = o.baseY + Math.round(Math.sin(o.drift));
       if (o.x > TW - o.half) { o.x = TW - o.half; o.dir = -1; }
@@ -101,7 +103,7 @@ export function createTank2D(canvas, PIX) {
         const dir = (i + f.rarity) % 2 === 0 ? 1 : -1;
         const half = (art[f.id].width >> 1) + 1;
         pool.push({
-          f, dir, half, drift: hash(i * 21) * 6.28, y: 0,
+          f, dir, half, spd: speciesSpeed(f), drift: hash(i * 21) * 6.28, y: 0,
           x: Math.round(half + (0.1 + 0.8 * hash(i * 7 + f.rarity)) * (TW - half * 2)),
           baseY: Math.round(TH * (b[0] + (b[1] - b[0]) * hash(i * 13 + 3))),
         });
@@ -127,6 +129,8 @@ export function createTank2D(canvas, PIX) {
 
   return {
     rebuild, redraw, resize,
+    /** 调试 / 验证：当前缸内鱼种的实际游动速度（逻辑像素/秒） */
+    speeds() { const map = {}; for (const o of pool) map[o.f.id] = +o.spd.toFixed(3); return map; },
     start() { if (running) return; running = true; last = 0; raf = requestAnimationFrame(frame); },
     stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; },
   };

@@ -1,7 +1,8 @@
 // @ts-check
 // 水族箱 Canvas2D 渲染器（默认路径）
 // 底图：程序化烘焙的精细像素场景（assets/tank_bg_360.png，360×640，1:1 颗粒）
-// 运行时：鱼群平移游动（84×52 鱼精灵 1:1 绘制，与整站同颗粒；鱼体显示长度按「等效显示体长」20/40/60/80px 生成；
+// 运行时：鱼群在缸内二维随机自由游动（可向上/下/前/后及斜向移动，方向不定时变换；上/下速度分量恒小于前/后速度分量；
+// 84×52 鱼精灵 1:1 绘制，与整站同颗粒；鱼体显示长度按「等效显示体长」20/40/60/80px 生成；
 // 规则：<5cm→5cm、5–20cm→10cm、>20–30cm→15cm、>30cm→20cm，个别鱼种可在 data.js DISPLAY_CM_OVERRIDE 手动覆盖）
 // 画布 360×H：宽固定 360 逻辑像素，高随视口逻辑高度 H 伸展（上下占满屏幕）；
 // 底图 360×640 在画布内垂直居中，超出部分用底图上下边缘 1:1 平铺延展。
@@ -25,8 +26,8 @@ export function createTank2D(canvas, PIX) {
   let bgReady = false;
   const bg = new Image();
 
-  // 鱼图离屏缓存 + 可见鱼体宽度（按 alpha 列扫描）：用于游动边界，不同显示长度的鱼按真实占位活动
-  const art = {}, body = {};
+  // 鱼图离屏缓存 + 可见鱼体宽高（按 alpha 行列扫描）：用于游动边界，不同显示长度的鱼按真实占位活动
+  const art = {}, body = {}, bodyH = {};
   for (const f of FISH) {
     const p = PIX[f.id]; if (!p) continue;
     const c = document.createElement('canvas'); c.width = p.w; c.height = p.h;
@@ -38,6 +39,11 @@ export function createTank2D(canvas, PIX) {
       for (let y = 0; y < p.h; y++) if (p.rgba[(y * p.w + x) * 4 + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; break; }
     }
     body[f.id] = x1 >= x0 ? (x1 - x0 + 1) : p.w;
+    let y0 = p.h, y1 = -1;
+    for (let y = 0; y < p.h; y++) {
+      for (let x = 0; x < p.w; x++) if (p.rgba[(y * p.w + x) * 4 + 3] > 0) { if (y < y0) y0 = y; if (y > y1) y1 = y; break; }
+    }
+    bodyH[f.id] = y1 >= y0 ? (y1 - y0 + 1) : p.h;
   }
 
   // ── 底图加载 ──
@@ -86,15 +92,31 @@ export function createTank2D(canvas, PIX) {
     const fishDt = fishStep !== lastFishStep ? (fishStep - lastFishStep) : 0;
     lastFishStep = fishStep;
     for (const o of pool) {
-      o.x += o.dir * o.spd * fishDt;
-      o.drift += dt * 0.3;
-      o.y = o.baseY + Math.round(Math.sin(o.drift));
-      if (o.x > TW - o.half) { o.x = TW - o.half; o.dir = -1; }
-      else if (o.x < o.half) { o.x = o.half; o.dir = 1; }
+      if (fishDt > 0) {
+        o.turnIn -= fishDt;
+        if (o.turnIn <= 0) pickHeading(o, true);              // 不定时随机变换方向
+        o.x += o.vx * fishDt; o.y += o.vy * fishDt;           // 二维位移（前/后 + 上/下 分量）
+        if (o.x > TW - o.half) { o.x = TW - o.half; o.vx = -Math.abs(o.vx); o.dir = -1; o.turns++; o.turnIn = 0.5 + Math.random() * 1.2; }
+        else if (o.x < o.half) { o.x = o.half; o.vx = Math.abs(o.vx); o.dir = 1; o.turns++; o.turnIn = 0.5 + Math.random() * 1.2; }
+        if (o.y > o.yMax) { o.y = o.yMax; o.vy = -Math.abs(o.vy); }
+        else if (o.y < o.yMin) { o.y = o.yMin; o.vy = Math.abs(o.vy); }
+      }
       drawFish(o);
     }
 
     raf = requestAnimationFrame(frame);
+  }
+
+  // 随机自由游动方向：水平（前/后）分量为主（0.55–1.0 × 基础速度，随机正反朝向）；
+  // 垂直（上/下）分量恒小于水平分量：|vy| ≤ min(0.34 × 基础速度, 0.5 × |vx|)
+  function pickHeading(o, count) {
+    const hSign = Math.random() < 0.36 ? -1 : 1;
+    const hx = (0.55 + 0.45 * Math.random()) * o.spd * hSign;
+    const maxVy = Math.min(o.spd * 0.34, Math.abs(hx) * 0.5);
+    const vy = (Math.random() * 2 - 1) * maxVy;
+    o.vx = hx; o.vy = vy; o.dir = hx >= 0 ? 1 : -1;
+    o.turnIn = 0.8 + Math.random() * 2.0;   // 0.8~2.8s 后再次变换方向
+    if (count) o.turns++;
   }
 
   function rebuild(tankMap) {
@@ -106,13 +128,17 @@ export function createTank2D(canvas, PIX) {
       const n = f.school >= 5 ? 5 : f.school >= 3 ? 3 : 1;
       const b = BAND[f.layer];
       for (let i = 0; i < n; i++) {
-        const dir = (i + f.rarity) % 2 === 0 ? 1 : -1;
         const half = Math.max(8, Math.ceil((body[f.id] || art[f.id].width) / 2) + 1);   // 20px 小鱼贴边更近，80px 大鱼按实际体宽
-        pool.push({
-          f, dir, half, spd: speciesSpeed(f), drift: hash(i * 21) * 6.28, y: 0,
+        const vhalf = Math.max(8, Math.ceil((bodyH[f.id] || art[f.id].height) / 2) + 1);
+        const yMin = Math.round(TH * 0.12) + vhalf, yMax = Math.round(TH * 0.80) - vhalf;
+        const baseY = Math.round(TH * (b[0] + (b[1] - b[0]) * hash(i * 13 + 3)));
+        const o = {
+          f, half, vhalf, spd: speciesSpeed(f), turns: 0, turnIn: 0,
           x: Math.round(half + (0.1 + 0.8 * hash(i * 7 + f.rarity)) * (TW - half * 2)),
-          baseY: Math.round(TH * (b[0] + (b[1] - b[0]) * hash(i * 13 + 3))),
-        });
+          y: Math.max(yMin, Math.min(yMax, baseY)), yMin, yMax, vx: 0, vy: 0, dir: 1,
+        };
+        pickHeading(o, false);
+        pool.push(o);
       }
     }
     return pool.length;
@@ -137,6 +163,13 @@ export function createTank2D(canvas, PIX) {
     rebuild, redraw, resize,
     /** 调试 / 验证：当前缸内鱼种的实际游动速度（逻辑像素/秒） */
     speeds() { const map = {}; for (const o of pool) map[o.f.id] = +o.spd.toFixed(3); return map; },
+    /** 调试 / 验证：当前各鱼二维运动状态（位置、速度分量、朝向、转向次数、纵向活动范围） */
+    motion() {
+      return pool.map((o) => ({
+        id: o.f.id, spd: +o.spd.toFixed(3), vx: +o.vx.toFixed(3), vy: +o.vy.toFixed(3), dir: o.dir,
+        x: +o.x.toFixed(2), y: +o.y.toFixed(2), yMin: o.yMin, yMax: o.yMax, turns: o.turns, turnIn: +o.turnIn.toFixed(2),
+      }));
+    },
     /** 调试 / 验证：各鱼种水族箱显示长度（等效显示体长换算；实际体长数据保持不变） */
     display() {
       const map = {};

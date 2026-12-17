@@ -74,7 +74,17 @@ function quotaState(now) {
   return { left: S.qLeft, total: QUOTA_MAX, waitMs, ready: S.qLeft > 0 };
 }
 let shownQuotaLeft = -1;
+let shownPacks = -1, packFxTimer = 0;
 function pulseClass(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+/** 顶栏卡包数增加反馈：信息盒金框闪光 + 数值弹跳 + 右侧「+N」上浮（0.95s 后清理） */
+function packGainFx(n) {
+  const sp = $('sPack'), pn = $('packN');
+  if (!sp || !pn) return;
+  pn.dataset.delta = '+' + n;
+  sp.classList.remove('pkup'); void sp.offsetWidth; sp.classList.add('pkup');
+  clearTimeout(packFxTimer);
+  packFxTimer = setTimeout(() => { const s = $('sPack'); if (s) s.classList.remove('pkup'); const p = $('packN'); if (p) delete p.dataset.delta; }, 950);
+}
 /** 领取当前额度（一次领完剩余额度），随后进入 2:00 刷新冷却 */
 function claimQuota() {
   const q = quotaState();
@@ -99,7 +109,7 @@ function renderQuota(announce) {
   if (btn) { btn.disabled = !q.ready; btn.classList.toggle('ready', q.ready); btn.classList.toggle('cooling', !q.ready); }
   if (txt) txt.textContent = '领取 ×' + (q.ready ? q.left : QUOTA_MAX);
   if (q.ready) {
-    if (sub) sub.textContent = '每 2 分钟可领 ' + QUOTA_MAX + ' 个';
+    if (sub) sub.textContent = '每2分钟刷新';
     if (prog) prog.classList.remove('on');
     if (fill) fill.style.width = '0%';
   } else {
@@ -224,8 +234,8 @@ function animLayout() {
 /* 开包动画：concept A 玻璃鱼缸捞网捕捞（4 阶段：静水待机 0.0s / 入水搅动 0.9s / 捞起鱼影 1.8s / 弹出卡牌 2.8s，3.06s 落定即交棒）
    抽中的鱼按稀有度驱动卡面环绕光效与弹出强度；点击画面可跳过。
    待机鱼缸画布在动画期间隐藏（由动画画布绘制同一套 tankscene 场景，无缝衔接），落定同一帧切到揭示页：
-   卡面 + 「获得新鱼」+「收好卡片」按钮 + 经验标签同步出现；落定后背景与环绕光效继续在揭示页背后播放。 */
-async function playGachaAnim(f) {
+   卡面 +（仅新车时）「获得新鱼」+「收好卡片」按钮 + 经验标签同步出现；落定后背景与环绕光效继续在揭示页背后播放。 */
+async function playGachaAnim(f, isNew = true) {
   const wrap = $('gachaFx');
   if (!wrap) return null;
   stopGachaFx();
@@ -233,12 +243,15 @@ async function playGachaAnim(f) {
   const stEl = $('stage');
   if (stEl) stEl.classList.add('playing');   // 隐藏待机鱼缸画布，由动画画布接管同一场景
   if (stage) stage.stop();
-  const badge = document.createElement('div');
-  badge.className = 'ga-badge'; badge.setAttribute('aria-hidden', 'true'); badge.textContent = '获得新鱼';
-  wrap.appendChild(badge);
+  // 第二十轮：仅抽出此前未拥有的新鱼时才创建「获得新鱼」标签（重复鱼不显示任何新鱼提示）
+  if (isNew) {
+    const badge = document.createElement('div');
+    badge.className = 'ga-badge'; badge.setAttribute('aria-hidden', 'true'); badge.textContent = '获得新鱼';
+    wrap.appendChild(badge);
+  }
   wrap.classList.add('on');
   try {
-    const seq = await playPackSequence(wrap, f, animLayout());
+    const seq = await playPackSequence(wrap, f, animLayout(), { isNew });
     gachaSeq = seq;
     await seq.promise;       // 落定即返回（进入背景待机）；背景动效继续播放
     return seq;
@@ -277,11 +290,11 @@ async function openPack() {
   queue = [f]; qi = 0;
   // 捞网 → 搅动 → 出卡：像素开包动画（按抽中鱼的稀有度决定动画复杂度 / 动效强度 / 环绕光效）；
   // 动画在卡面落定帧（T.end = 2.82s）即返回，下面同步切到揭示页 → 卡面与「收好卡片」按钮同帧显示
-  const seq = await playGachaAnim(f);
+  const seq = await playGachaAnim(f, isNew);
   if (token !== openToken) { finishXpAnim(true); return; }   // 动画途中已切走：不再抢回揭示页（经验条直接对齐结算值）
   $('packBtn').classList.remove('busy');
   const rv = $('v-reveal');
-  if (rv) rv.classList.toggle('fx-bg', !!seq); // 背景动效继续在揭示页背后播放（透明底）
+  if (rv) { rv.classList.toggle('fx-bg', !!seq); rv.classList.toggle('no-new', !isNew); } // 非新鱼时隐藏揭示页「获得新鱼」标签；背景动效继续在揭示页背后播放
   showView('reveal'); renderCard();
   opening = false;
 }
@@ -774,7 +787,11 @@ function startXpAnim() {
 }
 
 function refreshHud() {
-  $('packN').textContent = S.packs;
+  const packN = $('packN');
+  if (packN) packN.textContent = S.packs;
+  // 第二十轮：顶栏卡包数值增加时（领取补给 / 升级奖励返包）播放简单增长动画（弹跳 + 金框闪光 + 「+N」上浮）
+  const prevPacks = shownPacks; shownPacks = S.packs;
+  if (prevPacks >= 0 && S.packs > prevPacks) packGainFx(S.packs - prevPacks);
   // 等级与经验：始终绘制当前显示态 xpShown（动画中为中间值）——刷新 HUD 不会让经验条直接跳到目标
   paintXp(xpShown.lv, xpShown.xp);
   // 图鉴：已获得唯一鱼种数 / 总数（动态取 FISH.length），底部 2px 进度条
@@ -785,9 +802,7 @@ function refreshHud() {
   if (dexFill) dexFill.style.width = (FISH.length ? Math.min(100, (owned / FISH.length) * 100) : 0).toFixed(1) + '%';
   const sp = $('sPack');
   if (sp) sp.classList.toggle('alert', S.packs <= 0);
-  const sub = $('packBtnSub');
-  // 持有卡包数只在顶栏「卡包」信息盒展示；按钮副文案不再重复「剩余 N 个」
-  if (sub) sub.textContent = S.packs > 0 ? '消耗 1 个' : '卡包已用完 · 先领取额度';
+  // 持有卡包数只在顶栏「卡包」信息盒展示；开启按钮仅保留主文案（副文案已删）
   const btn = $('packBtn');
   if (btn) btn.classList.toggle('disabled', S.packs <= 0);
   renderQuota(true);
@@ -865,6 +880,6 @@ export async function initUI(hooks = {}) {
     bar.addEventListener('pointerleave', endDrag);
   }
   // seqDemo：验证/截图用，直接播放指定鱼的开包动画（不改存档状态）
-  const seqDemo = (id) => { const f = FISH.find((x) => x.id === id) || FISH[0]; return playGachaAnim(f); };
+  const seqDemo = (id, opts) => { const f = FISH.find((x) => x.id === id) || FISH[0]; return playGachaAnim(f, !opts || opts.isNew !== false); };
   return { PIX, S, showView, renderTankBar, fitTankCanvas, layout: computeLayout, getH: () => scalerH, scrollbars: refreshScrollbars, seqDemo, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS }, xp: { BY_RARITY: XP_BY_RARITY, reward: LEVEL_PACK_REWARD, need: xpNeed, busy: () => !!xpAnim, finish: () => finishXpAnim(true), shown: () => ({ lv: xpShown.lv, xp: xpShown.xp }) } };
 }

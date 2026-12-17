@@ -89,14 +89,14 @@
           <canvas id="packCanvas"></canvas>
         </div>
       </div>
-      <!-- 卡包补给（避免与持有卡包同名）：每 2 分钟可领取 5 个 · 领取后刷新 -->
+      <!-- 卡包补给（避免与持有卡包同名）：每2分钟刷新 -->
       <div id="quota" class="quota">
         <div class="q-l">
           <div class="q-head">
             <span class="q-label">卡包补给</span>
             <span class="q-pips" id="qPips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           </div>
-          <div class="q-sub" id="qSub">每 2 分钟可领 5 个</div>
+          <div class="q-sub" id="qSub">每2分钟刷新</div>
           <div class="q-prog" id="qProg"><i id="qProgFill"></i></div>
         </div>
         <button id="qBtn" class="q-btn" type="button"><span id="qBtnTxt">领取 ×5</span></button>
@@ -112,7 +112,6 @@
             <span class="pb-ico" aria-hidden="true"></span>
             <span class="pb-txt">开启卡包</span>
           </span>
-          <span class="pb-sub" id="packBtnSub">消耗 1 个</span>
         </span>
       </button>
       <div id="hint">轻点按钮 · 捞网出卡</div>

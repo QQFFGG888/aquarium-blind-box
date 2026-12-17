@@ -338,6 +338,7 @@ function useFallback(ui) {
     resize: (h) => fb.resize(h),
     speeds: () => fb.speeds(),
     display: () => fb.display(),
+    motion: () => fb.motion(),
   };
   window.__scene = state.scene;
   if (state.view === 'tank') fb.start();

@@ -98,11 +98,13 @@ function loadCard(id) { if (!cardCache.has(id)) cardCache.set(id, loadImg(`asset
  * @param {HTMLElement} wrap 覆盖层容器（#gachaFx）
  * @param {{id:string, rarity:number, zh?:string}} fish
  * @param {{H?:number, packTop?:number, cardTop?:number}} layout
+ * @param {{isNew?:boolean}} [opts] isNew=false 时不显示「获得新鱼」标签（重复鱼）
  * @returns {Promise<{promise:Promise<void>, skip:()=>void}>}
  */
-export async function playPackSequence(wrap, fish, layout = {}) {
+export async function playPackSequence(wrap, fish, layout = {}, opts = {}) {
   const [card] = await Promise.all([loadCard(fish.id)]);
   const meta = META[fish.rarity] || META[1];
+  const isNew = !(opts && opts.isNew === false);
   if (!wrap.isConnected) return { promise: Promise.resolve(), skip() {}, stop() {} };
 
   const H = Math.max(640, Math.round(layout.H || 640));
@@ -609,7 +611,7 @@ export async function playPackSequence(wrap, fish, layout = {}) {
       ctx.restore();
     }
     // 「获得新鱼」标签只在弹出→落定期间显示在动画层；落定交棒后由揭示页 .rv-tag 同位置接续
-    if (badge) badge.classList.toggle('on', tt >= T.pop - 0.02 && !ambient);
+    if (badge) badge.classList.toggle('on', isNew && tt >= T.pop - 0.02 && !ambient);   // 仅抽出此前未拥有的新鱼时显示「获得新鱼」
     return ph;
   }
 
@@ -666,7 +668,7 @@ export async function playPackSequence(wrap, fish, layout = {}) {
   // @ts-ignore
   window.__packAnim = {
     meta,
-    state() { return { t: +t.toFixed(3), phase: curPhase, done: resolved, ambient, stopped, total: TOTAL, fish: fish.id, rarity: fish.rarity }; },
+    state() { return { t: +t.toFixed(3), phase: curPhase, done: resolved, ambient, stopped, total: TOTAL, fish: fish.id, rarity: fish.rarity, isNew }; },
     seek(tt) { frozen = true; t = Math.max(0, Math.min(TOTAL, tt)); curPhase = render(t); return { t, phase: curPhase }; },
     resume() { frozen = false; start = performance.now() - t * 1000; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); },
     skip() { onSkip(); },

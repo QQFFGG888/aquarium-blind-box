@@ -658,9 +658,8 @@ function drawThumb(card, img, sil) {
   rrect(8, 57, TW - 16, 25, 3, th.plate);
   R(10, 57, TW - 20, 1, th.plateHi);
   R(10, 80, TW - 20, 1, th.plateLo);
-  diam(11, 61, 1, th.plateStud); diam(TW - 12, 61, 1, th.plateStud);
-  // 名牌只保留像素菱形饰，不再绘制鱼种名 / 拉丁名（图鉴裸卡不显示文字）
-  diam(TW >> 1, 69, 2, th.plateStud); diam((TW >> 1) - 8, 69, 1, th.plateStud); diam((TW >> 1) + 8, 69, 1, th.plateStud);
+  // 图鉴缩略卡：仅在名牌内显示鱼种中文名（不显示拉丁名；卡片下方无文字）
+  drawText(card.short || card.name, TW >> 1, 62, '#ffffff', { size: 12, align: 'center', shadow: th.textOut });
 }
 
 // ============================ 背景与页面 ============================

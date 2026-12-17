@@ -91,6 +91,9 @@ const res = await page.evaluate(async () => {
   };
   const rS = await fetch('assets/pack/pack_spin.png', { cache: 'no-store' });
   o.spin = { status: rS.status, size: rS.ok ? (await rS.blob()).size : 0 };
+  const rBg = await fetch('assets/bg_pixel_360.png', { cache: 'no-store' });
+  const rSc = await fetch('assets/scene_pack_360.png', { cache: 'no-store' });
+  o.pixelBg = { status: rBg.status, bg: rBg.ok ? (await rBg.blob()).size : 0, scene: rSc.ok ? (await rSc.blob()).size : 0 };
   return o;
 });
 out.res = { fishCount: res.data.fishCount, dataOk: res.data.ok, stage: res.stage, anim: res.anim, spin: res.spin, missingAssets: res.cards };
@@ -102,6 +105,8 @@ check(['phractocephalus-hemioliopterus', 'symphysodon-aequifasciatus', 'potamotr
 check(res.stage.status === 200 && res.stage.atlas && res.stage.frames24 && res.stage.fps8 && res.stage.draw && !res.stage.oldAtlas, 'packstage.js 应为旋转卡包精灵渲染器', res.stage);
 check(res.anim.status === 200 && res.anim.atlas && res.anim.card && res.anim.six && res.anim.debug, 'packanim.js 应为六镜开包动画模块', res.anim);
 check(res.spin.status === 200 && res.spin.size > 10000, 'pack_spin.png 图集不可取', res.spin);
+out.pixelBg = res.pixelBg;
+check(res.pixelBg && res.pixelBg.status === 200 && res.pixelBg.bg > 2000 && res.pixelBg.scene > 1000, '像素底图与抽卡场景叠层资源应可访问（bg_pixel_360.png / scene_pack_360.png）', res.pixelBg);
 check(Object.keys(res.cards).length === 0, '部分鱼资源缺失', res.cards);
 
 // ── 2) 首屏：新顶部信息栏（放大标题/信息盒/页签）/牌匾/角饰/额度条/新按钮/旋转卡包舞台 ──
@@ -155,7 +160,22 @@ const boot = await page.evaluate(() => ({
     return {
       topbar: f('#topbar'), nav: f('#nav'), quota: f('#quota'), tankBar: f('#tankBar'), pxsb: f('.pxsb'), packBtn: f('#packBtn'), hint: f('#hint'), gain: f('.gain'),
       packCanvas: f('#packCanvas'), view: f('#view'),
-      bgPanel: bg('#topbar .tb-panel'), bgNav: bg('#nav'), bgQuota: bg('#quota'), bgTrack: bg('#dexSb .pxsb-track'), bgThumb: bg('#dexSb .pxsb-thumb'), bgGx: bg('.gain .g-xp'), bgGl: bg('.gain .g-lv'), bgHint: bg('#hint'),
+      bgPanel: bg('#topbar .tb-panel'), bgNav: bg('#nav'), bgQuota: (() => { const q = document.querySelector('#quota'); const c = q ? getComputedStyle(q, '::before').backgroundColor : ''; return c && c !== 'rgba(0, 0, 0, 0)' ? c : bg('#quota'); })(), bgTrack: bg('#dexSb .pxsb-track'), bgThumb: bg('#dexSb .pxsb-thumb'), bgGx: bg('.gain .g-xp'), bgGl: bg('.gain .g-lv'), bgHint: bg('#hint'),
+    };
+  })(),
+  pixel: (() => {
+    const cs = (sel, pe) => { const e = document.querySelector(sel); return e ? getComputedStyle(e, pe || null) : null; };
+    const lsc = (sel) => { const e = document.querySelector(sel); if (!e) return null; const sr = document.getElementById('scaler').getBoundingClientRect(); const k = sr.width / 360; const r = e.getBoundingClientRect(); return [Math.round((r.left - sr.left) / k), Math.round((r.top - sr.top) / k), Math.round(r.width / k), Math.round(r.height / k)]; };
+    const stage = cs('#stage');
+    return {
+      appBgImg: (cs('#app').backgroundImage || '').includes('bg_pixel_360.png'), appBgSize: cs('#app').backgroundSize,
+      vpackBg: cs('#v-pack').backgroundColor, stageImg: stage ? stage.backgroundImage : '', stageColor: stage ? stage.backgroundColor : '',
+      sceneRect: lsc('#packScene'), sceneImg: (cs('#packScene').backgroundImage || '').includes('scene_pack_360.png'),
+      rayImg: cs('#stageFx .ray') ? cs('#stageFx .ray').backgroundImage : '', rayClip: cs('#stageFx .ray') ? (cs('#stageFx .ray').clipPath || '') : '',
+      rars: [...document.querySelectorAll('#stage .rar-d')].map((e) => ({ r: e.dataset.r, txt: e.textContent, rect: lsc('#stage .rar-d[data-r="' + e.dataset.r + '"]'), bg: getComputedStyle(e).backgroundColor, clip: (getComputedStyle(e).clipPath || '').slice(0, 40), inner: getComputedStyle(e, '::before').backgroundColor, fstyle: getComputedStyle(e.querySelector('b')).fontStyle })),
+      quotaClip: cs('#quota').clipPath || '', quotaInner: cs('#quota', '::before') ? cs('#quota', '::before').backgroundColor : '', qbtnClip: cs('#qBtn').clipPath || '', qbtnBg: cs('#qBtn').backgroundColor,
+      packFieldImg: cs('#packBtn .pb-field').backgroundImage || '', packFieldDot: (cs('#packBtn .pb-field').backgroundImage || '').includes('data:image/svg+xml'), packTicks: (cs('#packBtn .pb-field', '::before').backgroundImage || '').includes('data:image/svg+xml'), packTicksSize: cs('#packBtn .pb-field', '::before').backgroundSize,
+      tbPanelImg: cs('#topbar .tb-panel').backgroundImage || '',
     };
   })(),
   plaque: { exists: !!document.querySelector('#poolPlaque'), title: document.body.textContent.includes('第 1 期卡池 · 淡水鱼') },
@@ -248,6 +268,18 @@ const TH = boot.theme;
 check(TH && satOf(TH.topbar) <= 0.85 && brightOf(TH.topbar) <= 0.9 && satOf(TH.nav) <= 0.85 && brightOf(TH.nav) <= 0.9 && satOf(TH.quota) <= 0.85 && brightOf(TH.quota) <= 0.9 && satOf(TH.pxsb) <= 0.8 && brightOf(TH.pxsb) <= 0.9 && satOf(TH.tankBar) <= 0.85 && brightOf(TH.tankBar) <= 0.9, '外圈 UI（顶栏/底栏/补给条/滚动条/水族箱底栏）应降低饱和度与明度以退后', TH);
 check(TH && brightOf(TH.packCanvas) > 1.02 && satOf(TH.packCanvas) >= 1 && TH.view === 'none', '内部画面（卡包画布）应微提明；水族箱背景画布不得改动（filter:none）', { packCanvas: TH && TH.packCanvas, view: TH && TH.view });
 check(TH && alphaOf(TH.bgPanel) < 0.8 && alphaOf(TH.bgNav) < 0.95 && alphaOf(TH.bgQuota) < 0.8 && alphaOf(TH.bgTrack) < 0.8 && alphaOf(TH.bgThumb) < 1 && alphaOf(TH.bgGx) < 0.8 && alphaOf(TH.bgGl) < 0.95 && alphaOf(TH.bgHint) < 0.5, '部分 UI 组件应为半透明/部分透明（顶栏面板/底栏/补给条/滚动条轨道与滑块/反馈标签/提示条）', TH);
+// 第十二轮：全屏像素底图（无渐变、无截断）+ 抽卡场景叠层 + 稀有度菱形徽章 + 像素化按钮/额度条
+const PX = boot.pixel;
+check(PX && PX.appBgImg && PX.appBgSize === '360px 640px' && PX.vpackBg === 'rgba(0, 0, 0, 0)' && PX.stageImg === 'none' && PX.stageColor === 'rgba(0, 0, 0, 0)', '抽卡页应使用全屏像素底图（#app 360×640 无渐变），#v-pack/#stage 背景透明不再截断', PX);
+check(PX && PX.sceneImg && PX.sceneRect && PX.sceneRect.join(',') === '0,0,360,640', '抽卡场景叠层（像素画框/水草/鱼影/刻度）应全屏 360×640 对齐', PX);
+check(PX && PX.rayImg === 'none' && /^polygon\(/.test(PX.rayClip || '') && PX.tbPanelImg.includes('data:image/svg+xml'), '背景光柱/顶栏纹理应为纯色像素块或点阵贴图（无平滑渐变）', { rayImg: PX && PX.rayImg, rayClip: PX && PX.rayClip, tb: PX && PX.tbPanelImg.slice(0, 32) });
+const rars = PX ? PX.rars : [];
+const rarTxt = rars.map((x) => x.txt).join('/');
+const rarRects = rars.map((x) => (x.rect || []).join(',')).join(' ');
+check(rars.length === 4 && rarTxt === 'R/SR/SSR/UR' && new Set(rars.map((x) => x.bg)).size === 4 && rars.every((x) => x.rect && x.rect[2] === 36 && x.rect[3] === 40 && /^polygon\(16px/.test(x.clip) && x.inner !== x.bg && x.fstyle === 'normal'), '抽卡舞台应漂浮 R/SR/SSR/UR 四枚 36×40 阶梯像素菱形徽章（正体 12px 标签 + 内凹深色菱形）', rars);
+check(rarRects === '22,164,36,40 302,164,36,40 22,328,36,40 302,328,36,40', '稀有度菱形徽章应左右对称分布在卡包两侧（不重叠卡包 60..300）', rarRects);
+check(PX && /^polygon\(5px 0/.test(PX.quotaClip || '') && /^polygon\(3px 0/.test(PX.qbtnClip || '') && PX.qbtnBg === 'rgb(22, 74, 120)', '卡包补给条应为像素阶梯圆角线框（切角 5/4）与切角领取按钮（切角 3）', { quota: PX && PX.quotaClip.slice(0, 32), qbtn: PX && PX.qbtnClip.slice(0, 32), bg: PX && PX.qbtnBg });
+check(PX && PX.packFieldDot && PX.packTicks && PX.packTicksSize === '140px 5px', '开启卡包按钮面板应为像素点阵贴图 + 顶部刻度排（1:1 像素，无渐变）', { dot: PX && PX.packFieldDot, ticks: PX && PX.packTicks, size: PX && PX.packTicksSize });
 check(H.title === '水族箱盲盒' && H.titleFs === 24, '标题「水族箱盲盒」应为 24px（Zpix 12px 字模 2×，放大突出且对齐颗粒网格）', { title: H.title, fs: H.titleFs });
 check(H.titleRect && H.plateRect && H.titleRect[0] > H.plateRect[0] && H.titleRect[0] + H.titleRect[2] <= H.plateRect[0] + H.plateRect[2] && H.titleRect[1] >= H.plateRect[1] && H.titleRect[1] + H.titleRect[3] <= H.plateRect[1] + H.plateRect[3], '放大标题应完整落在标题名牌内（不裁切/不溢出）', { title: H.titleRect, plate: H.plateRect });
 check(!H.crest && H.studs === 4 && H.sboxCount === 2, '标题左侧菱形徽章应已删除；四角菱钉/两信息盒（卡包/图鉴）结构应完整', { crest: H.crest, studs: H.studs, sbox: H.sboxCount });
@@ -274,7 +306,7 @@ check(boot.quota.exists && boot.quota.pipsTotal === 5 && boot.quota.pipsOn === 5
 check(boot.btn.txt === '开启卡包' && boot.btn.sub === '消耗 1 个', '开启卡包按钮文案不符（副文案应为「消耗 1 个」）', boot.btn);
 check(boot.btn.zigs === 0 && boot.btn.layers === 3 && boot.btn.icoSize[0] >= 12 && boot.btn.icoSize[1] === 23, '开启卡包按钮不应再有锯齿（pb-zig），且三层海蓝框/软包徽 17×23 应完整', boot.btn);
 check(boot.btn.txtColor === 'rgb(255, 249, 232)' && boot.btn.fieldBg === 'rgb(16, 57, 92)', '开启卡包按钮应为奶白字 + 深蓝卡框面板（卡牌边框同语言新配色）', boot.btn);
-check(boot.btn.octClip && boot.btn.fieldBgImg.length > 0 && !/repeating-linear-gradient/.test(boot.btn.fieldBgImg), '开启卡包按钮应为八边形阶梯切角边框，且面板不再使用条纹填充', { oct: boot.btn.octClip, bgImg: boot.btn.fieldBgImg });
+check(boot.btn.octClip && boot.btn.fieldBgImg.length > 0 && !/gradient/.test(boot.btn.fieldBgImg), '开启卡包按钮应为八边形阶梯切角边框，且面板不使用条纹/渐变填充（点阵贴图）', { oct: boot.btn.octClip, bgImg: boot.btn.fieldBgImg.slice(0, 60) });
 check(boot.btn.rect[2] === 240 && boot.btn.rect[3] === 66 && boot.btn.txtInBtn && boot.btn.icoInField && boot.btn.hit === 'packBtn', '开启卡包按钮尺寸 240×66/内部布局/命中异常', boot.btn);
 const bootOwned = parseInt(boot.dexN, 10) || 0;
 // 旋转动画推进：约 0.75s 后帧号应变化、clock 递增
@@ -523,6 +555,7 @@ const dex = await page.evaluate(() => {
   const sc = document.getElementById('scaler').getBoundingClientRect().width / 360;
   return {
     view: document.getElementById('v-dex').classList.contains('on'),
+    viewBg: getComputedStyle(document.getElementById('v-dex')).backgroundColor,
     total: cells.length, owned: cells.filter((c) => !c.classList.contains('lock')).length,
     firstSrc: th ? th.getAttribute('src') : '', firstNat: th ? [th.naturalWidth, th.naturalHeight] : null,
     firstRect: r ? [Math.round(r.x / sc), Math.round(r.y / sc), Math.round(r.width / sc), Math.round(r.height / sc)] : null,
@@ -553,7 +586,20 @@ check(dex.firstBg === 'rgba(0, 0, 0, 0)' && dex.firstBorder === 0 && dex.firstPa
 check(dex.dxTop >= 70, '图鉴首排不应被顶栏遮挡（顶部应 ≥ 70 逻辑像素）', dex.dxTop);
 check(dex.firstRect && dex.firstRect[0] === 26 && dex.firstRect[1] === 78 && dex.firstRect[2] === 68 && dex.firstRect[3] === 92, '图鉴缩略显示尺寸应为 68×92（1:1 颗粒，首卡 26,78）', dex.firstRect);
 check(brightOf(dex.thumbFilter) > 1.02, '图鉴缩略卡应微提明（brightness>1.02）', dex.thumbFilter);
-check(dex.names === 0 && dex.cellText === '' && dex.cellH === 92, '图鉴卡片下方不应再显示鱼类名称/拉丁名（无文字裸卡）', { names: dex.names, text: dex.cellText, h: dex.cellH });
+check(dex.names === 0 && dex.cellText === '' && dex.cellH === 92, '图鉴卡片下方不应再显示鱼类名称/拉丁名（卡片外无文字）', { names: dex.names, text: dex.cellText, h: dex.cellH });
+check(dex.viewBg === 'rgba(0, 0, 0, 0)', '图鉴视图应为透明底，与抽卡页共用同一全屏像素底图', dex.viewBg);
+const dexName = await page.evaluate(async () => {
+  const im = new Image(); im.src = 'assets/thumbs/paracheirodon-innesi.png';
+  await im.decode();
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 59, c.width, 24).data;
+  let bright = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i] > 225 && d[i + 1] > 225 && d[i + 2] > 225 && d[i + 3] > 200) bright++;
+  return { w: c.width, h: c.height, bright };
+});
+out.dexThumbName = dexName;
+check(dexName.w === 68 && dexName.h === 92 && dexName.bright >= 60, '图鉴缩略卡名牌内应绘制鱼种中文名（白色文字像素≥60；卡片下方仍无文字）', dexName);
 // 自定义像素滚动条（图鉴纵向）：可见、滑块按比例、滚动时跟随移动
 const sbA = await page.evaluate(() => { const b = document.getElementById('dexSb'); const t = b ? b.querySelector('.pxsb-thumb') : null; const trk = b ? b.querySelector('.pxsb-track') : null; const tr = trk ? trk.getBoundingClientRect() : null; const r = t ? t.getBoundingClientRect() : null; return b && r && tr ? { off: b.classList.contains('off'), trackW: Math.round(tr.width), thumbW: Math.round(r.width), thumbH: Math.round(r.height), thumbTop: Math.round(r.top), trackClip: (getComputedStyle(trk).clipPath || '').slice(0, 44), thumbClip: (getComputedStyle(t).clipPath || '').slice(0, 44) } : null; });
 await page.evaluate(() => { document.getElementById('dex').scrollTop = 150; });

@@ -15,6 +15,10 @@ const get = async (p) => {
   const r = await fetch(BASE + p, { cache: 'no-store', headers: COOKIE ? { cookie: COOKIE } : {} });
   return { ok: r.ok, status: r.status, text: r.ok ? await r.text() : '' };
 };
+const sizeOf = async (p) => {
+  const r = await fetch(BASE + p, { cache: 'no-store', headers: COOKIE ? { cookie: COOKIE } : {} });
+  return r.ok ? (await r.arrayBuffer()).byteLength : 0;
+};
 
 const index = await get('index.html');
 const data = await get('data.js');
@@ -25,6 +29,8 @@ const anim = await get('packanim.js');
 const spin = await get('assets/pack/pack_spin.png');
 const tankjs = await get('tank2d.js');
 const oldGacha = await get('gacha-stage.html');
+const bgPxSize = await sizeOf('assets/bg_pixel_360.png');
+const scenePxSize = await sizeOf('assets/scene_pack_360.png');
 
 const ids = [...data.text.matchAll(/"id":\s*"([^"]+)"/g)].map((m) => m[1]);
 const NEW14 = ['danio-rerio', 'poecilia-reticulata', 'tanichthys-albonubes', 'trigonostigma-heteromorpha', 'hyphessobrycon-pulchripinnis', 'xiphophorus-maculatus', 'trichopodus-leerii', 'trichogaster-lalius', 'mikrogeophagus-ramirezi', 'chromobotia-macracanthus', 'astronotus-ocellatus', 'pterophyllum-scalare', 'symphysodon-aequifasciatus', 'phractocephalus-hemioliopterus'];
@@ -45,6 +51,7 @@ const R = {
     backdrop: index.text.includes('id="backdrop"'),
     scrollbars: index.text.includes('id="dexSb"') && index.text.includes('id="tankSb"') && index.text.includes('pxsb-thumb') && index.text.includes('pxsb-track'),
     xpUi: index.text.includes('id="xpBox"') && index.text.includes('id="xpFill"') && index.text.includes('id="gain"') && index.text.includes('升级奖励'),
+    packScene: index.text.includes('id="packScene"') && (index.text.match(/class="rar-d"/g) || []).length === 4 && index.text.includes('<b>SSR</b>'),
     xpAnim: index.text.includes('class="xp-sweep"') && index.text.includes('id="lvFx"') && index.text.includes('id="lvWord"') && (index.text.match(/class="lv-p"/g) || []).length >= 20,
     navChamfer: (index.text.match(/class="t-layer t-deep"/g) || []).length === 3 && (index.text.match(/class="t-layer t-rim"/g) || []).length === 3 && (index.text.match(/class="t-field"/g) || []).length === 3 && (index.text.match(/class="t-txt"/g) || []).length === 3 && !index.text.includes('class="tstud'),
     revealOct: index.text.includes('class="btn pri packbtn" id="btnNext"') && index.text.includes('<span class="pb-txt">收好卡片</span>') && /id="btnNext"[\s\S]*?pb-deep[\s\S]*?pb-field/.test(index.text),
@@ -83,13 +90,15 @@ const R = {
     status: css.status,
     chromeDim: css.text.includes('--chrome-fx: saturate(.76) brightness(.86)') && css.text.includes('--art-fx: brightness(1.08) saturate(1.04)') && (css.text.match(/filter: var\(--chrome-fx\)/g) || []).length >= 4,
     artBright: /\.card\.card-v15 \.face \{[^}]*filter: var\(--art-fx\)/.test(css.text) && /\.dx \.th15 img \{[^}]*filter: brightness\(1\.08\) saturate\(1\.04\)/.test(css.text) && /#packCanvas \{[^}]*filter: var\(--art-fx\)/.test(css.text) && !/#view \{[^}]*filter:/.test(css.text),
-    translucent: css.text.includes('background-color: rgba(8, 42, 68, .62)') && css.text.includes('background-color: rgba(6, 28, 48, .82)') && css.text.includes('background-color: rgba(7, 37, 60, .66)') && css.text.includes('background-color: rgba(15, 61, 98, .70)') && css.text.includes('background-color: rgba(4, 18, 31, .62)') && css.text.includes('background-color: rgba(252, 127, 96, .86)') && css.text.includes('background-color: rgba(4, 22, 42, .42)'),
+    translucent: css.text.includes('background-color: rgba(8, 42, 68, .62)') && css.text.includes('background-color: rgba(6, 28, 48, .82)') && css.text.includes('background-color: rgba(10, 42, 73, .70)') && css.text.includes('background-color: rgba(15, 61, 98, .70)') && css.text.includes('background-color: rgba(4, 18, 31, .62)') && css.text.includes('background-color: rgba(252, 127, 96, .86)') && css.text.includes('background-color: rgba(4, 22, 42, .42)'),
     topbar: css.text.includes('#topbar') && css.text.includes('.titleplate') && css.text.includes('font-size: 24px') && css.text.includes('.sbox') && css.text.includes('#topbar .xp-bar') && css.text.includes('#topbar .xp-fill') && css.text.includes('.s-pack.alert') && !css.text.includes('.lvpips') && !css.text.includes('#topbar .tabs') && !css.text.includes('#topbar .crest'),
     navBottom: css.text.includes('#nav.bnav') && css.text.includes('#nav .tab.on') && css.text.includes('.gain .g-lv'),
     xpAnim: css.text.includes('#lvFx') && css.text.includes('@keyframes lvParticle') && css.text.includes('@keyframes lvWord') && css.text.includes('@keyframes lvSweep') && css.text.includes('@keyframes xpGold') && css.text.includes('@keyframes lvGold') && css.text.includes('.xp.anim .xp-fill::after') && css.text.includes('step-end'),
     revealOct: css.text.includes('#btnNext .pb-deep') && css.text.includes('#btnNext .pb-mid') && css.text.includes('#btnNext .pb-hi') && css.text.includes('#btnNext .pb-field') && /#btnNext \.pb-deep \{[^}]*clip-path: polygon\(8px 0/.test(css.text) && /#btnNext \.pb-field \{[^}]*clip-path: polygon\(4px 0/.test(css.text) && !css.text.includes('#2468a0'),
     navChamfer: css.text.includes('#nav .t-deep') && css.text.includes('#nav .t-rim') && css.text.includes('#nav .t-field') && /#nav \.t-deep \{[^}]*clip-path: polygon\(6px 0/.test(css.text) && /#nav \.t-rim \{[^}]*clip-path: polygon\(5px 0/.test(css.text) && /#nav \.t-field \{[^}]*clip-path: polygon\(4px 0/.test(css.text),
     pxCapsule: /\.pxsb\.vsb \.pxsb-track \{[^}]*clip-path: polygon\(2px 0, 4px 0/.test(css.text) && /\.pxsb\.vsb \.pxsb-thumb \{[^}]*clip-path: polygon\(1px 0, 3px 0/.test(css.text) && /\.pxsb\.hsb \.pxsb-track \{[^}]*clip-path: polygon\(2px 0, calc\(100% - 2px\) 0/.test(css.text),
+    pixelFx: css.text.includes("url('assets/bg_pixel_360.png')") && css.text.includes("url('assets/scene_pack_360.png')") && css.text.includes('#packScene') && css.text.includes('#stage .rar-d') && /#app \{[^}]*bg_pixel_360/.test(css.text) && /#v-pack \{[^}]*background-color: transparent/.test(css.text) && !/#stage \{[^}]*radial-gradient/.test(css.text) && !/#stage \{[^}]*linear-gradient/.test(css.text),
+    noSmoothGradient: !/\.ray \{[^}]*linear-gradient/.test(css.text) && !/\.packbtn \.pb-field \{[^}]*linear-gradient/.test(css.text) && !/\.quota \{[^}]*radial-gradient/.test(css.text) && !/\.quota \{[^}]*linear-gradient/.test(css.text) && !/#btnNext \.pb-field \{[^}]*linear-gradient/.test(css.text),
     oldHeaderGone: !css.text.includes('#top {') && !css.text.includes('.brand-txt') && !css.text.includes('.ico-pack') && !css.text.includes('.stat .k'),
     gachaFx: css.text.includes('#gachaFx') && css.text.includes('.gacha-canvas') && css.text.includes('.ga-badge') && css.text.includes('#gachaFx.ambient') && css.text.includes('#v-reveal.fx-bg') && css.text.includes('top: 70px; bottom: 0; z-index: 45'),
     cardV15: css.text.includes('.card.card-v15') && css.text.includes('.dx .th15'),
@@ -131,15 +140,17 @@ const R = {
   tank: { status: tankjs.status, speed: tankjs.text.includes('speciesSpeed') && tankjs.text.includes('f.speed'), speeds: tankjs.text.includes('speeds()') && tankjs.text.includes('resize') },
 };
 
-need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.scrollbars && R.index.xpUi && R.index.xpAnim && R.index.navChamfer && R.index.revealOct && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
+need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.scrollbars && R.index.xpUi && R.index.xpAnim && R.index.navChamfer && R.index.revealOct && R.index.packScene && R.index.corners && R.index.btn && R.index.revealBtn && R.index.noIframe, 'index.html 标记不完整', R.index);
 need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed && R.data.rarAlbonubes && R.data.rarCarassius, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
-need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.xpAnim && R.css.revealOct && R.css.navChamfer && R.css.pxCapsule && R.css.chromeDim && R.css.artBright && R.css.translucent && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.px360 && R.css.backdrop, 'ui.css 标记不完整', R.css);
+need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.xpAnim && R.css.revealOct && R.css.navChamfer && R.css.pxCapsule && R.css.chromeDim && R.css.artBright && R.css.translucent && R.css.pixelFx && R.css.noSmoothGradient && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.px360 && R.css.backdrop, 'ui.css 标记不完整', R.css);
 need(stage.status === 200 && R.stage.spinAtlas && R.stage.frames24 && R.stage.canvas2d && R.stage.noOldAtlas && R.stage.debug, 'packstage.js 不符', R.stage);
 need(anim.status === 200 && R.anim.atlas && R.anim.card && R.anim.six && R.anim.pop && R.anim.rarity && R.anim.net && R.anim.debug && R.anim.ambient && R.anim.noIframe, 'packanim.js 不符', R.anim);
 need(spin.status === 200 && spin.text.length > 20000, 'pack_spin.png 图集不可取', R.spin);
 need(tankjs.status === 200 && R.tank.speed && R.tank.speeds, 'tank2d.js 鱼速/尺寸标记不符', R.tank);
 need(!oldGacha.ok || oldGacha.text.length < 1000, '旧的 gacha-stage.html 应已替换为废弃占位页（部署不删旧文件）', { status: oldGacha.status, len: oldGacha.text.length });
+
+need(bgPxSize > 2000 && scenePxSize > 1000, '像素底图/场景叠层资源缺失或过小', { bgPxSize, scenePxSize });
 
 const ok = FAILS.length === 0;
 console.log(JSON.stringify({ url: URL, ok, fails: FAILS, report: R }, null, 2));

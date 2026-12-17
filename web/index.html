@@ -68,6 +68,8 @@
   <main id="main">
     <!-- 抽卡 -->
     <section class="view on" id="v-pack">
+      <!-- 全屏像素场景叠层（360×640 透明 PNG，1:1 颗粒）：像素画框 / 角帽 / 海床 / 水草 / 鱼影 / 刻度星芒；底图整屏延伸无截断 -->
+      <div id="packScene" aria-hidden="true"></div>
       <div id="stage">
         <!-- 静态背景 UX 动效：缓移像素光柱 + 上浮像素气泡 + 闪烁星芒（全部整数像素步进，低透明度） -->
         <div id="stageFx" aria-hidden="true">
@@ -75,7 +77,12 @@
           <i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i><i class="spark"></i>
           <i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i><i class="bub"></i>
         </div>
-        <!-- 卡包舞台：240×240 1:1 颗粒；由 layout() 在舞台内整数居中（#packWrap margin-top），四角奶白 L 形角饰 + 珊瑚菱钉 -->
+        <!-- 稀有度菱形徽章（参考卡背四周漂浮的 R / SR / SSR / UR 像素菱形；36×40 阶梯像素菱形，12px 标签） -->
+        <i class="rar-d" data-r="1" aria-hidden="true"><b>R</b></i>
+        <i class="rar-d" data-r="2" aria-hidden="true"><b>SR</b></i>
+        <i class="rar-d" data-r="3" aria-hidden="true"><b>SSR</b></i>
+        <i class="rar-d" data-r="4" aria-hidden="true"><b>UR</b></i>
+        <!-- 卡包舞台：240×240 1:1 颗粒；由 layout() 在舞台内整数居中（#packWrap margin-top），四角像素 L 形角饰 -->
         <div id="packWrap">
           <i class="stc tl" aria-hidden="true"></i><i class="stc tr" aria-hidden="true"></i>
           <i class="stc bl" aria-hidden="true"></i><i class="stc br" aria-hidden="true"></i>

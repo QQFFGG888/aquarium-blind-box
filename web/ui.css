@@ -95,13 +95,19 @@ img, canvas { image-rendering: pixelated; }
   width: 360px; height: 640px;  /* 固定 360×640 逻辑像素（9:16 比例不变）；由 fit() 取整数倍 k 居中放大 */
   overflow: hidden;
   transform-origin: 0 0;        /* fit() 用 translate(整数设备像素) + scale(k/dpr) 对齐，无半像素偏移 */
-  background: #082236;
+  background: #0c2c52;
   image-rendering: pixelated;
 }
 #app {
   position: absolute; inset: 0;
   display: flex; flex-direction: column;
-  background: #082236;
+  /* 全屏像素底图（360×640 纯色像素 PNG，1:1 颗粒，无渐变）：抽卡/图鉴/揭示页共用，整屏连续不截断 */
+  background-color: #0c2c52;
+  background-image: url('assets/bg_pixel_360.png');
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  background-size: 360px 640px;
+  image-rendering: pixelated;
   overflow: hidden;
 }
 #loading, #cardModal, #sheet, #toast { position: absolute; }
@@ -133,9 +139,8 @@ img, canvas { image-rendering: pixelated; }
 #topbar .tb-line { left: 3px; top: 3px; right: 3px; bottom: 3px; background: rgba(8, 34, 54, .72); }
 #topbar .tb-panel {
   left: 4px; top: 4px; right: 4px; bottom: 4px; background-color: rgba(8, 42, 68, .62);   /* 半透明面板：透出页面底色 */
-  background-image:
-    linear-gradient(118deg, transparent 0 38%, rgba(168, 220, 245, .06) 38% 45%, rgba(74, 160, 210, .10) 45% 50%, transparent 50% 100%),
-    repeating-linear-gradient(135deg, rgba(168, 220, 245, .035) 0 1px, transparent 1px 5px);
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='6'%20height='6'%20shape-rendering='crispEdges'%3E%3Crect%20x='2'%20y='2'%20width='1'%20height='1'%20fill='%238fd4ff'%20fill-opacity='.10'/%3E%3C/svg%3E");
+  background-size: 6px 6px;
   box-shadow: inset 0 1px 0 #1a4f7a, inset 0 -1px 0 #051624;
 }
 /* 四角 5×5 菱钉（2 像素方格阶梯，对应卡面四角主钉） */
@@ -151,7 +156,7 @@ img, canvas { image-rendering: pixelated; }
 #topbar .titleplate {
   position: absolute; left: 8px; top: 4px; width: 146px; height: 32px;
   background-color: rgba(22, 74, 120, .84); border: 1px solid rgba(4, 22, 42, .9);
-  background-image: linear-gradient(112deg, transparent 0 48%, rgba(168, 220, 245, .14) 48% 64%, transparent 64% 100%);
+  background-image: none;
   box-shadow: inset 0 2px 0 #2f7fb4, inset 0 -2px 0 #0b3558, inset 2px 0 0 #2070a6, inset -2px 0 0 #0e3c61;
   clip-path: polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 1px) calc(100% - 2px), calc(100% - 1px) calc(100% - 1px), calc(100% - 2px) calc(100% - 1px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 1px 2px, 1px 1px, 2px 1px);
   filter: drop-shadow(0 1px 0 #03101f);
@@ -175,7 +180,7 @@ img, canvas { image-rendering: pixelated; }
 /* 信息盒（对应卡面切角信息盒）：右上 3px 阶梯切角 + 上亮下暗 + 12px 标签 / 12px 数值 */
 #topbar .sbox {
   position: absolute; top: 4px; height: 32px; background-color: rgba(15, 61, 98, .78);
-  background-image: linear-gradient(180deg, rgba(168, 220, 245, .08), transparent 46%);
+  background-image: none;
   border: 1px solid #04162a;
   box-shadow: inset 0 1px 0 #2f7fb4, inset 0 -1px 0 #051a2c, inset 1px 0 0 #1a4f7a, inset -1px 0 0 #082236;
   clip-path: polygon(0 0, calc(100% - 3px) 0, calc(100% - 3px) 1px, calc(100% - 2px) 1px, calc(100% - 2px) 2px, calc(100% - 1px) 2px, calc(100% - 1px) 3px, 100% 3px, 100% 100%, 0 100%);
@@ -218,7 +223,8 @@ img, canvas { image-rendering: pixelated; }
 #topbar .xp-fill {
   position: absolute; left: 3px; top: 3px; bottom: 3px; width: 0; overflow: hidden;
   background-color: #1e5f94;
-  background-image: repeating-linear-gradient(90deg, transparent 0 7px, rgba(4, 22, 42, .55) 7px 8px), linear-gradient(180deg, rgba(168, 220, 245, .35), transparent 55%);
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='8'%20height='1'%20shape-rendering='crispEdges'%3E%3Crect%20x='7'%20y='0'%20width='1'%20height='1'%20fill='%2304162a'%20fill-opacity='.55'/%3E%3C/svg%3E");
+  background-size: 8px 100%;
   box-shadow: inset 0 1px 0 #6ec0e8, inset 0 -1px 0 #0d2c4d;
 }
 /* 生长前沿亮边：像素动画推进时贴在填充条右端的 2px 亮青（左侧 2px 柔光）；到顶/静止时隐藏 */
@@ -232,7 +238,7 @@ img, canvas { image-rendering: pixelated; }
 /* 升级瞬间：金白流光按 steps 像素步进扫过经验条；进度条/Lv 铭牌按 step-end 离散镀金（无中间浑色） */
 #topbar .xp-sweep {
   position: absolute; left: 0; top: 0; bottom: 0; width: 14px; display: block; opacity: 0; pointer-events: none;
-  background: linear-gradient(90deg, transparent 0, rgba(255, 226, 122, .55) 4px, #fff5d0 7px, #ffdc72 10px, transparent 14px);
+  background-color: #fff1c0; box-shadow: inset 0 0 0 1px #ffdc72;
 }
 #topbar .xp.lvup .xp-sweep { animation: lvSweep .42s steps(9) 1; }
 @keyframes lvSweep {
@@ -264,7 +270,7 @@ img, canvas { image-rendering: pixelated; }
   display: flex; align-items: flex-end; gap: 6px;
   padding: 0 12px 5px;
   background-color: rgba(6, 28, 48, .82);   /* 半透明底栏：水族箱页透出缸底画面 */
-  background-image: linear-gradient(180deg, rgba(168, 220, 245, .07), transparent 52%);
+  background-image: none;
   border-top: 2px solid rgba(47, 127, 180, .78);
   box-shadow: 0 -1px 0 rgba(4, 22, 42, .8), inset 0 1px 0 rgba(168, 220, 245, .78), inset 0 -1px 0 rgba(4, 18, 31, .7);
   filter: var(--chrome-fx);
@@ -287,7 +293,7 @@ img, canvas { image-rendering: pixelated; }
   position: absolute; inset: 3px; display: flex; align-items: center; justify-content: center;
   clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 1px, calc(100% - 3px) 1px, calc(100% - 3px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 3px, calc(100% - 1px) 3px, calc(100% - 1px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 1px) calc(100% - 4px), calc(100% - 1px) calc(100% - 3px), calc(100% - 2px) calc(100% - 3px), calc(100% - 2px) calc(100% - 2px), calc(100% - 3px) calc(100% - 2px), calc(100% - 3px) calc(100% - 1px), calc(100% - 4px) calc(100% - 1px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 1px), 3px calc(100% - 1px), 3px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 3px), 1px calc(100% - 3px), 1px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 1px 4px, 1px 3px, 2px 3px, 2px 2px, 3px 2px, 3px 1px, 4px 1px, 4px 0);
   background-color: rgba(10, 42, 69, .72);
-  background-image: linear-gradient(180deg, rgba(168, 220, 245, .07), transparent 50%);
+  background-image: none;
   box-shadow: inset 0 0 0 1px #1a4c74, inset 0 -2px 0 2px rgba(4, 16, 32, .35);
   pointer-events: none;
 }
@@ -301,7 +307,7 @@ img, canvas { image-rendering: pixelated; }
 }
 #nav .tab.on .t-field {
   background-color: rgba(30, 95, 148, .84);
-  background-image: linear-gradient(180deg, rgba(168, 220, 245, .28), transparent 46%);
+  background-image: none;
   box-shadow: inset 0 0 0 1px #4aa0d2, inset 0 -2px 0 #fc7f60, inset 0 -3px 0 #7a2a1c;
 }
 #nav .tab.on .t-txt {
@@ -311,7 +317,7 @@ img, canvas { image-rendering: pixelated; }
 /* 激活页签：文字两侧珊瑚像素菱钉（4×4 阶梯菱形） */
 #nav .tab.on .t-field::before, #nav .tab.on .t-field::after {
   content: ""; position: absolute; top: 50%; width: 4px; height: 4px; margin-top: -2px;
-  background: linear-gradient(135deg, #ffb29a 0 40%, #fc7f60 40% 75%, #ce4a34 75% 100%);
+  background-color: #fc7f60; box-shadow: inset 1px 1px 0 #ffb29a, inset -1px -1px 0 #ce4a34;
   clip-path: polygon(1px 0, 3px 0, 3px 1px, 4px 1px, 4px 3px, 3px 3px, 3px 4px, 1px 4px, 1px 3px, 0 3px, 0 1px, 1px 1px);
 }
 #nav .tab.on .t-field::before { left: 14px; }
@@ -326,35 +332,38 @@ img, canvas { image-rendering: pixelated; }
 #v-pack {
   flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
   padding: 70px 0 50px;   /* 底部留出 46px 导航栏 */
-  background-color: #04162a;
+  background-color: transparent;   /* 底图由 #app 全屏像素底图铺满，不再有截断的渐变舞台背景 */
+}
+#packScene {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-image: url('assets/scene_pack_360.png');
+  background-repeat: no-repeat; background-position: 0 0; background-size: 360px 640px;
+  image-rendering: pixelated;
 }
 
 #stage {
-  position: relative; flex: 1; min-height: 0; width: 100%;
+  position: relative; z-index: 1; flex: 1; min-height: 0; width: 100%;
   display: flex; align-items: flex-start; justify-content: center;
   overflow: hidden;
-  background:
-    radial-gradient(120% 80% at 50% 18%, #0f3d60 0%, #082640 44%, #04162a 100%);
+  background: none;   /* 背景由 #app 全屏像素底图 + #packScene 场景叠层提供（无渐变、无截断） */
 }
-/* 舞台内的稀疏光尘（1 逻辑像素点，缓慢呼吸） */
+/* 舞台内的像素光尘（1 逻辑像素点阵，缓慢呼吸；贴图纯色点，无渐变） */
 #stage::before {
   content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
-  background-image:
-    radial-gradient(circle, rgba(168,220,245,.5) 1px, transparent 1px),
-    radial-gradient(circle, rgba(74,160,210,.34) 1px, transparent 1px);
-  background-size: 32px 32px, 48px 48px;
-  background-position: 4px 6px, 20px 22px;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='16'%20height='16'%20shape-rendering='crispEdges'%3E%3Crect%20x='2'%20y='2'%20width='1'%20height='1'%20fill='%23bfe4fa'%20fill-opacity='.38'/%3E%3Crect%20x='10'%20y='10'%20width='1'%20height='1'%20fill='%237fc0ec'%20fill-opacity='.30'/%3E%3C/svg%3E");
+  background-size: 16px 16px; background-position: 0 0;
   animation: dotBreath 7s steps(7) infinite alternate;
 }
 @keyframes dotBreath { 0% { opacity: .34; } 100% { opacity: .62; } }
 
-/* ═══ 抽卡静态背景 UX 动效（像素步进 / 整数像素位移 / 低透明度，不抢主视觉） ═══ */
+/* ═══ 抽卡静态背景 UX 动效/* ═══ 抽卡静态背景 UX 动效（像素步进 / 整数像素位移 / 低透明度，不抢主视觉） ═══ */
 #stageFx { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 #stageFx > i { position: absolute; display: block; }
 /* 缓移光柱：竖直像素光带，按 steps 整数像素左右漂移 */
 #stageFx .ray {
   top: 0; height: 100%; width: 72px;
-  background: linear-gradient(90deg, transparent 0, rgba(168,220,245,.05) 10px, rgba(168,220,245,.10) 26px 30px, rgba(168,220,245,.05) 46px, transparent 64px);
+  background-color: rgba(126, 192, 240, .05);
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);   /* 硬边斜切像素光带（纯色块，非渐变） */
   animation: rayDrift 18s steps(18) infinite alternate;
 }
 #stageFx .ray:nth-child(1) { left: -26px; animation-duration: 17s; animation-delay: -3s; }
@@ -397,6 +406,24 @@ img, canvas { image-rendering: pixelated; }
 #packWrap { position: relative; z-index: 1; width: 240px; height: 240px; flex: 0 0 auto; }
 #packCanvas { position: absolute; left: 0; top: 0; display: block; width: 240px; height: 240px; z-index: 1; filter: var(--art-fx); }
 
+/* ═══ 稀有度菱形徽章（参考卡背四周漂浮的 R / SR / SSR / UR 像素菱形）：36×40 阶梯像素菱形 + 内凹深色菱形 + 12px 标签 ═══ */
+#stage .rar-d {
+  position: absolute; z-index: 0; display: block; width: 36px; height: 40px;
+  background-color: var(--rc); clip-path: polygon(16px 0px, 20px 0px, 20px 2px, 20px 4px, 22px 4px, 22px 6px, 24px 6px, 24px 8px, 26px 8px, 26px 10px, 28px 10px, 28px 12px, 30px 12px, 30px 14px, 32px 14px, 32px 16px, 34px 16px, 34px 18px, 36px 18px, 36px 20px, 36px 22px, 34px 22px, 34px 24px, 32px 24px, 32px 26px, 30px 26px, 30px 28px, 28px 28px, 28px 30px, 26px 30px, 26px 32px, 24px 32px, 24px 34px, 22px 34px, 22px 36px, 20px 36px, 20px 38px, 20px 40px, 16px 40px, 16px 38px, 16px 36px, 14px 36px, 14px 34px, 12px 34px, 12px 32px, 10px 32px, 10px 30px, 8px 30px, 8px 28px, 6px 28px, 6px 26px, 4px 26px, 4px 24px, 2px 24px, 2px 22px, 0px 22px, 0px 20px, 0px 18px, 2px 18px, 2px 16px, 4px 16px, 4px 14px, 6px 14px, 6px 12px, 8px 12px, 8px 10px, 10px 10px, 10px 8px, 12px 8px, 12px 6px, 14px 6px, 14px 4px, 16px 4px, 16px 2px, 16px 0px); pointer-events: none;
+}
+#stage .rar-d::before {
+  content: ""; position: absolute; inset: 3px; display: block; background-color: var(--rd); clip-path: polygon(13px 0px, 17px 0px, 17px 2px, 17px 4px, 19px 4px, 19px 6px, 21px 6px, 21px 8px, 23px 8px, 23px 10px, 25px 10px, 25px 12px, 27px 12px, 27px 14px, 29px 14px, 29px 16px, 29px 18px, 29px 20px, 27px 20px, 27px 22px, 25px 22px, 25px 24px, 23px 24px, 23px 26px, 21px 26px, 21px 28px, 19px 28px, 19px 30px, 17px 30px, 17px 32px, 17px 34px, 13px 34px, 13px 32px, 13px 30px, 11px 30px, 11px 28px, 9px 28px, 9px 26px, 7px 26px, 7px 24px, 5px 24px, 5px 22px, 3px 22px, 3px 20px, 1px 20px, 1px 18px, 1px 16px, 1px 14px, 3px 14px, 3px 12px, 5px 12px, 5px 10px, 7px 10px, 7px 8px, 9px 8px, 9px 6px, 11px 6px, 11px 4px, 13px 4px, 13px 2px, 13px 0px);
+}
+#stage .rar-d b {
+  position: absolute; left: 0; right: 0; top: 14px; display: block; height: 12px;
+  font-size: 12px; font-weight: 400; font-style: normal; line-height: 12px; letter-spacing: 0; text-align: center;
+  color: var(--rt); text-shadow: 1px 1px 0 var(--rd); white-space: nowrap;
+}
+#stage .rar-d[data-r="1"] { --rc: #3f86c4; --rd: #1c4a80; --rt: #eaf4fb; left: 22px; top: 94px; }
+#stage .rar-d[data-r="2"] { --rc: #a7b0c2; --rd: #586479; --rt: #ffffff; left: 302px; top: 94px; }
+#stage .rar-d[data-r="3"] { --rc: #e8b53c; --rd: #8f6114; --rt: #fff9e8; left: 22px; top: 258px; }
+#stage .rar-d[data-r="4"] { --rc: #e0557e; --rd: #8a2a4f; --rt: #fff0f4; left: 302px; top: 258px; }
+
 /* ───────── 开启卡包按钮：与卡牌边框同语言的八边形浮雕边框（阶梯切角 10px，无条纹填充） ─────────
    层次：深海蓝外描边 1px → 海蓝高光浮雕边 2px（上/左亮、下/右暗）→ 内暗线 1px → 内亮饰线 1px → 深海蓝面板（斜光） */
 .packbtn {
@@ -409,7 +436,7 @@ img, canvas { image-rendering: pixelated; }
 .packbtn .pb-l { position: absolute; display: block; pointer-events: none; }
 .packbtn .pb-deep { inset: 0; background: #04162a; clip-path: polygon(10px 0, calc(100% - 10px) 0, calc(100% - 10px) 1px, calc(100% - 9px) 1px, calc(100% - 9px) 2px, calc(100% - 8px) 2px, calc(100% - 8px) 3px, calc(100% - 7px) 3px, calc(100% - 7px) 4px, calc(100% - 6px) 4px, calc(100% - 6px) 5px, calc(100% - 5px) 5px, calc(100% - 5px) 6px, calc(100% - 4px) 6px, calc(100% - 4px) 7px, calc(100% - 3px) 7px, calc(100% - 3px) 8px, calc(100% - 2px) 8px, calc(100% - 2px) 9px, calc(100% - 1px) 9px, calc(100% - 1px) 10px, calc(100% - 0px) 10px, 100% calc(100% - 10px), calc(100% - 1px) calc(100% - 10px), calc(100% - 1px) calc(100% - 9px), calc(100% - 2px) calc(100% - 9px), calc(100% - 2px) calc(100% - 8px), calc(100% - 3px) calc(100% - 8px), calc(100% - 3px) calc(100% - 7px), calc(100% - 4px) calc(100% - 7px), calc(100% - 4px) calc(100% - 6px), calc(100% - 5px) calc(100% - 6px), calc(100% - 5px) calc(100% - 5px), calc(100% - 6px) calc(100% - 5px), calc(100% - 6px) calc(100% - 4px), calc(100% - 7px) calc(100% - 4px), calc(100% - 7px) calc(100% - 3px), calc(100% - 8px) calc(100% - 3px), calc(100% - 8px) calc(100% - 2px), calc(100% - 9px) calc(100% - 2px), calc(100% - 9px) calc(100% - 1px), calc(100% - 10px) calc(100% - 1px), calc(100% - 10px) calc(100% - 0px), 10px 100%, 1px calc(100% - 10px), 1px calc(100% - 9px), 2px calc(100% - 9px), 2px calc(100% - 8px), 3px calc(100% - 8px), 3px calc(100% - 7px), 4px calc(100% - 7px), 4px calc(100% - 6px), 5px calc(100% - 6px), 5px calc(100% - 5px), 6px calc(100% - 5px), 6px calc(100% - 4px), 7px calc(100% - 4px), 7px calc(100% - 3px), 8px calc(100% - 3px), 8px calc(100% - 2px), 9px calc(100% - 2px), 9px calc(100% - 1px), 10px calc(100% - 1px), 10px calc(100% - 0px), 0 calc(100% - 10px), 0px 10px, 0px 9px, 1px 9px, 1px 8px, 2px 8px, 2px 7px, 3px 7px, 3px 6px, 4px 6px, 4px 5px, 5px 5px, 5px 4px, 6px 4px, 6px 3px, 7px 3px, 7px 2px, 8px 2px, 8px 1px, 9px 1px, 9px 0px); }
 .packbtn .pb-mid {
-  inset: 1px; background: #2f7fb4; clip-path: polygon(9px 0, calc(100% - 9px) 0, calc(100% - 9px) 1px, calc(100% - 8px) 1px, calc(100% - 8px) 2px, calc(100% - 7px) 2px, calc(100% - 7px) 3px, calc(100% - 6px) 3px, calc(100% - 6px) 4px, calc(100% - 5px) 4px, calc(100% - 5px) 5px, calc(100% - 4px) 5px, calc(100% - 4px) 6px, calc(100% - 3px) 6px, calc(100% - 3px) 7px, calc(100% - 2px) 7px, calc(100% - 2px) 8px, calc(100% - 1px) 8px, calc(100% - 1px) 9px, calc(100% - 0px) 9px, 100% calc(100% - 9px), calc(100% - 1px) calc(100% - 9px), calc(100% - 1px) calc(100% - 8px), calc(100% - 2px) calc(100% - 8px), calc(100% - 2px) calc(100% - 7px), calc(100% - 3px) calc(100% - 7px), calc(100% - 3px) calc(100% - 6px), calc(100% - 4px) calc(100% - 6px), calc(100% - 4px) calc(100% - 5px), calc(100% - 5px) calc(100% - 5px), calc(100% - 5px) calc(100% - 4px), calc(100% - 6px) calc(100% - 4px), calc(100% - 6px) calc(100% - 3px), calc(100% - 7px) calc(100% - 3px), calc(100% - 7px) calc(100% - 2px), calc(100% - 8px) calc(100% - 2px), calc(100% - 8px) calc(100% - 1px), calc(100% - 9px) calc(100% - 1px), calc(100% - 9px) calc(100% - 0px), 9px 100%, 1px calc(100% - 9px), 1px calc(100% - 8px), 2px calc(100% - 8px), 2px calc(100% - 7px), 3px calc(100% - 7px), 3px calc(100% - 6px), 4px calc(100% - 6px), 4px calc(100% - 5px), 5px calc(100% - 5px), 5px calc(100% - 4px), 6px calc(100% - 4px), 6px calc(100% - 3px), 7px calc(100% - 3px), 7px calc(100% - 2px), 8px calc(100% - 2px), 8px calc(100% - 1px), 9px calc(100% - 1px), 9px calc(100% - 0px), 0 calc(100% - 9px), 0px 9px, 0px 8px, 1px 8px, 1px 7px, 2px 7px, 2px 6px, 3px 6px, 3px 5px, 4px 5px, 4px 4px, 5px 4px, 5px 3px, 6px 3px, 6px 2px, 7px 2px, 7px 1px, 8px 1px, 8px 0px);
+  inset: 1px; background: #3a93dc; clip-path: polygon(9px 0, calc(100% - 9px) 0, calc(100% - 9px) 1px, calc(100% - 8px) 1px, calc(100% - 8px) 2px, calc(100% - 7px) 2px, calc(100% - 7px) 3px, calc(100% - 6px) 3px, calc(100% - 6px) 4px, calc(100% - 5px) 4px, calc(100% - 5px) 5px, calc(100% - 4px) 5px, calc(100% - 4px) 6px, calc(100% - 3px) 6px, calc(100% - 3px) 7px, calc(100% - 2px) 7px, calc(100% - 2px) 8px, calc(100% - 1px) 8px, calc(100% - 1px) 9px, calc(100% - 0px) 9px, 100% calc(100% - 9px), calc(100% - 1px) calc(100% - 9px), calc(100% - 1px) calc(100% - 8px), calc(100% - 2px) calc(100% - 8px), calc(100% - 2px) calc(100% - 7px), calc(100% - 3px) calc(100% - 7px), calc(100% - 3px) calc(100% - 6px), calc(100% - 4px) calc(100% - 6px), calc(100% - 4px) calc(100% - 5px), calc(100% - 5px) calc(100% - 5px), calc(100% - 5px) calc(100% - 4px), calc(100% - 6px) calc(100% - 4px), calc(100% - 6px) calc(100% - 3px), calc(100% - 7px) calc(100% - 3px), calc(100% - 7px) calc(100% - 2px), calc(100% - 8px) calc(100% - 2px), calc(100% - 8px) calc(100% - 1px), calc(100% - 9px) calc(100% - 1px), calc(100% - 9px) calc(100% - 0px), 9px 100%, 1px calc(100% - 9px), 1px calc(100% - 8px), 2px calc(100% - 8px), 2px calc(100% - 7px), 3px calc(100% - 7px), 3px calc(100% - 6px), 4px calc(100% - 6px), 4px calc(100% - 5px), 5px calc(100% - 5px), 5px calc(100% - 4px), 6px calc(100% - 4px), 6px calc(100% - 3px), 7px calc(100% - 3px), 7px calc(100% - 2px), 8px calc(100% - 2px), 8px calc(100% - 1px), 9px calc(100% - 1px), 9px calc(100% - 0px), 0 calc(100% - 9px), 0px 9px, 0px 8px, 1px 8px, 1px 7px, 2px 7px, 2px 6px, 3px 6px, 3px 5px, 4px 5px, 4px 4px, 5px 4px, 5px 3px, 6px 3px, 6px 2px, 7px 2px, 7px 1px, 8px 1px, 8px 0px);
   box-shadow: inset 0 2px 0 #a8dcf5, inset 2px 0 0 #6ec0e8, inset 0 -2px 0 #0d2c4d, inset -2px 0 0 #1b5a8e;
 }
 .packbtn .pb-hi { inset: 3px; background: #082236; clip-path: polygon(7px 0, calc(100% - 7px) 0, calc(100% - 7px) 1px, calc(100% - 6px) 1px, calc(100% - 6px) 2px, calc(100% - 5px) 2px, calc(100% - 5px) 3px, calc(100% - 4px) 3px, calc(100% - 4px) 4px, calc(100% - 3px) 4px, calc(100% - 3px) 5px, calc(100% - 2px) 5px, calc(100% - 2px) 6px, calc(100% - 1px) 6px, calc(100% - 1px) 7px, calc(100% - 0px) 7px, 100% calc(100% - 7px), calc(100% - 1px) calc(100% - 7px), calc(100% - 1px) calc(100% - 6px), calc(100% - 2px) calc(100% - 6px), calc(100% - 2px) calc(100% - 5px), calc(100% - 3px) calc(100% - 5px), calc(100% - 3px) calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) calc(100% - 3px), calc(100% - 5px) calc(100% - 3px), calc(100% - 5px) calc(100% - 2px), calc(100% - 6px) calc(100% - 2px), calc(100% - 6px) calc(100% - 1px), calc(100% - 7px) calc(100% - 1px), calc(100% - 7px) calc(100% - 0px), 7px 100%, 1px calc(100% - 7px), 1px calc(100% - 6px), 2px calc(100% - 6px), 2px calc(100% - 5px), 3px calc(100% - 5px), 3px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 3px), 5px calc(100% - 3px), 5px calc(100% - 2px), 6px calc(100% - 2px), 6px calc(100% - 1px), 7px calc(100% - 1px), 7px calc(100% - 0px), 0 calc(100% - 7px), 0px 7px, 0px 6px, 1px 6px, 1px 5px, 2px 5px, 2px 4px, 3px 4px, 3px 3px, 4px 3px, 4px 2px, 5px 2px, 5px 1px, 6px 1px, 6px 0px); }
@@ -417,9 +444,16 @@ img, canvas { image-rendering: pixelated; }
   position: absolute; inset: 4px; overflow: hidden; clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 1px, calc(100% - 5px) 1px, calc(100% - 5px) 2px, calc(100% - 4px) 2px, calc(100% - 4px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 4px, calc(100% - 2px) 4px, calc(100% - 2px) 5px, calc(100% - 1px) 5px, calc(100% - 1px) 6px, calc(100% - 0px) 6px, 100% calc(100% - 6px), calc(100% - 1px) calc(100% - 6px), calc(100% - 1px) calc(100% - 5px), calc(100% - 2px) calc(100% - 5px), calc(100% - 2px) calc(100% - 4px), calc(100% - 3px) calc(100% - 4px), calc(100% - 3px) calc(100% - 3px), calc(100% - 4px) calc(100% - 3px), calc(100% - 4px) calc(100% - 2px), calc(100% - 5px) calc(100% - 2px), calc(100% - 5px) calc(100% - 1px), calc(100% - 6px) calc(100% - 1px), calc(100% - 6px) calc(100% - 0px), 6px 100%, 1px calc(100% - 6px), 1px calc(100% - 5px), 2px calc(100% - 5px), 2px calc(100% - 4px), 3px calc(100% - 4px), 3px calc(100% - 3px), 4px calc(100% - 3px), 4px calc(100% - 2px), 5px calc(100% - 2px), 5px calc(100% - 1px), 6px calc(100% - 1px), 6px calc(100% - 0px), 0 calc(100% - 6px), 0px 6px, 0px 5px, 1px 5px, 1px 4px, 2px 4px, 2px 3px, 3px 3px, 3px 2px, 4px 2px, 4px 1px, 5px 1px, 5px 0px);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   background-color: #10395c;
-  background-image: linear-gradient(118deg, transparent 0 42%, rgba(168, 220, 245, .10) 42% 55%, transparent 55% 100%);
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='6'%20height='6'%20shape-rendering='crispEdges'%3E%3Crect%20x='2'%20y='2'%20width='1'%20height='1'%20fill='%238fd4ff'%20fill-opacity='.16'/%3E%3C/svg%3E");
+  background-size: 6px 6px;
   box-shadow: inset 0 0 0 1px #4aa0d2, inset 0 2px 0 3px rgba(168, 220, 245, .12), inset 0 -2px 0 3px rgba(4, 16, 32, .40);
   pointer-events: none;
+}
+/* 开启卡包按钮顶部装饰刻度排：长-短-长-短-长 ｜ 像素星芒 ｜ 长-短-长-短-长（1:1 像素贴图） */
+#packBtn .pb-field::before {
+  content: ""; position: absolute; left: 50%; top: 4px; width: 140px; height: 5px; margin-left: -70px;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='140'%20height='5'%20shape-rendering='crispEdges'%3E%3Crect%20x='0'%20y='1'%20width='12'%20height='2'%20fill='%233f96dc'/%3E%3Crect%20x='17'%20y='1'%20width='4'%20height='2'%20fill='%233f96dc'/%3E%3Crect%20x='26'%20y='1'%20width='12'%20height='2'%20fill='%233f96dc'/%3E%3Crect%20x='43'%20y='1'%20width='4'%20height='2'%20fill='%233f96dc'/%3E%3Crect%20x='52'%20y='1'%20width='12'%20height='2'%20fill='%233f96dc'/%3E%3Crect%20x='76'%20y='1'%20width='12'%20height='2'%20fill='%233f96dc'/%3E%3Crect%20x='93'%20y='1'%20width='4'%20height='2'%20fill='%233f96dc'/%3E%3Crect%20x='102'%20y='1'%20width='12'%20height='2'%20fill='%233f96dc'/%3E%3Crect%20x='119'%20y='1'%20width='4'%20height='2'%20fill='%233f96dc'/%3E%3Crect%20x='128'%20y='1'%20width='12'%20height='2'%20fill='%233f96dc'/%3E%3Crect%20x='70'%20y='0'%20width='1'%20height='1'%20fill='%23a8dcf5'/%3E%3Crect%20x='69'%20y='1'%20width='3'%20height='1'%20fill='%23a8dcf5'/%3E%3Crect%20x='68'%20y='2'%20width='5'%20height='1'%20fill='%23a8dcf5'/%3E%3Crect%20x='69'%20y='3'%20width='3'%20height='1'%20fill='%23a8dcf5'/%3E%3Crect%20x='70'%20y='4'%20width='1'%20height='1'%20fill='%23a8dcf5'/%3E%3Crect%20x='70'%20y='2'%20width='1'%20height='1'%20fill='%23fff9e8'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-size: 140px 5px; pointer-events: none;
 }
 .packbtn .pb-row { position: relative; display: flex; align-items: center; gap: 7px; height: 24px; }
 /* 迷你卡框徽：海蓝金属边 + 深海蓝芯 + 珊瑚橙菱徽（阶梯圆角，无锯齿） */
@@ -431,12 +465,12 @@ img, canvas { image-rendering: pixelated; }
 .packbtn .pb-ico::before {
   content: ""; position: absolute; left: 1px; right: 1px; top: 1px; bottom: 1px;
   background-color: #2f7fb4;
-  background-image: linear-gradient(180deg, #6ec0e8 0%, #2f7fb4 46%, #164a78 100%);
-  box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #0d2c4d, inset 1px 0 0 rgba(168, 220, 245, .55), inset -1px 0 0 rgba(13, 44, 77, .55);
+  background-image: none;
+  box-shadow: inset 0 1px 0 #6ec0e8, inset 0 -1px 0 #0d2c4d, inset 1px 0 0 rgba(168, 220, 245, .55), inset -1px 0 0 rgba(13, 44, 77, .55);
 }
 .packbtn .pb-ico::after {
   content: ""; position: absolute; left: 6px; top: 9px; width: 5px; height: 5px;
-  background: linear-gradient(135deg, #ffd0bc 0 40%, #fc7f60 40% 70%, #ce4a34 70% 100%);
+  background-color: #fc7f60; box-shadow: inset 1px 1px 0 #ffd0bc, inset -1px -1px 0 #ce4a34;
   clip-path: polygon(2px 0, 3px 0, 3px 1px, 4px 1px, 4px 2px, 5px 2px, 5px 3px, 4px 3px, 4px 4px, 3px 4px, 3px 5px, 2px 5px, 2px 4px, 1px 4px, 1px 3px, 0 3px, 0 2px, 1px 2px, 1px 1px, 2px 1px);
 }
 .packbtn .pb-txt {
@@ -462,19 +496,16 @@ img, canvas { image-rendering: pixelated; }
   top: 70px; z-index: 46;
   flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px;
   padding-top: calc(var(--cardTop, 124px) - 70px);
-  background-color: #082236;
-  background-image: radial-gradient(#0b2e48 1px, transparent 1px);
-  background-size: 6px 6px;
+  background-color: #0c2c52;
+  background-image: url('assets/bg_pixel_360.png');
+  background-repeat: no-repeat;
+  background-position: 0 -70px;
+  background-size: 360px 640px;
 }
 /* 开包动画落定后：背景动效继续在揭示页背后播放 → 揭示页背景透明，露出 #gachaFx 画布 */
 #v-reveal.fx-bg { background-color: transparent; background-image: none; }
 #v-reveal.fx-bg::before { display: none; }
-#v-reveal::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image:
-    radial-gradient(circle, rgba(168,220,245,.4) 1px, transparent 1px);
-  background-size: 36px 36px; opacity: .32;
-}
+#v-reveal::before { display: none; }
 #v-reveal > * { position: relative; z-index: 1; }
 
 /* 收好卡片：与「开启卡包」同语言的八边形卡框浮雕按钮（210×46，切角 8/7/5/4px 阶梯；迷你卡框徽 + 24px 奶白描边字） */
@@ -490,7 +521,8 @@ img, canvas { image-rendering: pixelated; }
   position: absolute; inset: 4px; overflow: hidden; clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 1px, calc(100% - 3px) 1px, calc(100% - 3px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 3px, calc(100% - 1px) 3px, calc(100% - 1px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 1px) calc(100% - 4px), calc(100% - 1px) calc(100% - 3px), calc(100% - 2px) calc(100% - 3px), calc(100% - 2px) calc(100% - 2px), calc(100% - 3px) calc(100% - 2px), calc(100% - 3px) calc(100% - 1px), calc(100% - 4px) calc(100% - 1px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 1px), 3px calc(100% - 1px), 3px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 3px), 1px calc(100% - 3px), 1px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 1px 4px, 1px 3px, 2px 3px, 2px 2px, 3px 2px, 3px 1px, 4px 1px, 4px 0);
   display: flex; align-items: center; justify-content: center;
   background-color: #10395c;
-  background-image: linear-gradient(118deg, transparent 0 42%, rgba(168, 220, 245, .10) 42% 55%, transparent 55% 100%);
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='6'%20height='6'%20shape-rendering='crispEdges'%3E%3Crect%20x='2'%20y='2'%20width='1'%20height='1'%20fill='%238fd4ff'%20fill-opacity='.16'/%3E%3C/svg%3E");
+  background-size: 6px 6px;
   box-shadow: inset 0 0 0 1px #4aa0d2, inset 0 2px 0 3px rgba(168, 220, 245, .12), inset 0 -2px 0 3px rgba(4, 16, 32, .40);
   pointer-events: none;
 }
@@ -595,7 +627,7 @@ img, canvas { image-rendering: pixelated; }
   position: absolute; inset: 0; z-index: 55; display: none;
   flex-direction: column; align-items: center; justify-content: center; gap: 8px;
   background-color: rgba(5, 17, 32, .78);
-  background-image: radial-gradient(rgba(120, 180, 220, .10) 1px, transparent 1px);
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='6'%20height='6'%20shape-rendering='crispEdges'%3E%3Crect%20x='1'%20y='1'%20width='1'%20height='1'%20fill='%2378b4dc'%20fill-opacity='.10'/%3E%3C/svg%3E");
   background-size: 6px 6px;
 }
 #cardModal.on { display: flex; animation: cmIn .18s steps(3); }
@@ -640,7 +672,7 @@ img, canvas { image-rendering: pixelated; }
 }
 .pxsb .pxsb-thumb {
   position: absolute; display: block; background-color: rgba(74, 160, 210, .92);
-  background-image: linear-gradient(180deg, #6ec0e8 0, #4aa0d2 45%, #2f7fb4 100%);
+  background-image: none;
   box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #1e5f94;
   cursor: pointer; touch-action: none;
 }
@@ -660,7 +692,7 @@ img, canvas { image-rendering: pixelated; }
 }
 .pxsb.hsb .pxsb-thumb {
   left: 0; top: 1px; width: 16px; height: 4px;
-  background-image: linear-gradient(90deg, #6ec0e8 0, #4aa0d2 45%, #2f7fb4 100%);
+  background-image: none;
   box-shadow: inset 0 1px 0 #a8dcf5, inset 0 -1px 0 #1e5f94;
   clip-path: polygon(1px 0, calc(100% - 1px) 0, calc(100% - 1px) 1px, 100% 1px, 100% 3px, calc(100% - 1px) 3px, calc(100% - 1px) 4px, 1px 4px, 1px 3px, 0 3px, 0 1px, 1px 1px);
 }
@@ -788,8 +820,8 @@ img, canvas { image-rendering: pixelated; }
 #loading {
   position: absolute; inset: 0; z-index: 100;
   display: flex; align-items: center; justify-content: center;
-  background-color: #04162a;
-  background-image: radial-gradient(#0d2c4d 1px, transparent 1px);
+  background-color: #0c2c52;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='8'%20height='8'%20shape-rendering='crispEdges'%3E%3Crect%20x='1'%20y='1'%20width='1'%20height='1'%20fill='%231d4a7a'/%3E%3C/svg%3E");
   background-size: 8px 8px;
   transition: opacity .3s steps(6), visibility .3s;
 }
@@ -879,16 +911,22 @@ img, canvas { image-rendering: pixelated; }
   position: relative; z-index: 2; flex: 0 0 auto;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   width: 240px; height: 38px; padding: 0 8px;
-  background-color: rgba(7, 37, 60, .66);   /* 半透明玻璃面板：透出舞台底色 */
-  background-image: radial-gradient(rgba(5, 22, 36, .5) 1px, transparent 1px);
-  background-size: 5px 5px;
-  border: 1px solid rgba(240, 227, 196, .62);
-  box-shadow: 0 0 0 1px rgba(8, 34, 54, .85), inset 0 0 0 1px rgba(190, 169, 124, .55), inset 0 0 0 2px rgba(7, 37, 60, .45), inset 0 2px 0 2px rgba(168, 220, 245, .08), 0 2px 0 1px rgba(2, 12, 14, .5);
+  background-color: rgba(58, 142, 208, .86);      /* 外层亮蓝像素线（阶梯圆角 5px） */
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, calc(100% - 5px) 1px, calc(100% - 4px) 1px, calc(100% - 4px) 2px, calc(100% - 3px) 2px, calc(100% - 3px) 3px, calc(100% - 2px) 3px, calc(100% - 2px) 4px, calc(100% - 1px) 4px, calc(100% - 1px) 5px, 100% 5px, 100% calc(100% - 5px), calc(100% - 1px) calc(100% - 5px), calc(100% - 1px) calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) calc(100% - 1px), calc(100% - 5px) calc(100% - 1px), calc(100% - 5px) 100%, 5px 100%, 5px calc(100% - 1px), 4px calc(100% - 1px), 4px calc(100% - 2px), 3px calc(100% - 2px), 3px calc(100% - 3px), 2px calc(100% - 3px), 2px calc(100% - 4px), 1px calc(100% - 4px), 1px calc(100% - 5px), 0 calc(100% - 5px), 0 5px, 1px 5px, 1px 4px, 2px 4px, 2px 3px, 3px 3px, 3px 2px, 4px 2px, 4px 1px, 5px 1px, 5px 0);
   filter: var(--chrome-fx);
 }
+.quota::before {
+  content: ""; position: absolute; inset: 2px; z-index: 0; display: block;
+  background-color: rgba(10, 42, 73, .70);         /* 半透明玻璃面板：透出像素底图 */
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='6'%20height='6'%20shape-rendering='crispEdges'%3E%3Crect%20x='1'%20y='1'%20width='1'%20height='1'%20fill='%231a4a78'/%3E%3C/svg%3E");
+  background-size: 6px 6px;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 1px, calc(100% - 3px) 1px, calc(100% - 3px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 3px, calc(100% - 1px) 3px, calc(100% - 1px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 1px) calc(100% - 4px), calc(100% - 1px) calc(100% - 3px), calc(100% - 2px) calc(100% - 3px), calc(100% - 2px) calc(100% - 2px), calc(100% - 3px) calc(100% - 2px), calc(100% - 3px) calc(100% - 1px), calc(100% - 4px) calc(100% - 1px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 1px), 3px calc(100% - 1px), 3px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 3px), 1px calc(100% - 3px), 1px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 1px 4px, 1px 3px, 2px 3px, 2px 2px, 3px 2px, 3px 1px, 4px 1px, 4px 0);
+}
+.quota > * { position: relative; z-index: 1; }
 .q-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
 .q-head { display: flex; align-items: center; gap: 4px; height: 12px; }
-.q-label { font-size: 12px; font-weight: 400; letter-spacing: 1px; line-height: 12px; color: #fff9e8; text-shadow: 1px 1px 0 #04121f; white-space: nowrap; }
+.q-label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 400; letter-spacing: 1px; line-height: 12px; color: #fff9e8; text-shadow: 1px 1px 0 #04121f; white-space: nowrap; }
+.q-label::before { content: ""; display: block; width: 5px; height: 5px; background-color: #4aa0d2; clip-path: polygon(2px 0, 3px 0, 3px 1px, 4px 1px, 4px 2px, 5px 2px, 5px 3px, 4px 3px, 4px 4px, 3px 4px, 3px 5px, 2px 5px, 2px 4px, 1px 4px, 1px 3px, 0 3px, 0 2px, 1px 2px, 1px 1px, 2px 1px); flex: 0 0 auto; }
 .q-pips { display: inline-flex; align-items: center; gap: 4px; }
 .q-pips i {
   display: block; width: 7px; height: 8px;
@@ -904,11 +942,12 @@ img, canvas { image-rendering: pixelated; }
 .q-prog.on { display: block; }
 .q-prog i { display: block; height: 2px; width: 0; background-color: #6ec0e8; transition: width .25s linear; }
 .q-btn {
-  position: relative; flex: 0 0 auto; min-width: 64px; height: 24px; padding: 0 6px;
+  position: relative; z-index: 1; flex: 0 0 auto; min-width: 64px; height: 24px; padding: 0 6px;
   font-family: inherit; font-size: 12px; font-weight: 400; letter-spacing: 1px; line-height: 12px; color: #fff9e8;
   background-color: #164a78;
-  border: 1px solid #04162a;
-  box-shadow: 0 0 0 1px #082236, inset 0 2px 0 #2f7fb4, inset 0 -2px 0 #0b3558, inset 2px 0 0 rgba(168, 220, 245, .28), inset -2px 0 0 rgba(13, 44, 77, .5);
+  border: 0;
+  box-shadow: inset 0 0 0 1px #04162a, inset 0 2px 0 #2f7fb4, inset 0 -2px 0 #0b3558, inset 2px 0 0 rgba(168, 220, 245, .28), inset -2px 0 0 rgba(13, 44, 77, .5);
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 1px, calc(100% - 2px) 1px, calc(100% - 2px) 2px, calc(100% - 1px) 2px, calc(100% - 1px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 1px) calc(100% - 3px), calc(100% - 1px) calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) calc(100% - 1px), calc(100% - 3px) calc(100% - 1px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 1px), 2px calc(100% - 1px), 2px calc(100% - 2px), 1px calc(100% - 2px), 1px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 1px 3px, 1px 2px, 2px 2px, 2px 1px, 3px 1px, 3px 0);
   cursor: pointer;
   text-shadow: 0 1px 0 #03101f;
 }
@@ -924,28 +963,27 @@ img, canvas { image-rendering: pixelated; }
 .quota.need .q-btn.ready { animation: qPulse 1s steps(4) infinite; }
 @keyframes qPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.2); } }
 
-/* 卡包舞台四角：奶白 L 形角饰 + 珊瑚菱形钉（相对 #packWrap 定位，随卡包一起居中） */
-#packWrap .stc { position: absolute; width: 18px; height: 18px; z-index: 1; pointer-events: none; opacity: .55; }
+/* 卡包舞台四角：像素 L 形角饰（2px 蓝色折线 + 亮青菱点；相对 #packWrap 定位，随卡包一起居中） */
+#packWrap .stc { position: absolute; width: 18px; height: 18px; z-index: 1; pointer-events: none; opacity: .72; }
 #packWrap .stc::before { content: ""; position: absolute; inset: 0; }
 #packWrap .stc::after {
-  content: ""; position: absolute; width: 5px; height: 5px;
-  background: linear-gradient(135deg, #ffb29a 0 40%, #fc7f60 40% 70%, #ce4a34 70% 100%);
+  content: ""; position: absolute; width: 5px; height: 5px; background-color: #8fd4ff;
   clip-path: polygon(2px 0, 3px 0, 3px 1px, 4px 1px, 4px 2px, 5px 2px, 5px 3px, 4px 3px, 4px 4px, 3px 4px, 3px 5px, 2px 5px, 2px 4px, 1px 4px, 1px 3px, 0 3px, 0 2px, 1px 2px, 1px 1px, 2px 1px);
 }
 #packWrap .stc.tl { left: -26px; top: -26px; }
-#packWrap .stc.tl::before { border-top: 2px solid #f0e3c4; border-left: 2px solid #f0e3c4; }
+#packWrap .stc.tl::before { border-top: 2px solid #5fb6f0; border-left: 2px solid #5fb6f0; }
 #packWrap .stc.tl::after { left: -3px; top: -3px; }
 #packWrap .stc.tr { right: -26px; top: -26px; }
-#packWrap .stc.tr::before { border-top: 2px solid #f0e3c4; border-right: 2px solid #f0e3c4; }
+#packWrap .stc.tr::before { border-top: 2px solid #5fb6f0; border-right: 2px solid #5fb6f0; }
 #packWrap .stc.tr::after { right: -3px; top: -3px; }
 #packWrap .stc.bl { left: -26px; bottom: -26px; }
-#packWrap .stc.bl::before { border-bottom: 2px solid #f0e3c4; border-left: 2px solid #f0e3c4; }
+#packWrap .stc.bl::before { border-bottom: 2px solid #5fb6f0; border-left: 2px solid #5fb6f0; }
 #packWrap .stc.bl::after { left: -3px; bottom: -3px; }
 #packWrap .stc.br { right: -26px; bottom: -26px; }
-#packWrap .stc.br::before { border-bottom: 2px solid #f0e3c4; border-right: 2px solid #f0e3c4; }
+#packWrap .stc.br::before { border-bottom: 2px solid #5fb6f0; border-right: 2px solid #5fb6f0; }
 #packWrap .stc.br::after { right: -3px; bottom: -3px; }
 
-/* 开包动画覆盖层：Canvas2D 六镜（宽 360、高 = 逻辑屏高 H 的画布，容器自 y=70 起裁切）+ 「获得新鱼」像素标签 */
+/* 开包动画覆盖层/* 开包动画覆盖层：Canvas2D 六镜（宽 360、高 = 逻辑屏高 H 的画布，容器自 y=70 起裁切）+ 「获得新鱼」像素标签 */
 .gacha-canvas { position: absolute; left: 0; top: -70px; display: block; width: 360px; height: 640px; }
 .ga-badge {
   position: absolute; left: 0; right: 0; top: calc(var(--cardTop, 124px) - 94px); z-index: 2; text-align: center; pointer-events: none;

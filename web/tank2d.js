@@ -1,7 +1,8 @@
 // @ts-check
 // 水族箱 Canvas2D 渲染器（默认路径）
 // 底图：程序化烘焙的精细像素场景（assets/tank_bg_360.png，360×640，1:1 颗粒）
-// 运行时：鱼群平移游动（84×52 鱼精灵 1:1 绘制，与整站同颗粒；鱼体显示长度按「等效显示体长」20/40/60/80px 生成）
+// 运行时：鱼群平移游动（84×52 鱼精灵 1:1 绘制，与整站同颗粒；鱼体显示长度按「等效显示体长」20/40/60/80px 生成；
+// 规则：<5cm→5cm、5–20cm→10cm、>20–30cm→15cm、>30cm→20cm，个别鱼种可在 data.js DISPLAY_CM_OVERRIDE 手动覆盖）
 // 画布 360×H：宽固定 360 逻辑像素，高随视口逻辑高度 H 伸展（上下占满屏幕）；
 // 底图 360×640 在画布内垂直居中，超出部分用底图上下边缘 1:1 平铺延展。
 import { FISH, displayCmOf, displayPxOf } from './data.js';
@@ -140,7 +141,7 @@ export function createTank2D(canvas, PIX) {
     display() {
       const map = {};
       for (const f of FISH) {
-        map[f.id] = { actual: f.size, cm: displayCmOf(f.size), px: displayPxOf(f.size), bodyW: body[f.id] || 0 };
+        map[f.id] = { actual: f.size, cm: displayCmOf(f.size, f.id), px: displayPxOf(f.size, f.id), bodyW: body[f.id] || 0 };
       }
       return map;
     },

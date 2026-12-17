@@ -429,18 +429,24 @@ export const LAYER = {top:'上层', mid:'中层', bottom:'底层'};
 
 /* ═══════════ 水族箱等效显示体长（仅用于屏幕显示长度换算，不改变上面的实际体长 size 数据） ═══════════
    规则（边界清晰）：
-     实际体长 3–10 cm（含 3 与 10） → 等效 5 cm
-     大于 10 至 20 cm（含 20）      → 等效 10 cm
-     大于 20 至 30 cm（含 30）      → 等效 15 cm
-     大于 30 cm                     → 等效 20 cm
+     实际体长 小于 5 cm（如 3–4 cm 小型鱼）→ 等效 5 cm
+     实际体长 5 至 20 cm（5–10 cm 与大于 10 至 20 cm 均显示 10 cm，含 5/10/20 边界）→ 等效 10 cm
+     大于 20 至 30 cm（含 30）→ 等效 15 cm
+     大于 30 cm              → 等效 20 cm
+     手动覆盖（个别鱼种单独指定，后续手动优化在此追加）：
+       chromobotia-macracanthus（三间鼠，实际约 40 cm）→ 显示 10 cm
    显示长度（逻辑像素） = 等效显示体长 × 4 px → 20 / 40 / 60 / 80 px；最小鱼 : 最大鱼 = 1 : 4（不超过 4 倍） */
 export const DISPLAY_PX_PER_CM = 4;
-export function displayCmOf(sizeText) {
+export const DISPLAY_CM_OVERRIDE = {
+  'chromobotia-macracanthus': 10,   // 三间鼠：实际约 40 cm，手动指定显示 10 cm（40 px）
+};
+export function displayCmOf(sizeText, id) {
+  if (id && Object.prototype.hasOwnProperty.call(DISPLAY_CM_OVERRIDE, id)) return DISPLAY_CM_OVERRIDE[id];
   const m = /^[^\d]*(\d+(?:\.\d+)?)/.exec(String(sizeText == null ? '' : sizeText));
   const cm = m ? parseFloat(m[1]) : 10;
-  if (cm <= 10) return 5;     // 3–10 cm（含 3 与 10）→ 5 cm 等效
-  if (cm <= 20) return 10;    // 大于 10 至 20 cm（含 20）→ 10 cm 等效
-  if (cm <= 30) return 15;    // 大于 20 至 30 cm（含 30）→ 15 cm 等效
-  return 20;                  // 大于 30 cm → 20 cm 等效
+  if (cm < 5) return 5;       // 小于 5 cm → 5 cm 等效（20 px）
+  if (cm <= 20) return 10;    // 5–10 cm → 10 cm；大于 10 至 20 cm（含 20）→ 10 cm 等效（40 px）
+  if (cm <= 30) return 15;    // 大于 20 至 30 cm（含 30）→ 15 cm 等效（60 px）
+  return 20;                  // 大于 30 cm → 20 cm 等效（80 px）
 }
-export function displayPxOf(sizeText) { return displayCmOf(sizeText) * DISPLAY_PX_PER_CM; }
+export function displayPxOf(sizeText, id) { return displayCmOf(sizeText, id) * DISPLAY_PX_PER_CM; }

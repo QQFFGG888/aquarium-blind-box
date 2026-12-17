@@ -1,14 +1,15 @@
 # -*- coding: utf-8 -*-
-"""统一鱼类像素规格 v2（水族箱等效显示体长）
+"""统一鱼类像素规格 v3（水族箱等效显示体长）
 
 规格（所有鱼种强制一致，后续新鱼必须遵守）：
   - 画布：CANVAS_W × CANVAS_H = 84 × 52（含透明留白，图形居中）
   - 像素密度：1 精灵像素 = 1 画布像素（水族箱 1:1 绘制，不缩放，像素点大小完全一致）
   - 屏幕显示长度：按「等效显示体长」规则换算（仅影响显示，不改实际体长数据）：
-        3–10 cm      → 5 cm   （含 3 与 10 边界）
-        >10 且 ≤20 cm → 10 cm
-        >20 且 ≤30 cm → 15 cm
-        >30 cm       → 20 cm
+        <5 cm            → 5 cm   （3–4 cm 小型鱼，含 <5 边界）
+        5–20 cm          → 10 cm  （5–10 cm 与 >10–20 cm 均显示 10 cm，含 5/10/20 边界）
+        >20 且 ≤30 cm    → 15 cm
+        >30 cm           → 20 cm
+        手动覆盖：chromobotia-macracanthus（三间鼠，40 cm）→ 10 cm（后续手动优化在此追加）
     显示像素 = 等效显示体长 × 4 px → 20 / 40 / 60 / 80 px（最小:最大 = 1:4）
   - 高 ≤ 51（画布 52 高仅留 1px 边）；长宽比按原图保持（黑白魟俯视竖图旋转 90° 横向绘制）
 
@@ -80,18 +81,23 @@ BODY_CM = {
 }
 
 # ── 水族箱屏幕显示长度：实际体长 → 等效显示体长（仅用于屏幕显示，不改 data.js 的实际体长数据）──
-# 规则（边界清晰）：3–10 cm → 5；>10 且 ≤20 cm → 10；>20 且 ≤30 cm → 15；>30 cm → 20
+# 规则（边界清晰）：<5 cm → 5；5–20 cm（5–10 与 >10–20 均显示 10）→ 10；>20 且 ≤30 cm → 15；>30 cm → 20
+# 手动覆盖（与 web/data.js 的 DISPLAY_CM_OVERRIDE 保持一致）：
+DISPLAY_CM_OVERRIDE = {
+    'chromobotia-macracanthus': 10,   # 三间鼠：实际约 40 cm，手动指定显示 10 cm（40px）
+}
 # 显示像素 = 等效显示体长 × 4：5/10/15/20 cm → 20/40/60/80 px；最小鱼 : 最大鱼 = 1 : 4
 DISPLAY_PX_PER_CM = 4
-def display_cm(cm):
-    if cm <= 10: return 5      # 3–10 cm（含 3 与 10）→ 5 cm 等效
-    if cm <= 20: return 10     # 大于 10 至 20 cm（含 20）→ 10 cm 等效
-    if cm <= 30: return 15     # 大于 20 至 30 cm（含 30）→ 15 cm 等效
-    return 20                  # 大于 30 cm → 20 cm 等效
+def display_cm(cm, name=None):
+    if name and name in DISPLAY_CM_OVERRIDE: return DISPLAY_CM_OVERRIDE[name]
+    if cm < 5: return 5        # 小于 5 cm → 5 cm 等效（20px）
+    if cm <= 20: return 10     # 5–10 cm → 10 cm；大于 10 至 20 cm（含 20）→ 10 cm 等效（40px）
+    if cm <= 30: return 15     # 大于 20 至 30 cm（含 30）→ 15 cm 等效（60px）
+    return 20                  # 大于 30 cm → 20 cm 等效（80px）
 
-def target_width(cm):
+def target_width(cm, name=None):
     """鱼体在画布内的显示宽度（px）= 等效显示体长 × 4"""
-    return display_cm(cm) * DISPLAY_PX_PER_CM
+    return display_cm(cm, name) * DISPLAY_PX_PER_CM
 
 
 def process(name):
@@ -107,7 +113,7 @@ def process(name):
         im = im.rotate(90, expand=True)
 
     w0, h0 = im.size
-    tw = min(MAX_W, target_width(BODY_CM[name]))
+    tw = min(MAX_W, target_width(BODY_CM[name], name))
     th = max(6, round(tw * h0 / w0))
     if th > MAX_H:
         th = MAX_H
@@ -167,13 +173,13 @@ if __name__ == '__main__':
     for name in BODY_CM:
         tw, th = process(name)
         sizes[name] = {'w': CANVAS_W, 'h': CANVAS_H, 'bodyW': tw, 'bodyH': th,
-                       'displayCm': display_cm(BODY_CM[name]), 'displayPx': target_width(BODY_CM[name])}
+                       'displayCm': display_cm(BODY_CM[name], name), 'displayPx': target_width(BODY_CM[name], name)}
         print(f'{name:32s} body {tw}×{th} -> canvas {CANVAS_W}×{CANVAS_H}')
     with open(f'{OUT}/sizes.json', 'w', encoding='utf-8') as fp:
         json.dump({
             'spec': {'canvasW': CANVAS_W, 'canvasH': CANVAS_H,
                      'cardScale': 2, 'tankScale': 1, 'px': '1 sprite px = 1 canvas px',
-                     'displayRule': '<=10cm->5cm; <=20cm->10cm; <=30cm->15cm; >30cm->20cm; displayPx = displayCm*4 (20/40/60/80)'},
+                     'displayRule': '<5cm->5cm; 5-20cm->10cm (5-10cm and >10-20cm -> 10cm); >20-30cm->15cm; >30cm->20cm; override chromobotia-macracanthus->10cm; displayPx = displayCm*4 (20/40/60/80)'},
             'sizes': sizes,
         }, fp, ensure_ascii=False, indent=1)
-    print('saved sizes.json (FISH_SPEC v2: 等效显示体长 20/40/60/80px)')
+    print('saved sizes.json (FISH_SPEC v3: <5->5, 5-20->10, override 三间鼠->10, 显示体长 20/40/60/80px)')

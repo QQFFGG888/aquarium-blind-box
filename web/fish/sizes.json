@@ -5,7 +5,7 @@
   "cardScale": 2,
   "tankScale": 1,
   "px": "1 sprite px = 1 canvas px",
-  "displayRule": "<=10cm->5cm; <=20cm->10cm; <=30cm->15cm; >30cm->20cm; displayPx = displayCm*4 (20/40/60/80)"
+  "displayRule": "<5cm->5cm; 5-20cm->10cm (5-10cm and >10-20cm -> 10cm); >20-30cm->15cm; >30cm->20cm; override chromobotia-macracanthus->10cm; displayPx = displayCm*4 (20/40/60/80)"
  },
  "sizes": {
   "paracheirodon-innesi": {
@@ -27,26 +27,26 @@
   "hoplisoma-panda": {
    "w": 84,
    "h": 52,
-   "bodyW": 20,
-   "bodyH": 11,
-   "displayCm": 5,
-   "displayPx": 20
+   "bodyW": 40,
+   "bodyH": 22,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "hypancistrus-zebra": {
    "w": 84,
    "h": 52,
-   "bodyW": 20,
-   "bodyH": 10,
-   "displayCm": 5,
-   "displayPx": 20
+   "bodyW": 40,
+   "bodyH": 21,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "betta-splendens": {
    "w": 84,
    "h": 52,
-   "bodyW": 20,
-   "bodyH": 13,
-   "displayCm": 5,
-   "displayPx": 20
+   "bodyW": 40,
+   "bodyH": 27,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "amphilophus-citrinellus": {
    "w": 84,
@@ -83,10 +83,10 @@
   "carassius-auratus": {
    "w": 84,
    "h": 52,
-   "bodyW": 20,
-   "bodyH": 13,
-   "displayCm": 5,
-   "displayPx": 20
+   "bodyW": 40,
+   "bodyH": 26,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "danio-rerio": {
    "w": 84,
@@ -99,10 +99,10 @@
   "poecilia-reticulata": {
    "w": 84,
    "h": 52,
-   "bodyW": 20,
-   "bodyH": 10,
-   "displayCm": 5,
-   "displayPx": 20
+   "bodyW": 40,
+   "bodyH": 21,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "astronotus-ocellatus": {
    "w": 84,
@@ -131,10 +131,10 @@
   "trigonostigma-heteromorpha": {
    "w": 84,
    "h": 52,
-   "bodyW": 20,
-   "bodyH": 11,
-   "displayCm": 5,
-   "displayPx": 20
+   "bodyW": 40,
+   "bodyH": 22,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "hyphessobrycon-pulchripinnis": {
    "w": 84,
@@ -147,10 +147,10 @@
   "xiphophorus-maculatus": {
    "w": 84,
    "h": 52,
-   "bodyW": 20,
-   "bodyH": 12,
-   "displayCm": 5,
-   "displayPx": 20
+   "bodyW": 40,
+   "bodyH": 23,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "trichopodus-leerii": {
    "w": 84,
@@ -163,10 +163,10 @@
   "trichogaster-lalius": {
    "w": 84,
    "h": 52,
-   "bodyW": 20,
-   "bodyH": 13,
-   "displayCm": 5,
-   "displayPx": 20
+   "bodyW": 40,
+   "bodyH": 26,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "mikrogeophagus-ramirezi": {
    "w": 84,
@@ -179,10 +179,10 @@
   "chromobotia-macracanthus": {
    "w": 84,
    "h": 52,
-   "bodyW": 80,
-   "bodyH": 40,
-   "displayCm": 20,
-   "displayPx": 80
+   "bodyW": 40,
+   "bodyH": 20,
+   "displayCm": 10,
+   "displayPx": 40
   },
   "pterophyllum-scalare": {
    "w": 84,

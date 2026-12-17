@@ -121,33 +121,39 @@ function toast(msg) {
 }
 
 /* ═══════════ 像素图加载与缓存 ═══════════ */
-const IMG = {};                       // id -> HTMLImageElement
+const IMG = {};                       // id -> HTMLImageElement（水族箱鱼精灵 fish/<id>.png）
 const PIX = {};                       // id -> { w, h, rgba }（供 WebGL 场景与卡片 canvas 共用）
+const BAR_PIX = {};                   // id -> { w, h, rgba }（底栏鱼种选择条专用：卡牌同款鱼图 assets/barfish/<id>.png，原生像素 1:1 不缩放）
+const BAR_W = 84, BAR_H = 52;         // 底栏缩略画布尺寸（与水族箱同网格；鱼图按原始像素居中，不缩放）
+function readPix(im) {
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
+  return { w: c.width, h: c.height, rgba: x.getImageData(0, 0, c.width, c.height).data };
+}
 async function loadFishImages() {
   await Promise.all(FISH.map((f) => new Promise((res) => {
-    const im = new Image();
-    im.onload = () => {
-      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
-      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0);
-      IMG[f.id] = im; PIX[f.id] = { w: c.width, h: c.height, rgba: x.getImageData(0, 0, c.width, c.height).data };
-      res();
-    };
-    im.onerror = () => res();
+    const im = new Image(), bm = new Image();
+    let left = 2;
+    const done = () => { if (--left === 0) res(); };
+    im.onload = () => { IMG[f.id] = im; PIX[f.id] = readPix(im); done(); };
+    im.onerror = () => done();
     im.src = `fish/${f.id}.png`;
+    bm.onload = () => { BAR_PIX[f.id] = readPix(bm); done(); };
+    bm.onerror = () => done();
+    bm.src = `assets/barfish/${f.id}.png`;
   })));
 }
 
-/* ═══════════ 卡片立绘：像素图直接放大绘制（保持像素点一致） ═══════════ */
+/* ═══════════ 底栏鱼缩略：与卡牌同款鱼图按原生像素 1:1 居中绘制（不做缩放，与图鉴卡里的鱼一致） ═══════════ */
 function paintFishCanvas(cv, f) {
-  const p = PIX[f.id]; if (!p) return;
-  cv.width = p.w; cv.height = p.h;
-  cv.classList.toggle('tall', p.h > p.w * 1.15);        // 竖图按高度约束
+  const p = BAR_PIX[f.id] || PIX[f.id]; if (!p) return;
+  cv.width = BAR_W; cv.height = BAR_H;
   const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
-  c.clearRect(0, 0, cv.width, cv.height);
-  // 直接绘制原始像素：不加深色描边，避免黑色硬轮廓
-  const out = c.createImageData(p.w, p.h);
-  out.data.set(p.rgba);
-  c.putImageData(out, 0, 0);
+  c.clearRect(0, 0, BAR_W, BAR_H);
+  // 原始像素 1:1 落在整数像素位置（不缩放、不重采样、不加深色描边）
+  const dx = Math.floor((BAR_W - p.w) / 2), dy = Math.floor((BAR_H - p.h) / 2);
+  const out = new ImageData(new Uint8ClampedArray(p.rgba), p.w, p.h);
+  c.putImageData(out, dx, dy);
 }
 
 /* ═══════════ 抽卡 ═══════════ */

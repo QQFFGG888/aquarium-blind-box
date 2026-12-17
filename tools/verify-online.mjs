@@ -77,7 +77,8 @@ const res = await page.evaluate(async () => {
     const card = await chk('assets/cards/' + id + '.png');
     const thumb = await chk('assets/thumbs/' + id + '.png');
     const fish = await chk('fish/' + id + '.png');
-    if (!(card > 0 && thumb > 0 && fish > 0)) o.cards[id] = { card, thumb, fish };
+    const bar = await chk('assets/barfish/' + id + '.png');
+    if (!(card > 0 && thumb > 0 && fish > 0 && bar > 0)) o.cards[id] = { card, thumb, fish, bar };
   }
   const rP = await fetch('packstage.js', { cache: 'no-store' });
   const pt = rP.ok ? await rP.text() : '';
@@ -277,27 +278,38 @@ check(tani.w === 84 && tani.h === 52 && tani.sat >= 0.55 && tani.bri >= 125, '�
 // 规则：3–10cm→5；>10 且 ≤20cm→10；>20 且 ≤30cm→15；>30cm→20；显示长度 = 等效 cm × 4 px → 20/40/60/80px（最小:最大=1:4）
 const sizeRule = await page.evaluate(async () => {
   const D = await import('./data.js');
-  const cases = [['最多 3 cm', 5, 20], ['最多 5 cm', 5, 20], ['约 10 cm', 5, 20], ['最多 10.1 cm', 10, 40], ['最多 10.5 cm', 10, 40], ['最多 20 cm', 10, 40], ['最多 20.5 cm', 15, 60], ['最多 30 cm', 15, 60], ['最多 30.5 cm', 20, 80], ['最多 90 cm', 20, 80]]
-    .map(([s, dcm, dpx]) => ({ s, dcm, dpx, cm: D.displayCmOf(s), px: D.displayPxOf(s) }));
-  const all = D.FISH.map((f) => ({ id: f.id, actual: f.size, cm: D.displayCmOf(f.size), px: D.displayPxOf(f.size) }));
-  return { k: D.DISPLAY_PX_PER_CM, cases, all };
+  const cases = [
+    ['最多 3 cm', 5, 20], ['最多 4 cm', 5, 20], ['最多 4.9 cm', 5, 20],
+    ['最多 5 cm', 10, 40], ['最多 6.5 cm', 10, 40], ['约 10 cm', 10, 40], ['最多 10 cm', 10, 40],
+    ['最多 10.1 cm', 10, 40], ['最多 10.5 cm', 10, 40], ['最多 20 cm', 10, 40],
+    ['最多 20.5 cm', 15, 60], ['最多 30 cm', 15, 60], ['最多 30.5 cm', 20, 80], ['最多 90 cm', 20, 80],
+  ].map(([s, dcm, dpx]) => ({ s, dcm, dpx, cm: D.displayCmOf(s), px: D.displayPxOf(s) }));
+  const all = D.FISH.map((f) => ({ id: f.id, actual: f.size, cm: D.displayCmOf(f.size, f.id), px: D.displayPxOf(f.size, f.id) }));
+  const trioRaw = { cm: D.displayCmOf('最多 40 cm'), px: D.displayPxOf('最多 40 cm') };
+  const overrideMap = D.DISPLAY_CM_OVERRIDE || {};
+  const byId = Object.fromEntries(D.FISH.map((f) => [f.id, { actual: f.size, cm: D.displayCmOf(f.size, f.id), px: D.displayPxOf(f.size, f.id) }]));
+  return { k: D.DISPLAY_PX_PER_CM, cases, all, trioRaw, overrideMap, byId };
 });
-out.sizeRule = { k: sizeRule.k, buckets: sizeRule.all.reduce((m, x) => { m[x.px] = (m[x.px] || 0) + 1; return m; }, {}) };
-check(sizeRule.k === 4 && sizeRule.cases.every((c) => c.cm === c.dcm && c.px === c.dpx), '等效显示体长边界应清晰：3–10cm→5、>10–20cm→10、>20–30cm→15、>30cm→20（px=等效cm×4）', sizeRule.cases);
+out.sizeRule = { k: sizeRule.k, buckets: sizeRule.all.reduce((m, x) => { m[x.px] = (m[x.px] || 0) + 1; return m; }, {}), trio: sizeRule.byId['chromobotia-macracanthus'] };
+check(sizeRule.k === 4 && sizeRule.cases.every((c) => c.cm === c.dcm && c.px === c.dpx), '等效显示体长边界应清晰：<5cm→5、5–20cm（含 5–10 与 >10–20）→10、>20–30cm→15、>30cm→20（px=等效cm×4）', sizeRule.cases);
 const pxVals = sizeRule.all.map((x) => x.px);
 const minPx = Math.min(...pxVals), maxPx = Math.max(...pxVals);
-check(sizeRule.all.length === 24 && pxVals.every((p) => p === 20 || p === 40 || p === 60 || p === 80) && minPx === 20 && maxPx === 80 && maxPx / minPx <= 4, '水族箱显示长度应只取 20/40/60/80px（等效 5/10/15/20cm），最小:最大 = 1:4 不超过 4 倍', { minPx, maxPx, ratio: maxPx / minPx, buckets: out.sizeRule.buckets });
+const sb = out.sizeRule.buckets;
+check(sizeRule.all.length === 24 && pxVals.every((p) => p === 20 || p === 40 || p === 60 || p === 80) && minPx === 20 && maxPx === 80 && maxPx / minPx <= 4 && sb[20] === 7 && sb[40] === 12 && sb[80] === 5, '水族箱显示长度应只取 20/40/60/80px（新分档 20px×7 / 40px×12 / 80px×5），最小:最大 = 1:4 不超过 4 倍', { minPx, maxPx, ratio: maxPx / minPx, buckets: sb });
+const bm = sizeRule.byId || {};
+check(bm['paracheirodon-innesi'] && bm['paracheirodon-innesi'].px === 20 && bm['paracheirodon-axelrodi'] && bm['paracheirodon-axelrodi'].px === 20 && bm['hoplisoma-panda'] && bm['hoplisoma-panda'].px === 40 && bm['betta-splendens'] && bm['betta-splendens'].px === 40 && bm['carassius-auratus'] && bm['carassius-auratus'].px === 40 && bm['pterophyllum-scalare'] && bm['pterophyllum-scalare'].px === 40, '5–10cm 鱼类（熊猫鼠/暹罗斗鱼/金鱼等）应显示为 10cm（40px），<5cm 小型鱼（红绿灯/宝莲灯）保持 5cm（20px）', { inn: bm['paracheirodon-innesi'], axi: bm['paracheirodon-axelrodi'], panda: bm['hoplisoma-panda'], betta: bm['betta-splendens'], gold: bm['carassius-auratus'], angel: bm['pterophyllum-scalare'] });
+check(sizeRule.overrideMap && sizeRule.overrideMap['chromobotia-macracanthus'] === 10 && bm['chromobotia-macracanthus'] && bm['chromobotia-macracanthus'].actual === '最多 40 cm' && bm['chromobotia-macracanthus'].cm === 10 && bm['chromobotia-macracanthus'].px === 40 && sizeRule.trioRaw.px === 80, '三间鼠应手动指定显示 10cm（40px），不按 40cm 体长分档为 20cm（80px）；实际体长保持 40cm', { map: sizeRule.overrideMap && sizeRule.overrideMap['chromobotia-macracanthus'], trio: bm['chromobotia-macracanthus'], raw: sizeRule.trioRaw });
 const actualMap = { 'paracheirodon-innesi': '最多 3 cm', 'carassius-auratus': '约 10 cm', 'pterophyllum-scalare': '最多 10.5 cm', 'symphysodon-aequifasciatus': '最多 13.7 cm', 'amphilophus-citrinellus': '最多 35 cm', 'scleropages-formosus': '最多 90 cm', 'potamotrygon-leopoldi': '约 40 cm（盘径）', 'phractocephalus-hemioliopterus': '最多 60 cm' };
 const actualKept = Object.keys(actualMap).filter((id) => { const r = sizeRule.all.find((x) => x.id === id); return r && r.actual === actualMap[id]; }).length;
 check(actualKept === Object.keys(actualMap).length, '实际体长数据（data.js size 文案）不得改动，仅调整屏幕显示长度', { actualKept, expect: Object.keys(actualMap).length });
 const spriteSpec = await page.evaluate(async () => {
   const r = await fetch('fish/sizes.json', { cache: 'no-store' }); const j = await r.json();
   const D = await import('./data.js');
-  const rows = D.FISH.map((f) => { const s = j.sizes[f.id] || {}; return { id: f.id, want: D.displayPxOf(f.size), bw: s.bodyW, bh: s.bodyH, w: s.w, h: s.h, dcm: s.displayCm, dpx: s.displayPx }; });
+  const rows = D.FISH.map((f) => { const s = j.sizes[f.id] || {}; return { id: f.id, want: D.displayPxOf(f.size, f.id), ecm: D.displayCmOf(f.size, f.id), bw: s.bodyW, bh: s.bodyH, w: s.w, h: s.h, dcm: s.displayCm, dpx: s.displayPx }; });
   return { n: rows.length, rows, rule: (j.spec && j.spec.displayRule) || '' };
 });
-out.spriteSpec = { n: spriteSpec.n, rule: spriteSpec.rule, bad: spriteSpec.rows.filter((r) => r.bw !== r.want || r.dcm * 4 !== r.want || r.dpx !== r.want || !(r.bh <= 51) || r.w !== 84 || r.h !== 52).map((r) => r.id) };
-check(spriteSpec.n === 24 && spriteSpec.rule.includes('displayPx') && out.spriteSpec.bad.length === 0, '鱼精灵规格（sizes.json）应全部按等效显示体长生成：bodyW = displayPx（20/40/80）、高 ≤ 51、画布 84×52', out.spriteSpec);
+out.spriteSpec = { n: spriteSpec.n, rule: spriteSpec.rule, bad: spriteSpec.rows.filter((r) => r.bw !== r.want || r.dcm !== r.ecm || r.dcm * 4 !== r.want || r.dpx !== r.want || !(r.bh <= 51) || r.w !== 84 || r.h !== 52).map((r) => r.id), trio: spriteSpec.rows.find((r) => r.id === 'chromobotia-macracanthus') };
+check(spriteSpec.n === 24 && spriteSpec.rule.includes('displayPx') && /chromobotia-macracanthus->10cm/.test(spriteSpec.rule) && out.spriteSpec.bad.length === 0 && out.spriteSpec.trio && out.spriteSpec.trio.bw === 40 && out.spriteSpec.trio.dcm === 10 && out.spriteSpec.trio.dpx === 40, '鱼精灵规格（sizes.json）应全部按新等效显示体长生成（三间鼠 40×20 = 10cm/40px）：bodyW = displayPx（20/40/80）、高 ≤ 51、画布 84×52', out.spriteSpec);
 const raySpec = spriteSpec.rows.find((r) => r.id === 'potamotrygon-leopoldi');
 check(raySpec && raySpec.bw === 80 && raySpec.bh < raySpec.bw, '黑白魟应旋转为横向精灵（80×49，宽>高），以按 20cm 等效显示长度横向游动', raySpec);
 const spritePng = await page.evaluate(async () => {
@@ -310,7 +322,7 @@ const spritePng = await page.evaluate(async () => {
     const d = g.getImageData(0, 0, c.width, c.height).data;
     let x0 = c.width, x1 = -1, y0 = c.height, y1 = -1;
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    out.push({ id: f.id, w: c.width, h: c.height, bw: x1 - x0 + 1, bh: y1 - y0 + 1, want: D.displayPxOf(f.size) });
+    out.push({ id: f.id, w: c.width, h: c.height, bw: x1 - x0 + 1, bh: y1 - y0 + 1, want: D.displayPxOf(f.size, f.id) });
   }
   return out;
 });
@@ -819,10 +831,34 @@ const tank = await page.evaluate(() => {
 out.tank = tank;
 check(tank.view && tank.bar >= 1, '水族箱视图异常', tank);
 check(tank.cvBuf && tank.cvBuf[0] === 360 && tank.cvBuf[1] === 640 && tank.cvRect && tank.cvRect[0] === 0 && tank.cvRect[1] === 0 && tank.cvRect[2] === 360 && tank.cvRect[3] === 640, '水族箱画布应为 360×640 并 1:1 铺满逻辑画布（不再出现缩小/压扁）', tank);
-check(tank.chipRect && tank.chipRect[0] === 84 && tank.chipRect[1] === 52, '底栏鱼缩略应为 84×52（与缸内鱼 1:1 同颗粒）', tank.chipRect);
+check(tank.chipRect && tank.chipRect[0] === 84 && tank.chipRect[1] === 52, '底栏鱼缩略画布应为 84×52（与整站同网格）', tank.chipRect);
+const barArt = await page.evaluate(async () => {
+  const cv = document.querySelector('.fishchip .thumb canvas');
+  if (!cv) return null;
+  const im = new Image(); im.src = 'assets/barfish/paracheirodon-innesi.png';
+  try { await im.decode(); } catch (e) { return null; }
+  const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const src = g.getImageData(0, 0, c.width, c.height).data;
+  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  const dx = Math.floor((cv.width - c.width) / 2), dy = Math.floor((cv.height - c.height) / 2);
+  let opaque = 0, same = 0;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+    const i = (y * c.width + x) * 4, j = ((dy + y) * cv.width + (dx + x)) * 4;
+    if (src[i + 3] > 0) { opaque++; if (d[j] === src[i] && d[j + 1] === src[i + 1] && d[j + 2] === src[i + 2] && d[j + 3] === src[i + 3]) same++; }
+  }
+  let extra = 0;
+  for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+    if (x >= dx && x < dx + c.width && y >= dy && y < dy + c.height) continue;
+    if (d[(y * cv.width + x) * 4 + 3] > 0) extra++;
+  }
+  return { buf: [cv.width, cv.height], src: [c.width, c.height], dx, dy, opaque, same, extra };
+});
+out.barArt = barArt;
+check(barArt && barArt.buf[0] === 84 && barArt.buf[1] === 52 && barArt.src[0] === 34 && barArt.src[1] === 16 && barArt.dx === 25 && barArt.dy === 18 && barArt.opaque > 100 && barArt.same === barArt.opaque && barArt.extra === 0, '底栏鱼缩略应使用卡牌同款鱼图（红绿灯 34×16，而非 20×9 缸内精灵）按原生像素 1:1 居中绘制、不缩放（无额外绘制/无重采样）', barArt);
 const dmap = tank.display || {};
-const dRows = ['paracheirodon-innesi', 'carassius-auratus', 'pterophyllum-scalare', 'amphilophus-citrinellus', 'scleropages-formosus', 'potamotrygon-leopoldi'].map((id) => ({ id, px: dmap[id] && dmap[id].px, bw: dmap[id] && dmap[id].bodyW }));
-check(Object.keys(dmap).length === 24 && dRows[0].px === 20 && dRows[1].px === 20 && dRows[2].px === 40 && dRows[3].px === 80 && dRows[4].px === 80 && dRows[5].px === 80 && dRows.every((r) => Math.abs(r.bw - r.px) <= 2), '水族箱渲染层应报告 24 种鱼的显示长度（红绿灯/金鱼 20px、神仙鱼 40px、红魔鬼/龙鱼/黑白魟 80px）且可见体宽吻合', dRows);
+const dRows = ['paracheirodon-innesi', 'carassius-auratus', 'hoplisoma-panda', 'chromobotia-macracanthus', 'pterophyllum-scalare', 'amphilophus-citrinellus', 'scleropages-formosus', 'potamotrygon-leopoldi'].map((id) => ({ id, px: dmap[id] && dmap[id].px, bw: dmap[id] && dmap[id].bodyW }));
+check(Object.keys(dmap).length === 24 && dRows[0].px === 20 && dRows[1].px === 40 && dRows[2].px === 40 && dRows[3].px === 40 && dRows[4].px === 40 && dRows[5].px === 80 && dRows[6].px === 80 && dRows[7].px === 80 && dRows.every((r) => Math.abs(r.bw - r.px) <= 2), '水族箱渲染层应报告 24 种鱼的新显示长度（红绿灯 20px；金鱼/熊猫鼠/三间鼠/神仙鱼 40px；红魔鬼/龙鱼/黑白魟 80px）且可见体宽吻合', dRows);
 check(tank.barSb && !tank.barSb.off && tank.barSb.trackW >= 200 && tank.barSb.trackH === 6 && tank.barSb.thumbH === 4 && tank.barSb.thumbW >= 16 && tank.barSb.thumbW < tank.barSb.trackW, '水族箱底栏应显示像素风横向滚动条（6px 胶囊轨道 + 4px 按比例滑块）', tank.barSb);
 check(tank.barSb && /^polygon\(2px 0(px)?, calc\(100% - 2px\) 0(px)?/.test(tank.barSb.trackClip || '') && /^polygon\(1px 0(px)?, calc\(100% - 1px\) 0(px)?/.test(tank.barSb.thumbClip || ''), '横向像素滚动条两端应倒圆角（轨道 3 阶胶囊、滑块 1 阶收圆）', { trackClip: tank.barSb && tank.barSb.trackClip, thumbClip: tank.barSb && tank.barSb.thumbClip });
 const spv = tank.speeds ? Object.values(tank.speeds) : [];

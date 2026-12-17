@@ -134,6 +134,8 @@
 | W38 | 删掉图鉴 HTML 名称/拉丁名后，卡片下方仍显示鱼名 | 缩略卡 PNG 本身由 `docs/card-faces/cards.js drawThumb` 烘焙了 `drawText(card.short||card.name)` 名牌文字。→ 改 `drawThumb` 名牌只画菱形饰并 `node tools/export_web_cards.mjs` 重导 24 张 thumb（只改 cards.js 不够，web/assets/thumbs 必须重导）。 |
 | W39 | 本地截图 `shots/r8-pack.png` 卡包页发灰、带一层半透明遮罩 | 只 `sleep(700)` 时 `#loading`（450ms 淡出）尚未加 `.done`，遮罩还在画面上。→ 截图前等 `#loading.done`（或 `sleep(1300)`）再截。 |
 | W40 | 第九轮改版后 `verify-online.mjs` 首跑唯一失败：`sbox: 2`（断言期望 3） | 顶栏第三信息盒 `s-lv` 被经验条 `#xpBox` 取代，旧断言仍按「三信息盒」硬编码。→ 断言改为 2 个信息盒（卡包/图鉴）+ `#xpBox` 独立断言。教训：调整顶栏结构后同步核对 sbox 计数与 audit 标记。 |
+| W41 | 升级瞬间 Lv 铭牌 / 经验条出现橄榄灰中间色（实测 rgb(89,108,103)），粒子每格位移带 0.25px 小数 | `steps(3)` 只离散时间、颜色仍在首尾关键帧间线性插值（蓝 #164a78 → 金 #dfb045 中段发浑）；粒子 `steps(8)` 而 `--dx/--dy` 非 8 的倍数 → 小数位移。修：配色闪改用 `step-end`（蓝↔金两态硬切）；粒子位移取 8 的倍数配合 `steps(8)`，每格整数像素。 |
+| W42 | 补丁脚本在 CSS 段抛 `ValueError: unsupported format character ')' (0x29)`，且 index.html 已被改写一半需 `git checkout` 重来 | 把含大量 CSS `%`（`100%` / `50%`）的模板字符串用 Python `%` 格式化，未转义的单个 `%` 触发解析错误。→ 模板改用 `__CUT6__` 之类占位符 + `.replace()`，不对含 `%` 的 CSS 文本做 `%` 格式化；并尽量先把所有片段渲染好再统一落盘。 |
 
 ---
 

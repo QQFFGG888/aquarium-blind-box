@@ -130,6 +130,8 @@
 | W34 | `ReferenceError: Cannot access 'ORB' before initialization`（开包动画启动即失败） | `packanim.js` 所有绘制 helper 都写在 `playPackSequence` 函数体内，`const ORB` 声明在函数中后部，却在开头赋值 `ORB.cy` → TDZ。→ 把 `ORB` 提到模块级（同其他布局变量），播放时只改属性。 |
 | W35 | 隐藏原生滚动条后 `#tankBar` 仍有细滚动条 | 其规则里旧 `scrollbar-width: thin` 优先级覆盖全局 `* { scrollbar-width: none }`。→ 删掉局部 thin；补 wheel 横滚 + 指针拖拽。 |
 | W36 | 为「上下占满屏幕」把逻辑高度改成自适应（360×800），画面比例被改坏（9:16 → 9:20），布局纵向变形 | 像素游戏的整数倍缩放必须**保持设计宽高比**：逻辑画布固定 360×640，只放大不拉伸；除不尽的空余区域用暗色叠底的水族箱背景层（`#backdrop`：tank_bg.png cover + brightness/saturate + 深蓝遮罩）填充，而不是改逻辑尺寸。→ 见 `LEARNINGS.md` §2.16、提交 `4af77e9`。 |
+| W37 | 自定义滚动条一直不显示（`.off` 常驻，rect 全 0） | `measure()` 先读 `bar.clientHeight` 再移除 `.off`，隐藏态 `display:none` 下恒为 0 直接 return → 永远回不来。→ 测量前先 `bar.classList.remove('off')`，量完不满足再 add。 |
+| W38 | 删掉图鉴 HTML 名称/拉丁名后，卡片下方仍显示鱼名 | 缩略卡 PNG 本身由 `docs/card-faces/cards.js drawThumb` 烘焙了 `drawText(card.short||card.name)` 名牌文字。→ 改 `drawThumb` 名牌只画菱形饰并 `node tools/export_web_cards.mjs` 重导 24 张 thumb（只改 cards.js 不够，web/assets/thumbs 必须重导）。 |
 
 ---
 

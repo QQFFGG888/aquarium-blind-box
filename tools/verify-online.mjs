@@ -127,6 +127,13 @@ const res = await page.evaluate(async () => {
   o.pixelBg = { status: rBg.status, bg: rBg.ok ? (await rBg.blob()).size : 0, scene: rSc.ok ? (await rSc.blob()).size : 0 };
   const rU = await fetch('ui.js', { cache: 'no-store' });
   const ut = rU.ok ? await rU.text() : '';
+  const rM = await fetch('main.js', { cache: 'no-store' });
+  const mt = rM.ok ? await rM.text() : '';
+  o.loadingFont = {
+    face: ct.includes("font-family: 'ZpixLoading';") && /src: url\('data:font\/woff2;base64,[A-Za-z0-9+/=]+'\) format\('woff2'\);/.test(ct) && ct.includes("font-display: block;"),
+    rule: /#loading \{[^}]*font-family: 'ZpixLoading'/.test(ct),
+    hintGlyphs: ['水族箱盲盒', '正在注水…', '鱼苗入缸…', '布置水草…', '点亮水光…', '准备就绪'].every((k) => mt.includes(k) || ht.includes(k)),
+  };
   o.persist = {
     save: ut.includes("const SAVE_KEY = 'aquarium-blind-box:v1';") && ut.includes('const STORAGE = (() => {') && ut.includes('function normalizeSave(raw)') && ut.includes('const KNOWN_FISH = new Set(FISH.map((f) => f.id));'),
     cleanStart: !ut.includes('预览预置') && !ut.includes('首次打开即有内容可看') && ut.includes('新手起步：不预置任何鱼'),
@@ -157,6 +164,8 @@ out.seamlessRes = res.seamless;
 check(res.seamless && res.seamless.stage && res.seamless.anim && res.seamless.ui, '待机→开包无缝交棒实现标记缺失（packstage.snapshot / packanim pose+onFirstFrame+卡面异步 / ui 同任务交棒与卡面预热）', res.seamless);
 out.persistRes = res.persist;
 check(res.persist && res.persist.save && res.persist.cleanStart && res.persist.flow, '存档实现标记缺失（localStorage 探测 / normalizeSave 规范化 / 去除预览预置零起点 / 写回与不可用提示）', res.persist);
+out.loadingFontRes = res.loadingFont;
+check(res.loadingFont && res.loadingFont.face && res.loadingFont.rule && res.loadingFont.hintGlyphs, '加载界面像素字体标记缺失（内联 ZpixLoading 子集 @font-face + #loading 应用），且主脚本提示文案应与子集字形一致', res.loadingFont);
 
 // ── 2) 首屏：新顶部信息栏（放大标题/信息盒/页签）/牌匾/角饰/额度条/新按钮/旋转卡包舞台 ──
 await page.waitForFunction(() => window.__ready === true, null, { timeout: 30000 }).catch(() => {});
@@ -1620,6 +1629,37 @@ check(bp.ok === false && bp.packs === 3 && bp.opened === 0 && bp.owned === 0 && 
 check(/无法保存进度/.test(bp.toast) && bp.toastOn, '存储不可用时应提示玩家进度无法保存（本次游玩数据不会保留）', { toast: bp.toast, on: bp.toastOn });
 check(bp2.packs === 8 && bp2.packN === '8' && berrs.length === 0, '存储不可用降级后仍可正常操作（领取补给生效于内存态）且无页面报错', { after: bp2, errs: berrs });
 await bctx.close();
+
+// ── 12) 加载界面像素字体（延迟主脚本，验证首帧加载界面即用已加载的 Zpix 像素字） ──
+const ldctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
+const ldpage = await ldctx.newPage();
+const lderr = [];
+ldpage.on('pageerror', (e) => lderr.push('pageerror: ' + e.message));
+ldpage.on('console', (m) => { if (m.type() === 'error') lderr.push('console: ' + m.text()); });
+await ldpage.route('**/main.js', async (route) => { await sleep(1400); await route.continue(); });
+await ldpage.goto(URL, { waitUntil: 'commit', timeout: 60000 });
+await ldpage.waitForSelector('#loading .ld-title', { timeout: 8000 });
+await ldpage.waitForFunction(() => getComputedStyle(document.querySelector('.ld-title')).fontFamily.includes('ZpixLoading'), null, { timeout: 8000 });
+await sleep(180);
+const loadingFont = await ldpage.evaluate(() => {
+  const t = document.querySelector('.ld-title'), h = document.querySelector('.ld-hint'), L = document.getElementById('loading');
+  const cs = getComputedStyle(t), hs = getComputedStyle(h);
+  const faces = {};
+  document.fonts.forEach((f) => { faces[f.family.replace(/^"|"$/g, '')] = f.status; });
+  const r = t.getBoundingClientRect(), lr = L.getBoundingClientRect();
+  return {
+    on: !L.classList.contains('done'), title: t.textContent, hint: h.textContent,
+    titleFont: cs.fontFamily.split(',')[0].replace(/^"|"$/g, ''), titleSize: cs.fontSize, titleH: Math.round(r.height),
+    hintFont: hs.fontFamily.split(',')[0].replace(/^"|"$/g, ''), hintSize: hs.fontSize,
+    faces,
+    rect: [Math.round(r.left - lr.left), Math.round(r.top - lr.top), Math.round(r.width), Math.round(r.height)],
+  };
+});
+await ldpage.screenshot({ path: 'shots/online-loading.png' });
+out.loadingFont = loadingFont;
+check(loadingFont.on === true && loadingFont.title === '水族箱盲盒' && loadingFont.hint === '正在注水…' && loadingFont.titleFont === 'ZpixLoading' && loadingFont.titleSize === '24px' && loadingFont.hintFont === 'ZpixLoading' && loadingFont.hintSize === '12px' && loadingFont.faces.ZpixLoading === 'loaded', '加载界面（主脚本尚未加载时）标题与提示应已使用 ZpixLoading 像素字体：24px / 12px、字体状态 loaded，无系统字体回退', loadingFont);
+check(lderr.length === 0, '加载界面像素字体场景存在页面错误', lderr);
+await ldctx.close();
 
 out.errs = errs;
 check(errs.length === 0, '页面存在错误', errs);

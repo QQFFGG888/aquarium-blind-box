@@ -14,6 +14,15 @@
   font-display: swap;
 }
 
+/* 加载界面专用像素字：Zpix 子集（24px 标题 + 12px 提示字符，约 2 KB 内联），首帧即像素字、不等网络字体 */
+@font-face {
+  font-family: 'ZpixLoading';
+  src: url('data:font/woff2;base64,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') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
 :root {
   /* 全局调色板（38 色）—— 由 tools/palette.py 生成 */
   --neutral-0: #0a0812; --neutral-1: #1c1928; --neutral-2: #3a3550;
@@ -896,6 +905,7 @@ img, canvas { image-rendering: pixelated; }
 #loading {
   position: absolute; inset: 0; z-index: 100;
   display: flex; align-items: center; justify-content: center;
+  font-family: 'ZpixLoading', 'Zpix', "Courier New", "PingFang SC", "Microsoft YaHei", monospace;
   background-color: #0c2c52;
   background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='8'%20height='8'%20shape-rendering='crispEdges'%3E%3Crect%20x='1'%20y='1'%20width='1'%20height='1'%20fill='%231d4a7a'/%3E%3C/svg%3E");
   background-size: 8px 8px;

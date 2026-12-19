@@ -206,17 +206,36 @@ function readPix(im) {
   return { w: c.width, h: c.height, rgba: x.getImageData(0, 0, c.width, c.height).data };
 }
 async function loadFishImages() {
-  await Promise.all(FISH.map((f) => new Promise((res) => {
-    const im = new Image(), bm = new Image();
-    let left = 2;
-    const done = () => { if (--left === 0) res(); };
-    im.onload = () => { IMG[f.id] = im; PIX[f.id] = readPix(im); done(); };
-    im.onerror = () => done();
-    im.src = `fish/${f.id}.png`;
-    bm.onload = () => { BAR_PIX[f.id] = readPix(bm); done(); };
-    bm.onerror = () => done();
-    bm.src = `assets/barfish/${f.id}.png`;
-  })));
+  // 限定并发 6、单图 5s 超时（失败重试一次）、整体最多等 6.5s：避免个别图片请求无响应时卡死加载界面
+  const jobs = [];
+  for (const f of FISH) {
+    jobs.push({ f, src: `fish/${f.id}.png`, kind: 'img' }, { f, src: `assets/barfish/${f.id}.png`, kind: 'bar' });
+  }
+  const loadJob = (job) => new Promise((resolve) => {
+    let attempt = 0;
+    const tryOnce = () => {
+      const im = new Image();
+      let settled = false;
+      const finish = (ok) => { if (settled) return; settled = true; clearTimeout(tid); if (ok) resolve(true); else if (++attempt < 2) setTimeout(tryOnce, 120); else resolve(false); };
+      const tid = setTimeout(() => finish(false), 5000);
+      im.onload = () => {
+        try {
+          const pix = readPix(im);
+          if (job.kind === 'img') { IMG[job.f.id] = im; PIX[job.f.id] = pix; }
+          else BAR_PIX[job.f.id] = pix;
+          finish(true);
+        } catch (e) { finish(false); }
+      };
+      im.onerror = () => finish(false);
+      im.src = attempt ? `${job.src}?retry=${Date.now()}` : job.src;
+    };
+    tryOnce();
+  });
+  let next = 0;
+  const worker = async () => { while (next < jobs.length) await loadJob(jobs[next++]); };
+  const workers = Array.from({ length: Math.min(6, jobs.length) }, worker);
+  // 整体截止：超时后不再阻塞开场，后台 worker 继续补齐缓存
+  await Promise.race([Promise.all(workers).catch(() => {}), new Promise((r) => setTimeout(r, 6500))]);
 }
 
 /* ═══════════ 底栏鱼缩略：与卡牌同款鱼图按原生像素 1:1 居中绘制（不做缩放，与图鉴卡里的鱼一致） ═══════════ */

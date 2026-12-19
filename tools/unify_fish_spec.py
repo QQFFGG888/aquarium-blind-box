@@ -25,6 +25,12 @@ from PIL import Image, ImageEnhance, ImageFilter
 BOOST = {
     'mikrogeophagus-ramirezi': {'sat': 1.35, 'bri': 1.06, 'con': 1.12, 'blue': 0.6, 'warm': 0.18, 'colors': 24, 'sharp': 60},
     'tanichthys-albonubes': {'sat': 1.36, 'bri': 1.07, 'con': 1.10, 'red': 0.45, 'blue': 0.42, 'warm': 0.14, 'colors': 24, 'sharp': 64},
+    # ── 扩充 26 种：与原图偏灰/偏暗对应的增艳项 ──
+    'melanotaenia-praecox': {'sat': 1.24, 'bri': 1.04, 'con': 1.08, 'blue': 0.34, 'warm': 0.14},
+    'trichopodus-trichopterus': {'sat': 1.26, 'bri': 1.05, 'con': 1.08, 'blue': 0.34},
+    'ancistrus-cirrhosus': {'sat': 1.30, 'bri': 1.05, 'con': 1.12, 'warm': 0.22},
+    'arapaima-gigas': {'sat': 1.24, 'bri': 1.07, 'con': 1.10, 'warm': 0.12},
+    'pangasianodon-hypophthalmus': {'sat': 1.14, 'bri': 1.04, 'con': 1.06, 'blue': 0.15},
 }
 
 
@@ -78,6 +84,33 @@ BODY_CM = {
     'chromobotia-macracanthus': 40.0,
     'pterophyllum-scalare': 10.5,
     'phractocephalus-hemioliopterus': 60.0,
+    # ── 扩充新增 26 种（与 data.js 的 size 数值一致）──
+    'hemigrammus-bleheri': 6.0,
+    'gymnocorymbus-ternetzi': 6.0,
+    'poecilia-sphenops': 8.0,
+    'melanotaenia-praecox': 8.0,
+    'corydoras-aeneus': 7.0,
+    'otocinclus-vittatus': 5.0,
+    'trichopodus-trichopterus': 15.0,
+    'puntigrus-tetrazona': 7.0,
+    'sahyadria-denisonii': 15.0,
+    'danio-margaritatus': 3.0,
+    'pseudomugil-furcatus': 5.0,
+    'kryptopterus-vitreolus': 8.0,
+    'ancistrus-cirrhosus': 15.0,
+    'pangio-kuhlii': 10.0,
+    'maylandia-zebra': 12.0,
+    'carassius-auratus-ranchu': 15.0,
+    'pterophyllum-altum': 20.0,
+    'cyphotilapia-frontosa': 35.0,
+    'panaque-nigrolineatus': 40.0,
+    'apteronotus-albifrons': 50.0,
+    'osphronemus-goramy': 45.0,
+    'pangasianodon-hypophthalmus': 130.0,
+    'cyprinus-rubrofuscus': 90.0,
+    'carassius-auratus-telescope': 15.0,
+    'potamotrygon-motoro': 50.0,
+    'arapaima-gigas': 300.0,
 }
 
 # ── 水族箱屏幕显示长度：实际体长 → 等效显示体长（仅用于屏幕显示，不改 data.js 的实际体长数据）──
@@ -107,8 +140,8 @@ def process(name):
     bbox = solid.getbbox()
     if bbox:
         im = im.crop(bbox)
-    if name == 'potamotrygon-leopoldi':
-        # 黑白魟参考图是俯视竖图（圆盘 + 长尾）：旋转 90° 让尾部朝右、鱼头朝左（与其它鱼原生朝左一致），
+    if name in ('potamotrygon-leopoldi', 'potamotrygon-motoro'):
+        # 魟鱼参考图是俯视竖图（圆盘 + 长尾）：旋转 90° 让尾部朝右、鱼头朝左（与其它鱼原生朝左一致），
         # 从而能按 80px 显示长度横向游动（旋转后 256×157 → 80×49）。
         im = im.rotate(90, expand=True)
 

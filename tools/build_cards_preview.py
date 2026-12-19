@@ -8,13 +8,13 @@
   shots/cards-sr2-2x.png  SR 页 2（珍珠马甲）
   shots/cards-ssr-2x.png  SSR 页（红魔鬼）
   shots/cards-ur-2x.png   UR 页（亚洲龙鱼）
-  shots/_card00..23.png   全部 24 张卡面（循环选中，仅用于总览拼图；被 .gitignore 忽略）
+  shots/_card00..49.png   全部 50 张卡面（循环选中，仅用于总览拼图；被 .gitignore 忽略）
 输出（写入 shots/）：
   cards-big1.png      单张大卡 R（2× 截图裁切）
   cards-big4.png      四稀有度大卡 2×2 对比（R / SR / SSR / UR）
   cards-thumbs.png    R 页 1 的 4 张缩略卡条带（2× 截图裁切后最近邻放大 ×2）
   cards-pager.png     六页缩略卡 + 分页条对照（3 列 × 2 行：R1 R2 SR1 / SR2 SSR UR）
-  cards-all.png       24 张卡面总览（6 列 × 4 行，半尺寸）
+  cards-all.png       50 张卡面总览（6 列 × 9 行，半尺寸）
   cards-textproof.png 文字校对拼图（鱼名 / 长拉丁名 / 长原产地 / 信息盒）
 
 坐标约定（画布 360×640 坐标 x,y → 2× 截图坐标）：任意画布点 = (60 + 2x, 36 + 2y)。
@@ -39,7 +39,7 @@ CARD_CROP = (44, 20, 676, 876)
 # 缩略卡条带裁切框（画布 360×640 绝对坐标：缩略卡 y460..552 + 分页条 y560..580 + 页码点 y584..589 + 提示 y597..608）
 THUMB_BOX = (10, 444, 340, 172)
 THUMB_ZOOM = 2
-ALL_CARDS = 24
+ALL_CARDS = 50
 
 
 def canvas_crop(img: Image.Image, x: int, y: int, w: int, h: int, zoom: int) -> Image.Image:
@@ -98,7 +98,7 @@ def main() -> None:
     pager = grid(strips, 3, 8, (12, 34, 66), last_center=False)
     pager.save(SHOTS / 'cards-pager.png')
 
-    # 5) 24 张卡面总览（半尺寸，6 列 × 4 行）
+    # 5) 50 张卡面总览（半尺寸，6 列 × 9 行）
     mini = []
     for i in range(ALL_CARDS):
         im = open_shot(f'_card{i:02d}.png').crop(CARD_CROP)

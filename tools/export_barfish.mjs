@@ -19,4 +19,4 @@ for (const id of ids) {
   ok++;
 }
 console.log(JSON.stringify({ ids: ids.length, copied: ok, missing }));
-if (ids.length !== 24 || ok !== ids.length) process.exit(1);
+if (ids.length !== 50 || ok !== ids.length) process.exit(1);

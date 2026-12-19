@@ -2,7 +2,7 @@
 """生成抽卡动画演示的数据模块 docs/gacha-anim/fishdata.js。
 
 来源（全部为项目内真源，不手写）：
-  docs/card-faces/cards.js      24 张卡面的 rar/name/latin/temp/life/size/layer/origin/fish
+  docs/card-faces/cards.js      50 张卡面的 rar/name/latin/temp/life/size/layer/origin/fish
   docs/card-faces/fish/big_*.png 卡面鱼图（32 色量化 PNG）→ 重新量化成 4 色 + 4 张 1-bit 遮罩（base64 位图）
 产出的 fishdata.js 同时给 docs/gacha-anim 的开发页与 dist 单文件使用（零运行时外部资源）。
 用法：python tools/build_gacha_data.py
@@ -91,8 +91,8 @@ def js_str(s):
 
 def main():
     cards = parse_cards()
-    if len(cards) != 24:
-        raise SystemExit(f'expected 24 cards, parsed {len(cards)}')
+    if len(cards) != 50:
+        raise SystemExit(f'expected 50 cards, parsed {len(cards)}')
     lines = [
         '// 由 tools/build_gacha_data.py 从 docs/card-faces/ 生成，勿手改。',
         '// 每条：卡面数据 + 鱼图 4 色量化（4 张 base64 1-bit 遮罩 + union 剪影遮罩）。',

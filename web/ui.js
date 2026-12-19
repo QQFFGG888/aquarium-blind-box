@@ -31,7 +31,7 @@ function stopShines() {
   if (shinCurrent) { try { shinCurrent.stop(); } catch (e) {} }
 }
 
-/* ═══════════ 存档 ═══════════ */
+/* ═══════════ 存档（localStorage 单档：同一浏览器 + 同一入口自动恢复；不跨设备/账号同步） ═══════════ */
 const SAVE_KEY = 'aquarium-blind-box:v1';
 const QUOTA_MAX = 5;                 // 每轮可领取的卡包补给：5 个
 const QUOTA_MS = 2 * 60 * 1000;      // 额度刷新周期：每 2 分钟可领取一次
@@ -39,18 +39,84 @@ const QUOTA_MS = 2 * 60 * 1000;      // 额度刷新周期：每 2 分钟可领�
 const XP_BY_RARITY = { 1: 10, 2: 24, 3: 60, 4: 150 };
 const LEVEL_PACK_REWARD = 2;         // 每次升级奖励一组卡包（2 个）
 const xpNeed = (lv) => 20 + (lv - 1) * 10;   // 升到下一级所需经验：Lv1→2 需 20，之后每级 +10
-function load() {
-  try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (o && o.v === 1) return o; } catch (e) {}
-  return { v: 1, packs: 3, opened: 0, owned: {}, tank: {} };
+// 存储探测：隐私模式 / 禁用站点数据 / 沙箱环境里 localStorage 不可用 → 降级为内存档（本次可玩，关闭即丢）
+const STORAGE = (() => {
+  try {
+    const ls = window.localStorage;
+    if (!ls) return null;
+    const probe = '__aquarium_storage_probe__';
+    ls.setItem(probe, '1'); ls.removeItem(probe);
+    return ls;
+  } catch (e) { return null; }
+})();
+let storageOk = !!STORAGE;
+let storageWarned = false;
+const DEFAULT_SAVE = () => ({ v: 1, packs: 3, opened: 0, owned: {}, tank: {}, qLeft: QUOTA_MAX, qAt: 0, lv: 1, xp: 0 });
+const isPlainObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const numOf = (v) => {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  if (typeof v === 'string' && v.trim() !== '' && Number.isFinite(+v)) return +v;
+  return null;
+};
+const KNOWN_FISH = new Set(FISH.map((f) => f.id));
+/** 存档规范化：只保留已知鱼种与合法数值（丢弃旧版本残留 id / 损坏字段），旧档缺失字段按原规则迁移 */
+function normalizeSave(raw) {
+  const o = isPlainObj(raw) ? raw : {};
+  const out = DEFAULT_SAVE();
+  const packs = numOf(o.packs); if (packs !== null) out.packs = Math.max(0, Math.floor(packs));
+  const opened = numOf(o.opened); if (opened !== null) out.opened = Math.max(0, Math.floor(opened));
+  if (isPlainObj(o.owned)) {
+    for (const id of Object.keys(o.owned)) {
+      const n = numOf(o.owned[id]);
+      if (KNOWN_FISH.has(id) && n !== null && Math.floor(n) > 0) out.owned[id] = Math.floor(n);
+    }
+  }
+  if (isPlainObj(o.tank)) {
+    for (const id of Object.keys(o.tank)) {
+      if (KNOWN_FISH.has(id) && out.owned[id] > 0 && o.tank[id]) out.tank[id] = 1;
+    }
+  }
+  // 额度字段迁移（旧存档无 qLeft/qAt → 直接给满额 5，可立即领取）
+  const qLeft = numOf(o.qLeft); if (qLeft !== null) out.qLeft = Math.max(0, Math.min(QUOTA_MAX, Math.floor(qLeft)));
+  const qAt = numOf(o.qAt); if (qAt !== null && qAt >= 0) out.qAt = Math.floor(qAt);
+  if (out.qLeft > 0) out.qAt = 0;
+  // 等级/经验迁移（旧存档按旧规则 opened/3 估算等级，余数折算为当前级经验）
+  const lv = numOf(o.lv); if (lv !== null && lv >= 1) out.lv = Math.floor(lv);
+  else out.lv = 1 + Math.floor(out.opened / 3);
+  const xp = numOf(o.xp); if (xp !== null && xp >= 0) out.xp = Math.floor(xp);
+  else out.xp = Math.round(((out.opened % 3) / 3) * xpNeed(out.lv));
+  return out;
 }
-const S = load();
-// 额度字段迁移（旧存档无 qLeft/qAt → 直接给满额 5，可立即领取）
-if (typeof S.qLeft !== 'number' || S.qLeft < 0 || S.qLeft > QUOTA_MAX) S.qLeft = QUOTA_MAX;
-if (typeof S.qAt !== 'number' || S.qAt < 0) S.qAt = 0;
-// 等级/经验字段迁移（旧存档按旧规则 opened/3 估算等级，余数折算为当前级经验）
-if (typeof S.lv !== 'number' || S.lv < 1) S.lv = 1 + Math.floor((S.opened || 0) / 3);
-if (typeof S.xp !== 'number' || S.xp < 0) S.xp = Math.round(((S.opened || 0) % 3) / 3 * xpNeed(S.lv));
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+/** 读取存档：v1 旧档规范化后回写；损坏/非 v1 数据不覆盖原值（按新档运行）；无存档返回零起点新档 */
+function load() {
+  let raw = null;
+  try { raw = STORAGE ? STORAGE.getItem(SAVE_KEY) : null; } catch (e) { raw = null; }
+  if (raw) {
+    try {
+      const o = JSON.parse(raw);
+      if (o && o.v === 1) return { state: normalizeSave(o), writeBack: true };
+    } catch (e) { /* 损坏 JSON：按新档运行，不覆盖原值 */ }
+    return { state: DEFAULT_SAVE(), writeBack: false };
+  }
+  return { state: DEFAULT_SAVE(), writeBack: true };
+}
+const loadedSave = load();
+const S = loadedSave.state;
+function warnStorageOnce() {
+  if (storageWarned) return;
+  storageWarned = true;
+  const el = $('toast'); if (!el) return;
+  el.textContent = '当前环境无法保存进度 · 关闭页面后本次游玩数据不会保留';
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2400);
+}
+let bootDone = false;
+function save() {
+  if (!STORAGE) { storageOk = false; if (bootDone) warnStorageOnce(); return false; }
+  try { STORAGE.setItem(SAVE_KEY, JSON.stringify(S)); return true; }
+  catch (e) { storageOk = false; if (bootDone) warnStorageOnce(); return false; }
+}
 /** 增加经验并结算升级奖励：经验溢出自动连升，每升 1 级奖励 LEVEL_PACK_REWARD 个卡包 */
 function addXp(amount) {
   S.xp += amount;
@@ -820,6 +886,7 @@ let quotaTimer = 0;
 export async function initUI(hooks = {}) {
   onView = hooks.onView || null;
   onTankChange = hooks.onTankChange || null;
+  if (loadedSave.writeBack) save();   // 新档落盘标准初始态 / v1 旧档落盘规范化迁移结果
 
   await loadFishImages();
   await initStage();
@@ -850,11 +917,7 @@ export async function initUI(hooks = {}) {
   }
   addEventListener('keydown', (e) => { if (e.key === 'Escape') closeFishCard(); });
 
-  // 预览预置：首次打开即有内容可看
-  if (S.opened === 0) {
-    ['paracheirodon-innesi', 'hoplisoma-panda', 'betta-splendens', 'carassius-auratus'].forEach((id) => { S.owned[id] = 1; S.tank[id] = 1; });
-    save();
-  }
+  // 新手起步：不预置任何鱼 / 等级 / 经验（图鉴 0/50、Lv1 0/20），首次开包从 0 开始累计
   xpShown.lv = S.lv; xpShown.xp = S.xp;   // 首屏直接对齐存档（不播增长动画）
   refreshHud();
   computeLayout();
@@ -890,7 +953,10 @@ export async function initUI(hooks = {}) {
     bar.addEventListener('pointercancel', endDrag);
     bar.addEventListener('pointerleave', endDrag);
   }
+  // 存档可用性：本地存储被禁用时在加载层收起后提示一次（内存档仍可游玩）
+  bootDone = true;
+  if (!storageOk) setTimeout(warnStorageOnce, 900);
   // seqDemo：验证/截图用，直接播放指定鱼的开包动画（不改存档状态）
   const seqDemo = (id, opts) => { const f = FISH.find((x) => x.id === id) || FISH[0]; return playGachaAnim(f, !opts || opts.isNew !== false); };
-  return { PIX, S, showView, renderTankBar, fitTankCanvas, layout: computeLayout, getH: () => scalerH, scrollbars: refreshScrollbars, seqDemo, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS }, xp: { BY_RARITY: XP_BY_RARITY, reward: LEVEL_PACK_REWARD, need: xpNeed, busy: () => !!xpAnim, finish: () => finishXpAnim(true), shown: () => ({ lv: xpShown.lv, xp: xpShown.xp }) } };
+  return { PIX, S, showView, renderTankBar, fitTankCanvas, layout: computeLayout, getH: () => scalerH, scrollbars: refreshScrollbars, seqDemo, storage: { key: SAVE_KEY, ok: () => storageOk }, quota: { state: quotaState, claim: claimQuota, render: renderQuota, MAX: QUOTA_MAX, MS: QUOTA_MS }, xp: { BY_RARITY: XP_BY_RARITY, reward: LEVEL_PACK_REWARD, need: xpNeed, busy: () => !!xpAnim, finish: () => finishXpAnim(true), shown: () => ({ lv: xpShown.lv, xp: xpShown.xp }) } };
 }

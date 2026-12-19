@@ -20,7 +20,7 @@ const dbg = await page.evaluate(() => ({
   total: window.__debug.total, fit: window.__debug.fit, missing: window.__debug.missing,
   pages: window.__debug.pages, groups: window.__debug.pageGroups,
 }));
-if (dbg.total !== 24) errs.push('total=' + dbg.total);
+if (dbg.total !== 50) errs.push('total=' + dbg.total);
 if (!Array.isArray(dbg.pages) || dbg.pages.length !== 6 || dbg.pages.some((p) => p.length !== 4)) errs.push('pages=' + JSON.stringify(dbg.pages));
 if (dbg.fit.length) errs.push('fit: ' + dbg.fit.join(' | '));
 if (dbg.missing.length) errs.push('missing glyphs: ' + dbg.missing.join(''));
@@ -73,7 +73,7 @@ const tx5 = await page.evaluate(() => window.__debug.thumbX(5));
 await clickCanvas(tx5[3] + 34, 460 + 46); await expectState('点击 UR 页第 4 张（红尾鲶）', [23, 5]);
 await key('1'); await expectState('返回第 1 页', [0, 0]);
 
-// ---- 全部 24 张卡面截图（shots/_cardNN.png，供 cards-all.png 总览拼图） ----
+// ---- 全部 50 张卡面截图（shots/_cardNN.png，供 cards-all.png 总览拼图） ----
 for (let i = 0; i < dbg.total; i++) {
   await page.evaluate((k) => window.__debug.select(k), i);
   await page.waitForTimeout(70);

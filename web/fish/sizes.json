@@ -199,6 +199,214 @@
    "bodyH": 32,
    "displayCm": 20,
    "displayPx": 80
+  },
+  "hemigrammus-bleheri": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 20,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "gymnocorymbus-ternetzi": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 27,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "poecilia-sphenops": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 18,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "melanotaenia-praecox": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 19,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "corydoras-aeneus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 22,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "otocinclus-vittatus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 16,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "trichopodus-trichopterus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 23,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "puntigrus-tetrazona": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 30,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "sahyadria-denisonii": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 17,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "danio-margaritatus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 20,
+   "bodyH": 7,
+   "displayCm": 5,
+   "displayPx": 20
+  },
+  "pseudomugil-furcatus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 16,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "kryptopterus-vitreolus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 12,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "ancistrus-cirrhosus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 13,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "pangio-kuhlii": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 6,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "maylandia-zebra": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 19,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "carassius-auratus-ranchu": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 26,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "pterophyllum-altum": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 38,
+   "bodyH": 51,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "cyphotilapia-frontosa": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 80,
+   "bodyH": 49,
+   "displayCm": 20,
+   "displayPx": 80
+  },
+  "panaque-nigrolineatus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 80,
+   "bodyH": 45,
+   "displayCm": 20,
+   "displayPx": 80
+  },
+  "apteronotus-albifrons": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 80,
+   "bodyH": 19,
+   "displayCm": 20,
+   "displayPx": 80
+  },
+  "osphronemus-goramy": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 80,
+   "bodyH": 47,
+   "displayCm": 20,
+   "displayPx": 80
+  },
+  "pangasianodon-hypophthalmus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 80,
+   "bodyH": 33,
+   "displayCm": 20,
+   "displayPx": 80
+  },
+  "cyprinus-rubrofuscus": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 80,
+   "bodyH": 30,
+   "displayCm": 20,
+   "displayPx": 80
+  },
+  "carassius-auratus-telescope": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 40,
+   "bodyH": 24,
+   "displayCm": 10,
+   "displayPx": 40
+  },
+  "potamotrygon-motoro": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 80,
+   "bodyH": 50,
+   "displayCm": 20,
+   "displayPx": 80
+  },
+  "arapaima-gigas": {
+   "w": 84,
+   "h": 52,
+   "bodyW": 80,
+   "bodyH": 18,
+   "displayCm": 20,
+   "displayPx": 80
   }
  }
 }

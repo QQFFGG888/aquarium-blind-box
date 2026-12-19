@@ -2,7 +2,7 @@
 """卡面用鱼图：从 assets/ref/*.s.png（淡水鱼网站实拍抠图）重新转绘像素画，输出两档：
   docs/card-faces/fish/big_<id>.png   大卡画窗用（宽 76–196 px，高 ≤136 px 画窗）
   docs/card-faces/fish/thumb_<id>.png 缩略卡用（宽 20–46 px，高 ≤34 px 画窗）
-当前 24 种鱼（R 7 / SR 7 / SSR 6 / UR 4），表按卡面顺序排列。
+当前 50 种鱼（R 15 / SR 15 / SSR 12 / UR 8），表按卡面顺序排列。
 步骤：按 alpha 裁实体 → LANCZOS 降采样到目标像素 → alpha 二值保留鳍形 + 半透明边吸附邻近实色
      → 有限调色板量化（无抖动）→ 大图轻度锐化。"""
 import os
@@ -14,6 +14,12 @@ BOOST = {
     'mikrogeophagus-ramirezi': {'sat': 1.45, 'bri': 1.06, 'con': 1.16, 'blue': 0.5, 'warm': 0.18, 'colors': 52, 'tcolors': 24, 'sharp': 60},
     # 白云金丝（中国原生）：原图偏灰米色 —— 整体提饱和，红色尾/背斑（red）与蓝绿荧光带（blue）分别加权，银蓝侧线保留
     'tanichthys-albonubes': {'sat': 1.40, 'bri': 1.07, 'con': 1.12, 'red': 0.45, 'blue': 0.42, 'warm': 0.14, 'colors': 40, 'tcolors': 24, 'sharp': 64},
+    # ── 扩充 26 种：原图偏灰/偏暗者增艳（其余走原管线）──
+    'melanotaenia-praecox': {'sat': 1.24, 'bri': 1.04, 'con': 1.08, 'blue': 0.34, 'warm': 0.14},
+    'trichopodus-trichopterus': {'sat': 1.26, 'bri': 1.05, 'con': 1.08, 'blue': 0.34},
+    'ancistrus-cirrhosus': {'sat': 1.30, 'bri': 1.05, 'con': 1.12, 'warm': 0.22},
+    'arapaima-gigas': {'sat': 1.24, 'bri': 1.07, 'con': 1.10, 'warm': 0.12},
+    'pangasianodon-hypophthalmus': {'sat': 1.14, 'bri': 1.04, 'con': 1.06, 'blue': 0.15},
 }
 
 
@@ -33,7 +39,8 @@ def boost_hsv(rgb, opt):
 SRC = 'assets/ref'
 OUT = 'docs/card-faces/fish'
 FISH = {
-    # 按卡面顺序（R 4 / SR 4 / SSR 3 / UR 3）；big 控制在画窗 244×136 内，thumb 控制在 46×34 内
+    # 按卡面顺序（R 15 / SR 15 / SSR 12 / UR 8）；big 控制在画窗 244×136 内，thumb 控制在 46×34 内
+    # ── 既有 24 种（不改动）──
     'paracheirodon-innesi': {'big': 128, 'thumb': 34},        # R   红绿灯
     'danio-rerio': {'big': 156, 'thumb': 36},                # R   斑马鱼
     'poecilia-reticulata': {'big': 140, 'thumb': 36},        # R   孔雀鱼
@@ -58,6 +65,37 @@ FISH = {
     'potamotrygon-leopoldi': {'big': 76, 'thumb': 20},       # UR  黑白魟（竖图：盘体近圆，尾细长）
     'symphysodon-aequifasciatus': {'big': 132, 'thumb': 30}, # UR  七彩神仙（近方形，控高 ≤136）
     'phractocephalus-hemioliopterus': {'big': 180, 'thumb': 44},  # UR 红尾鲶（大型鲶鱼）
+    # ── 扩充新增 26 种 ──
+    # R（8）
+    'hemigrammus-bleheri': {'big': 138, 'thumb': 36},        # R   红鼻剪刀
+    'gymnocorymbus-ternetzi': {'big': 128, 'thumb': 32},     # R   黑裙鱼
+    'poecilia-sphenops': {'big': 142, 'thumb': 38},          # R   玛丽鱼
+    'melanotaenia-praecox': {'big': 142, 'thumb': 38},       # R   电光美人
+    'corydoras-aeneus': {'big': 130, 'thumb': 34},           # R   咖啡鼠
+    'otocinclus-vittatus': {'big': 136, 'thumb': 36},        # R   小精灵鱼
+    'trichopodus-trichopterus': {'big': 140, 'thumb': 34},   # R   蓝曼龙
+    'puntigrus-tetrazona': {'big': 124, 'thumb': 34},        # R   虎皮鱼（高身控高）
+    # SR（8）
+    'sahyadria-denisonii': {'big': 158, 'thumb': 38},        # SR  一眉道人
+    'danio-margaritatus': {'big': 132, 'thumb': 36},         # SR  火翅金钻灯
+    'pseudomugil-furcatus': {'big': 136, 'thumb': 34},       # SR  霓虹燕子
+    'kryptopterus-vitreolus': {'big': 146, 'thumb': 38},     # SR  玻璃猫
+    'ancistrus-cirrhosus': {'big': 148, 'thumb': 38},        # SR  黄金大胡子
+    'pangio-kuhlii': {'big': 220, 'thumb': 44},              # SR  蛇仔鱼（细长）
+    'maylandia-zebra': {'big': 142, 'thumb': 38},            # SR  斑马雀
+    'carassius-auratus-ranchu': {'big': 128, 'thumb': 32},   # SR  兰寿金鱼
+    # SSR（6）
+    'pterophyllum-altum': {'big': 94, 'thumb': 24},          # SSR 埃及神仙（高身：控高）
+    'cyphotilapia-frontosa': {'big': 156, 'thumb': 40},      # SSR 皇冠六间
+    'panaque-nigrolineatus': {'big': 166, 'thumb': 40},      # SSR 金线皇冠豹
+    'apteronotus-albifrons': {'big': 176, 'thumb': 40},      # SSR 黑魔鬼（细长）
+    'osphronemus-goramy': {'big': 160, 'thumb': 40},         # SSR 招财鱼
+    'pangasianodon-hypophthalmus': {'big': 184, 'thumb': 42}, # SSR 汗鲨
+    # UR（4）
+    'cyprinus-rubrofuscus': {'big': 168, 'thumb': 40},       # UR  锦鲤
+    'carassius-auratus-telescope': {'big': 124, 'thumb': 34}, # UR 龙睛金鱼
+    'potamotrygon-motoro': {'big': 72, 'thumb': 20},         # UR  珍珠魟（俯视竖图）
+    'arapaima-gigas': {'big': 220, 'thumb': 44},             # UR  巨骨舌鱼（最长）
 }
 
 

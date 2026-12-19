@@ -15,3 +15,11 @@ ui-tank/.t0
 # 临时候选/备份截图（下划线前缀）
 shots/_*.png
 *.tmp
+
+# 生成过程临时产物（不入库）
+data/newrefs/
+data/newfish_logs/
+data/audit_online.json
+data/preview_server.log
+data/verify_*.json
+data/verify_*.err

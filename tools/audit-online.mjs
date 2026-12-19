@@ -35,6 +35,7 @@ const bgPxSize = await sizeOf('assets/bg_pixel_360.png');
 const scenePxSize = await sizeOf('assets/scene_pack_360.png');
 
 const ids = [...data.text.matchAll(/"id":\s*"([^"]+)"/g)].map((m) => m[1]);
+const NEW26 = ['hemigrammus-bleheri', 'gymnocorymbus-ternetzi', 'poecilia-sphenops', 'melanotaenia-praecox', 'corydoras-aeneus', 'otocinclus-vittatus', 'trichopodus-trichopterus', 'puntigrus-tetrazona', 'sahyadria-denisonii', 'danio-margaritatus', 'pseudomugil-furcatus', 'kryptopterus-vitreolus', 'ancistrus-cirrhosus', 'pangio-kuhlii', 'maylandia-zebra', 'carassius-auratus-ranchu', 'pterophyllum-altum', 'cyphotilapia-frontosa', 'panaque-nigrolineatus', 'apteronotus-albifrons', 'osphronemus-goramy', 'pangasianodon-hypophthalmus', 'cyprinus-rubrofuscus', 'carassius-auratus-telescope', 'potamotrygon-motoro', 'arapaima-gigas'];
 const NEW14 = ['danio-rerio', 'poecilia-reticulata', 'tanichthys-albonubes', 'trigonostigma-heteromorpha', 'hyphessobrycon-pulchripinnis', 'xiphophorus-maculatus', 'trichopodus-leerii', 'trichogaster-lalius', 'mikrogeophagus-ramirezi', 'chromobotia-macracanthus', 'astronotus-ocellatus', 'pterophyllum-scalare', 'symphysodon-aequifasciatus', 'phractocephalus-hemioliopterus'];
 
 const R = {
@@ -42,7 +43,7 @@ const R = {
     status: index.status,
     topbar: ['id="topbar"', 'titleplate', 'class="tp-txt"', 'id="sPack"', 'id="dexTot"', 'id="dexFill"', 'id="xpBox"', 'id="xpFill"', 'id="xpTxt"', 'id="gainXp"', 'id="gainLv"', 'id="nav" class="bnav"', 'data-v="pack"', 'data-v="dex"', 'data-v="tank"'].every((k) => index.text.includes(k)) && !index.text.includes('class="crest"') && !index.text.includes('lvPips') && !index.text.includes('class="tabs"'),
     noOldHeader: !index.text.includes('AQUARIUM · 24 种') && !index.text.includes('class="brand"') && !index.text.includes('ico-pack') && !index.text.includes('class="sub"') && !index.text.includes('id="top"') && !index.text.includes('pb-beads'),
-    dex24: index.text.includes('id="dexTot"') && index.text.includes('/24'),
+    dex50: index.text.includes('id="dexTot"') && index.text.includes('/50'),
     hint: index.text.includes('轻点按钮 · 捞网出卡'),
     gachaFx: index.text.includes('id="gachaFx"'),
     quota: index.text.includes('id="quota"') && index.text.includes('id="qBtn"') && index.text.includes('id="qPips"') && index.text.includes('卡包补给') && !index.text.includes('卡包额度') && index.text.includes('id="qSub">每2分钟刷新<'),
@@ -68,6 +69,7 @@ const R = {
   data: {
     status: data.status, count: ids.length, unique: new Set(ids).size,
     new14: NEW14.filter((k) => ids.includes(k)).length,
+    new26: NEW26.filter((k) => ids.includes(k)).length,
     renamed: !data.text.includes('红莲灯') && !data.text.includes('印度矮鲀') && !data.text.includes('L046'),
     displayRule: data.text.includes('DISPLAY_PX_PER_CM = 4') && data.text.includes('DISPLAY_CM_OVERRIDE') && data.text.includes("'chromobotia-macracanthus': 10") && data.text.includes('function displayCmOf') && data.text.includes('function displayPxOf') && data.text.includes('5–10 cm → 10 cm；大于 10 至 20 cm（含 20）→ 10 cm 等效（40 px）') && data.text.includes('if (cm < 5) return 5;'),
     actualSizeKept: data.text.includes('"size": "最多 3 cm"') && data.text.includes('"size": "约 10 cm"') && data.text.includes('"size": "约 40 cm（盘径）"') && data.text.includes('"size": "最多 90 cm"') && data.text.includes('"size": "最多 10.5 cm"'),
@@ -99,6 +101,7 @@ const R = {
     newPrompt: ui.text.includes('async function playGachaAnim(f, isNew = true)') && ui.text.includes('isNew, pose,') && ui.text.includes("rv.classList.toggle('no-new', !isNew)") && ui.text.includes('const seqDemo = (id, opts)') && ui.text.includes('if (isNew) {') && ui.text.includes("badge.textContent = '获得新鱼'"),
     seamless: ui.text.includes("const pose = stage && typeof stage.snapshot === 'function' ? stage.snapshot() : null;") && ui.text.includes('onFirstFrame()') && ui.text.includes("stEl.classList.add('playing');") && ui.text.includes('preloadPackCards(FISH.map((f) => f.id))') && ui.text.includes("import { playPackSequence, preloadPackCards } from './packanim.js';"),
     packFx: ui.text.includes('let shownPacks = -1, packFxTimer = 0;') && ui.text.includes('function packGainFx(n)') && ui.text.includes("pn.dataset.delta = '+' + n") && ui.text.includes("sp.classList.add('pkup')") && ui.text.includes('if (prevPacks >= 0 && S.packs > prevPacks) packGainFx(S.packs - prevPacks);'),
+    persist: ui.text.includes("const SAVE_KEY = 'aquarium-blind-box:v1';") && ui.text.includes('const STORAGE = (() => {') && ui.text.includes('function normalizeSave(raw)') && ui.text.includes('const KNOWN_FISH = new Set(FISH.map((f) => f.id));') && ui.text.includes('if (loadedSave.writeBack) save();') && ui.text.includes('无法保存进度') && ui.text.includes('storage: { key: SAVE_KEY, ok: () => storageOk }') && !ui.text.includes('预览预置') && !ui.text.includes('首次打开即有内容可看') && ui.text.includes('新手起步：不预置任何鱼'),
   },
   css: {
     status: css.status,
@@ -171,8 +174,8 @@ const R = {
   tank: { status: tankjs.status, speed: tankjs.text.includes('speciesSpeed') && tankjs.text.includes('f.speed'), speeds: tankjs.text.includes('speeds()') && tankjs.text.includes('resize'), display: tankjs.text.includes('displayCmOf(f.size, f.id)') && tankjs.text.includes('displayPxOf(f.size, f.id)') && tankjs.text.includes('display()'), motion: tankjs.text.includes('function pickHeading') && tankjs.text.includes('motion()') && tankjs.text.includes('Math.abs(hx) * 0.5') && tankjs.text.includes('o.turnIn') && tankjs.text.includes('o.x += o.vx * fishDt; o.y += o.vy * fishDt;') },
 };
 
-need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex24 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.scrollbars && R.index.xpUi && R.index.xpAnim && R.index.navChamfer && R.index.revealOct && R.index.packScene && R.index.corners && R.index.btn && R.index.revealBtn && R.index.rvTag && R.index.btnShine && R.index.frameCanvas && R.index.noIframe, 'index.html 标记不完整', R.index);
-need(data.status === 200 && ids.length === 24 && R.data.unique === 24 && R.data.new14 === 14 && R.data.renamed && R.data.rarAlbonubes && R.data.rarCarassius && R.data.displayRule && R.data.actualSizeKept, 'data.js 鱼类数据不符', R.data);
+need(index.status === 200 && R.index.topbar && R.index.noOldHeader && R.index.dex50 && R.index.hint && R.index.gachaFx && R.index.quota && R.index.btnSub && R.index.plaqueGone && R.index.stageFx && R.index.packWrap && R.index.backdrop && R.index.scrollbars && R.index.xpUi && R.index.xpAnim && R.index.navChamfer && R.index.revealOct && R.index.packScene && R.index.corners && R.index.btn && R.index.revealBtn && R.index.rvTag && R.index.btnShine && R.index.frameCanvas && R.index.noIframe, 'index.html 标记不完整', R.index);
+need(data.status === 200 && ids.length === 50 && R.data.unique === 50 && R.data.new14 === 14 && R.data.new26 === 26 && R.data.renamed && R.data.rarAlbonubes && R.data.rarCarassius && R.data.displayRule && R.data.actualSizeKept, 'data.js 鱼类数据不符', R.data);
 need(ui.status === 200 && Object.values(R.ui).slice(1).every(Boolean), 'ui.js 标记不完整', R.ui);
 need(css.status === 200 && R.css.topbar && R.css.navBottom && R.css.xpAnim && R.css.revealOct && R.css.navChamfer && R.css.pxCapsule && R.css.brightText && R.css.tankCard && R.css.packFx && R.css.artBright && R.css.translucent && R.css.pixelFx && R.css.noSmoothGradient && R.css.oldHeaderGone && R.css.gachaFx && R.css.cardV15 && R.css.dex4 && R.css.quota && R.css.plaqueGone && R.css.stageFx && R.css.noScrollbar && R.css.claimBtn && R.css.btn && R.css.octBtn && R.css.btnChunky && R.css.btnShine && R.css.pxscroll && R.css.palette && R.css.reveal && R.css.revealSync && R.css.px360 && R.css.backdrop && R.css.frame, 'ui.css 标记不完整', R.css);
 need(stage.status === 200 && R.stage.tank && R.stage.noSpin && R.stage.noOldAtlas && R.stage.debug && R.stage.seamless, 'packstage.js 待机场景或姿态快照标记不符', R.stage);
@@ -186,15 +189,15 @@ need(tankjs.status === 200 && R.tank.speed && R.tank.speeds && R.tank.display &&
   const bwSet = [...new Set(rows.map((s) => s.bodyW))].sort((x, y) => x - y);
   const trio = so && so.sizes ? so.sizes['chromobotia-macracanthus'] : null;
   const b20 = rows.filter((s) => s.displayPx === 20).length, b40 = rows.filter((s) => s.displayPx === 40).length, b80 = rows.filter((s) => s.displayPx === 80).length;
-  const okSizes = sizesRaw.status === 200 && rows.length === 24 && bwSet.join(',') === '20,40,80' && rows.every((s) => s.w === 84 && s.h === 52 && s.bodyH <= 51 && s.displayPx === s.bodyW && s.displayPx === s.displayCm * 4) && (so.spec && String(so.spec.displayRule || '').includes('displayPx')) && String(so.spec && so.spec.displayRule || '').includes('override chromobotia-macracanthus->10cm') && b20 === 7 && b40 === 12 && b80 === 5 && trio && trio.displayCm === 10 && trio.displayPx === 40 && trio.bodyW === 40;
-  need(okSizes, '鱼精灵规格（sizes.json）不符：应按新规则生成（<5cm→20px×7、5–20cm→40px×12、>30cm→80px×5；三间鼠手动 10cm/40px）', { status: sizesRaw.status, n: rows.length, bwSet, b20, b40, b80, trio });
+  const okSizes = sizesRaw.status === 200 && rows.length === 50 && rows.every((s) => s.w === 84 && s.h === 52 && s.bodyH <= 51 && s.bodyW <= s.displayPx && (s.bodyW === s.displayPx || (s.bodyH === 51 && s.bodyW < s.displayPx)) && s.displayPx === s.displayCm * 4) && (so.spec && String(so.spec.displayRule || '').includes('displayPx')) && String(so.spec && so.spec.displayRule || '').includes('override chromobotia-macracanthus->10cm') && b20 === 8 && b40 === 29 && b80 === 13 && trio && trio.displayCm === 10 && trio.displayPx === 40 && trio.bodyW === 40;
+  need(okSizes, '鱼精灵规格（sizes.json）不符：应按新规则生成（<5cm→20px×8、5–20cm→40px×29、>30cm→80px×13；高身鱼触及高上限 51 时宽度可略缩，如埃及神仙 38×51；三间鼠手动 10cm/40px）', { status: sizesRaw.status, n: rows.length, bwSet, b20, b40, b80, trio });
 }
 need(!oldGacha.ok || oldGacha.text.length < 1000, '旧的 gacha-stage.html 应已替换为废弃占位页（部署不删旧文件）', { status: oldGacha.status, len: oldGacha.text.length });
 
 need(bgPxSize > 2000 && scenePxSize > 1000, '像素底图/场景叠层资源缺失或过小', { bgPxSize, scenePxSize });
 {
   const barSizes = await Promise.all(ids.map((id) => sizeOf('assets/barfish/' + id + '.png')));
-  need(barSizes.length === 24 && barSizes.every((n) => n > 0), '底栏卡牌同款鱼图（assets/barfish/*.png）缺失', barSizes.filter((n) => !n).length);
+  need(barSizes.length === 50 && barSizes.every((n) => n > 0), '底栏卡牌同款鱼图（assets/barfish/*.png）缺失', barSizes.filter((n) => !n).length);
 }
 
 const ok = FAILS.length === 0;

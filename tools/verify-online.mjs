@@ -9,6 +9,7 @@ const URL = process.env.VERIFY_URL || 'https://aquarium-blind-box.app.workbuddy.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fails = [];
 const check = (ok, msg, extra) => { if (!ok) fails.push(msg + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : '')); return ok; };
+const pct = (n, d) => ((n / d) * 100).toFixed(1).replace(/\.0$/, '') + '%';   // CSSOM style.width 规范化：8.0% 会回读为 8%
 const needFn = (lv) => 20 + (lv - 1) * 10;
 const applyXp = (lv, xp, gain) => { xp += gain; let levels = 0; while (xp >= needFn(lv)) { xp -= needFn(lv); lv += 1; levels += 1; } return { lv, xp, levels }; };
 // 计算样式解析：rgba 透明度 / 滤镜 brightness / saturate 数值
@@ -50,6 +51,10 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'],
 });
 const page = await browser.newPage({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
+// 主流程使用固定预置存档（与历史截图一致：4 种鱼 + 4 种入缸）；新玩家零起点与存档恢复见第 11 节
+await page.addInitScript(() => {
+  try { localStorage.setItem('aquarium-blind-box:v1', JSON.stringify({ v: 1, packs: 3, opened: 0, owned: { 'paracheirodon-innesi': 1, 'hoplisoma-panda': 1, 'betta-splendens': 1, 'carassius-auratus': 1 }, tank: { 'paracheirodon-innesi': 1, 'hoplisoma-panda': 1, 'betta-splendens': 1, 'carassius-auratus': 1 } })); } catch (e) {}
+});
 const errs = [];
 page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
@@ -122,6 +127,11 @@ const res = await page.evaluate(async () => {
   o.pixelBg = { status: rBg.status, bg: rBg.ok ? (await rBg.blob()).size : 0, scene: rSc.ok ? (await rSc.blob()).size : 0 };
   const rU = await fetch('ui.js', { cache: 'no-store' });
   const ut = rU.ok ? await rU.text() : '';
+  o.persist = {
+    save: ut.includes("const SAVE_KEY = 'aquarium-blind-box:v1';") && ut.includes('const STORAGE = (() => {') && ut.includes('function normalizeSave(raw)') && ut.includes('const KNOWN_FISH = new Set(FISH.map((f) => f.id));'),
+    cleanStart: !ut.includes('预览预置') && !ut.includes('首次打开即有内容可看') && ut.includes('新手起步：不预置任何鱼'),
+    flow: ut.includes('if (loadedSave.writeBack) save();') && ut.includes('无法保存进度') && ut.includes('storage: { key: SAVE_KEY, ok: () => storageOk }'),
+  };
   o.seamless = {
     stage: pt.includes('snapshot()') && pt.includes('pose = { t, x: netX') && pt.includes('const shaftA = 0.86 + 0.14 * Math.sin(t * 1.3);') && pt.includes('const surfaceGlow = 0.12 + 0.08 * Math.sin(t * 1.7);') && pt.includes('water: { shaftA, surfaceGlow, ripples: [] }'),
     anim: at.includes('const pose = (opts && opts.pose) || null;') && at.includes("const T0 = pose && typeof pose.t === 'number' ? pose.t : 0;") && at.includes('Math.sin((tt + T0) * 1.5) * settle') && at.includes('onFirstFrame') && at.includes('const cardP = loadCard(fish.id);') && at.includes('await cardP') && at.includes('export function preloadPackCards') && at.includes('if (stopped || !canvas.isConnected'),
@@ -130,8 +140,8 @@ const res = await page.evaluate(async () => {
   return o;
 });
 out.res = { fishCount: res.data.fishCount, dataOk: res.data.ok, stage: res.stage, anim: res.anim, spin: res.spin, missingAssets: res.cards };
-check(res.data.ok && res.data.zhCount === 24, 'data.js 不可取或缺少中文名', res.data.zhCount);
-check(res.data.fishCount === 24, 'data.js 鱼数量应为 24', res.data.fishCount);
+check(res.data.ok && res.data.zhCount === 50, 'data.js 不可取或缺少中文名', res.data.zhCount);
+check(res.data.fishCount === 50, 'data.js 鱼数量应为 50', res.data.fishCount);
 out.rar = res.rar;
 check(res.rar && res.rar.albonubes === 3 && res.rar.goldfish === 3, '中国原生鱼稀有度应上调：白云金丝 R→SSR(3)、金鱼 SR→SSR(3)', res.rar);
 check(['phractocephalus-hemioliopterus', 'symphysodon-aequifasciatus', 'potamotrygon-leopoldi', 'mikrogeophagus-ramirezi', 'danio-rerio', 'astronotus-ocellatus'].every((k) => res.data.ids.includes(k)), 'data.js 缺少新增鱼');
@@ -145,6 +155,8 @@ check(res.pixelBg && res.pixelBg.status === 200 && res.pixelBg.bg > 2000 && res.
 check(Object.keys(res.cards).length === 0, '部分鱼资源缺失', res.cards);
 out.seamlessRes = res.seamless;
 check(res.seamless && res.seamless.stage && res.seamless.anim && res.seamless.ui, '待机→开包无缝交棒实现标记缺失（packstage.snapshot / packanim pose+onFirstFrame+卡面异步 / ui 同任务交棒与卡面预热）', res.seamless);
+out.persistRes = res.persist;
+check(res.persist && res.persist.save && res.persist.cleanStart && res.persist.flow, '存档实现标记缺失（localStorage 探测 / normalizeSave 规范化 / 去除预览预置零起点 / 写回与不可用提示）', res.persist);
 
 // ── 2) 首屏：新顶部信息栏（放大标题/信息盒/页签）/牌匾/角饰/额度条/新按钮/旋转卡包舞台 ──
 await page.waitForFunction(() => window.__ready === true, null, { timeout: 30000 }).catch(() => {});
@@ -331,7 +343,7 @@ check(sizeRule.k === 4 && sizeRule.cases.every((c) => c.cm === c.dcm && c.px ===
 const pxVals = sizeRule.all.map((x) => x.px);
 const minPx = Math.min(...pxVals), maxPx = Math.max(...pxVals);
 const sb = out.sizeRule.buckets;
-check(sizeRule.all.length === 24 && pxVals.every((p) => p === 20 || p === 40 || p === 60 || p === 80) && minPx === 20 && maxPx === 80 && maxPx / minPx <= 4 && sb[20] === 7 && sb[40] === 12 && sb[80] === 5, '水族箱显示长度应只取 20/40/60/80px（新分档 20px×7 / 40px×12 / 80px×5），最小:最大 = 1:4 不超过 4 倍', { minPx, maxPx, ratio: maxPx / minPx, buckets: sb });
+check(sizeRule.all.length === 50 && pxVals.every((p) => p === 20 || p === 40 || p === 60 || p === 80) && minPx === 20 && maxPx === 80 && maxPx / minPx <= 4 && sb[20] === 8 && sb[40] === 29 && sb[80] === 13, '水族箱显示长度应只取 20/40/60/80px（50 种分档 20px×8 / 40px×29 / 80px×13），最小:最大 = 1:4 不超过 4 倍', { minPx, maxPx, ratio: maxPx / minPx, buckets: sb });
 const bm = sizeRule.byId || {};
 check(bm['paracheirodon-innesi'] && bm['paracheirodon-innesi'].px === 20 && bm['paracheirodon-axelrodi'] && bm['paracheirodon-axelrodi'].px === 20 && bm['hoplisoma-panda'] && bm['hoplisoma-panda'].px === 40 && bm['betta-splendens'] && bm['betta-splendens'].px === 40 && bm['carassius-auratus'] && bm['carassius-auratus'].px === 40 && bm['pterophyllum-scalare'] && bm['pterophyllum-scalare'].px === 40, '5–10cm 鱼类（熊猫鼠/暹罗斗鱼/金鱼等）应显示为 10cm（40px），<5cm 小型鱼（红绿灯/宝莲灯）保持 5cm（20px）', { inn: bm['paracheirodon-innesi'], axi: bm['paracheirodon-axelrodi'], panda: bm['hoplisoma-panda'], betta: bm['betta-splendens'], gold: bm['carassius-auratus'], angel: bm['pterophyllum-scalare'] });
 check(sizeRule.overrideMap && sizeRule.overrideMap['chromobotia-macracanthus'] === 10 && bm['chromobotia-macracanthus'] && bm['chromobotia-macracanthus'].actual === '最多 40 cm' && bm['chromobotia-macracanthus'].cm === 10 && bm['chromobotia-macracanthus'].px === 40 && sizeRule.trioRaw.px === 80, '三间鼠应手动指定显示 10cm（40px），不按 40cm 体长分档为 20cm（80px）；实际体长保持 40cm', { map: sizeRule.overrideMap && sizeRule.overrideMap['chromobotia-macracanthus'], trio: bm['chromobotia-macracanthus'], raw: sizeRule.trioRaw });
@@ -344,12 +356,13 @@ const spriteSpec = await page.evaluate(async () => {
   const rows = D.FISH.map((f) => { const s = j.sizes[f.id] || {}; return { id: f.id, want: D.displayPxOf(f.size, f.id), ecm: D.displayCmOf(f.size, f.id), bw: s.bodyW, bh: s.bodyH, w: s.w, h: s.h, dcm: s.displayCm, dpx: s.displayPx }; });
   return { n: rows.length, rows, rule: (j.spec && j.spec.displayRule) || '' };
 });
-out.spriteSpec = { n: spriteSpec.n, rule: spriteSpec.rule, bad: spriteSpec.rows.filter((r) => r.bw !== r.want || r.dcm !== r.ecm || r.dcm * 4 !== r.want || r.dpx !== r.want || !(r.bh <= 51) || r.w !== 84 || r.h !== 52).map((r) => r.id), trio: spriteSpec.rows.find((r) => r.id === 'chromobotia-macracanthus') };
-check(spriteSpec.n === 24 && spriteSpec.rule.includes('displayPx') && /chromobotia-macracanthus->10cm/.test(spriteSpec.rule) && out.spriteSpec.bad.length === 0 && out.spriteSpec.trio && out.spriteSpec.trio.bw === 40 && out.spriteSpec.trio.dcm === 10 && out.spriteSpec.trio.dpx === 40, '鱼精灵规格（sizes.json）应全部按新等效显示体长生成（三间鼠 40×20 = 10cm/40px）：bodyW = displayPx（20/40/80）、高 ≤ 51、画布 84×52', out.spriteSpec);
+out.spriteSpec = { n: spriteSpec.n, rule: spriteSpec.rule, bad: spriteSpec.rows.filter((r) => (r.bw !== r.want && !(r.bw < r.want && r.bh === 51)) || r.bw > r.want || r.dcm !== r.ecm || r.dcm * 4 !== r.want || r.dpx !== r.want || !(r.bh <= 51) || r.w !== 84 || r.h !== 52).map((r) => r.id), capped: spriteSpec.rows.filter((r) => r.bw < r.want).map((r) => r.id + ':' + r.bw + 'x' + r.bh + '/' + r.want), trio: spriteSpec.rows.find((r) => r.id === 'chromobotia-macracanthus') };
+check(spriteSpec.n === 50 && spriteSpec.rule.includes('displayPx') && /chromobotia-macracanthus->10cm/.test(spriteSpec.rule) && out.spriteSpec.bad.length === 0 && out.spriteSpec.trio && out.spriteSpec.trio.bw === 40 && out.spriteSpec.trio.dcm === 10 && out.spriteSpec.trio.dpx === 40, '鱼精灵规格（sizes.json）应全部按新等效显示体长生成（三间鼠 40×20 = 10cm/40px）：bodyW = displayPx（20/40/80；高身鱼触及高上限 51 时按比例略缩，如埃及神仙 38×51）、高 ≤ 51、画布 84×52', out.spriteSpec);
 const raySpec = spriteSpec.rows.find((r) => r.id === 'potamotrygon-leopoldi');
 check(raySpec && raySpec.bw === 80 && raySpec.bh < raySpec.bw, '黑白魟应旋转为横向精灵（80×49，宽>高），以按 20cm 等效显示长度横向游动', raySpec);
 const spritePng = await page.evaluate(async () => {
   const D = await import('./data.js');
+  const j = await (await fetch('fish/sizes.json', { cache: 'no-store' })).json();
   const out = [];
   for (const f of D.FISH) {
     const im = new Image(); im.src = 'fish/' + f.id + '.png'; await im.decode();
@@ -358,12 +371,13 @@ const spritePng = await page.evaluate(async () => {
     const d = g.getImageData(0, 0, c.width, c.height).data;
     let x0 = c.width, x1 = -1, y0 = c.height, y1 = -1;
     for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    out.push({ id: f.id, w: c.width, h: c.height, bw: x1 - x0 + 1, bh: y1 - y0 + 1, want: D.displayPxOf(f.size, f.id) });
+    out.push({ id: f.id, w: c.width, h: c.height, bw: x1 - x0 + 1, bh: y1 - y0 + 1, want: D.displayPxOf(f.size, f.id), spec: (j.sizes[f.id] || {}).bodyW });
   }
   return out;
 });
-out.spritePng = { bad: spritePng.filter((r) => r.w !== 84 || r.h !== 52 || Math.abs(r.bw - r.want) > 2 || r.bh > 52).map((r) => r.id + ':' + r.bw + '/' + r.want) };
-check(spritePng.length === 24 && out.spritePng.bad.length === 0, '24 张鱼精灵 PNG 实测可见体宽应等于等效显示长度（±2px，1:1 像素、无缩放）', out.spritePng);
+const spriteTol = (want) => Math.max(2, Math.round(want * 0.08));
+out.spritePng = { bad: spritePng.filter((r) => r.w !== 84 || r.h !== 52 || Math.abs(r.bw - r.spec) > spriteTol(r.want) || r.bh > 52).map((r) => r.id + ':' + r.bw + '/' + r.spec + '(want ' + r.want + ')') };
+check(spritePng.length === 50 && out.spritePng.bad.length === 0, '50 张鱼精灵 PNG 实测可见体宽应吻合 sizes.json bodyW（1:1 像素、边缘去羽化容差 max(2px, 8%)，可见宽不得超出等效显示长度）', out.spritePng);
 const H = boot.header;
 check(H.tb && H.tb[0] === 0 && H.tb[1] === 0 && H.tb[2] === 360 && H.tb[3] === 70, '顶部信息栏应为 360×70 的卡框铭牌（360×640 逻辑像素网格）', H.tb);
 check(H.k === '2', '360×640 逻辑画布应按设备像素整数倍缩放（360×640@2 时 --k 应为 2）', H.k);
@@ -392,7 +406,7 @@ check(H.titleRect && H.plateRect && H.titleRect[0] > H.plateRect[0] && H.titleRe
 check(!H.crest && H.studs === 4 && H.sboxCount === 2, '标题左侧菱形徽章应已删除；四角菱钉/两信息盒（卡包/图鉴）结构应完整', { crest: H.crest, studs: H.studs, sbox: H.sboxCount });
 check(H.tabs.join('/') === '抽卡/图鉴/水族箱' && H.activeTabs.join(',') === 'pack', '导航页签应为 抽卡/图鉴/水族箱 且默认激活抽卡', { tabs: H.tabs, active: H.activeTabs });
 check(H.navChamfer && H.navChamfer.layers === 2 && /^polygon\(6px 0(px)?,/.test(H.navChamfer.deep || '') && /^polygon\(5px 0(px)?,/.test(H.navChamfer.rim || '') && /^polygon\(4px 0(px)?,/.test(H.navChamfer.field || '') && H.navChamfer.txt === '抽卡', '底部导航页签应为倒角八边形（切角 6/5/4px 阶梯三层 + 文字层）', H.navChamfer);
-check(H.labels.join('/') === '卡包/图鉴' && H.dexTot === '/24' && boot.dexN === '4' && H.dexFill === '16.7%', '信息盒标签应为 卡包/图鉴，图鉴计数/进度条初始值异常', { labels: H.labels, dex: boot.dexN, tot: H.dexTot, fill: H.dexFill });
+check(H.labels.join('/') === '卡包/图鉴' && H.dexTot === '/50' && boot.dexN === '4' && H.dexFill === pct(4, 50), '信息盒标签应为 卡包/图鉴，图鉴计数/进度条初始值异常', { labels: H.labels, dex: boot.dexN, tot: H.dexTot, fill: H.dexFill });
 check(boot.navBox && boot.navBox[0] === 0 && boot.navBox[1] === 594 && boot.navBox[2] === 360 && boot.navBox[3] === 46, '抽卡/图鉴/水族箱导航栏应固定在页面底端（360×46 @ y=594）', boot.navBox);
 check(boot.xp.lv === '1' && boot.xp.txt === '0/20' && boot.xp.fillW === 0 && boot.xp.barW > 200 && boot.xp.lvpipsGone, '顶栏应显示等级经验进度条（初始 Lv1 / 0/20，旧等级菱点已移除）', boot.xp);
 check(H.lv === '1', '等级初始应为 Lv1', H.lv);
@@ -758,7 +772,7 @@ check(rev.lv === String(rXp.lv) && rev.xpTxt === rXp.xp + '/' + rNeed && rev.fil
 check(rev.gainXp === '经验 +' + rGain && (rXp.levels > 0 ? (rev.gainLv === '升级 Lv.' + rXp.lv + ' · 卡包 +' + rXp.levels * XPREW && rev.gainLvOn) : (rev.gainLv === '' && !rev.gainLvOn)), '揭示页应显示经验获得与升级奖励反馈标签（升级时显示 升级 Lv.N · 卡包 +X）', { gainXp: rev.gainXp, gainLv: rev.gainLv, gainLvOn: rev.gainLvOn, rGain, rXp });
 check(revXpAnim && revXpAnim.sawAnim && revXpAnim.widths.length >= 3 && new Set(revXpAnim.widths).size >= 3, '经验提升应播放像素进度条增长动画（逐格推进，不直接跳到目标）', revXpAnim && { n: revXpAnim.widths.length, widths: revXpAnim.widths.slice(0, 8) });
 check(revXpAnim && (rXp.levels > 0 ? (revXpAnim.sawLvup && revXpAnim.sawLvFx && revXpAnim.lvFxWord === '升级！Lv.' + rXp.lv) : (!revXpAnim.sawLvFx && !revXpAnim.sawLvup)), '升级瞬间应触发经验条金光 + 像素粒子 + 「升级！Lv.N」字牌（未升级不触发）', revXpAnim && { lvup: revXpAnim.sawLvup, lvFx: revXpAnim.sawLvFx, word: revXpAnim.lvFxWord, levels: rXp.levels, lv: rXp.lv });
-check(rev.dexFill === ((rev.ownedCount / 24) * 100).toFixed(1) + '%', '图鉴进度条应即时刷新', rev.dexFill);
+check(rev.dexFill === pct(rev.ownedCount, 50), '图鉴进度条应即时刷新', rev.dexFill);
 check(animState && rev.src.endsWith('/' + animState.fish + '.png') && rev.rar === String(animState.rarity), '揭晓卡面应与动画抽中的鱼一致', { fish: animState && animState.fish, rar: rev.rar, src: rev.src });
 check(animState && rev.alt === res.zh[animState.fish], '揭晓卡面中文名应与动画鱼一致', { alt: rev.alt, fish: animState && animState.fish });
 await page.screenshot({ path: 'shots/online-reveal.png' });
@@ -776,7 +790,7 @@ const ambB = await ambHash();
 out.ambient = { a: ambA, b: ambB };
 check(ambA.ambient && ambB.ambient && !ambA.stopped && !ambB.stopped && ambB.t > ambA.t && ambB.h !== ambA.h, '落定后背景动效应持续播放（待机中画布仍在变化，未突然消失）', out.ambient);
 
-// ── 4) 收好卡片 → 停止背景动效 / 图鉴 24 格 ──
+// ── 4) 收好卡片 → 停止背景动效 / 图鉴 50 格 ──
 await page.click('#btnNext');
 await sleep(600);
 const afterCollect = await page.evaluate(() => ({
@@ -869,11 +883,11 @@ const dex = await page.evaluate(() => {
 });
 out.dex = dex;
 check(dex.view, '未切到图鉴', dex);
-check(dex.total === 24, '图鉴格数应为 24', dex.total);
+check(dex.total === 50, '图鉴格数应为 50', dex.total);
 check(dex.owned >= bootOwned, '收好卡片后图鉴已获得数不应减少', { before: bootOwned, after: dex.owned });
 check(dex.owned === bootOwned || dex.owned === bootOwned + 1, '收好卡片后图鉴应 +0（重复）或 +1（新鱼）', { before: bootOwned, after: dex.owned });
-check(dex.hudDex === String(dex.owned) && dex.dexTot === '/24', '顶栏图鉴计数应与图鉴已获得一致（当前值 + /总数）', { hud: dex.hudDex, tot: dex.dexTot, owned: dex.owned });
-check(dex.dexFill === ((dex.owned / 24) * 100).toFixed(1) + '%', '图鉴进度条宽度应与已获得数一致', dex.dexFill);
+check(dex.hudDex === String(dex.owned) && dex.dexTot === '/50', '顶栏图鉴计数应与图鉴已获得一致（当前值 + /总数）', { hud: dex.hudDex, tot: dex.dexTot, owned: dex.owned });
+check(dex.dexFill === pct(dex.owned, 50), '图鉴进度条宽度应与已获得数一致', dex.dexFill);
 check(dex.hudPack === String(expectPacksAfterOpen), '卡包数应随新鱼返包与升级奖励结算', { hudPack: dex.hudPack, expect: expectPacksAfterOpen });
 check(/^assets\/thumbs\/[a-z-]+\.png$/.test(dex.firstSrc) && dex.firstNat[0] === 68 && dex.firstNat[1] === 92, '图鉴缩略应为 v15 68×92 PNG', dex);
 check(dex.cols === 4, '图鉴应为 4 列', dex.cols);
@@ -975,7 +989,7 @@ out.barArt = barArt;
 check(barArt && barArt.buf[0] === 84 && barArt.buf[1] === 52 && barArt.src[0] === 34 && barArt.src[1] === 16 && barArt.dx === 25 && barArt.dy === 18 && barArt.opaque > 100 && barArt.same === barArt.opaque && barArt.extra === 0, '底栏鱼缩略应使用卡牌同款鱼图（红绿灯 34×16，而非 20×9 缸内精灵）按原生像素 1:1 居中绘制、不缩放（无额外绘制/无重采样）', barArt);
 const dmap = tank.display || {};
 const dRows = ['paracheirodon-innesi', 'carassius-auratus', 'hoplisoma-panda', 'chromobotia-macracanthus', 'pterophyllum-scalare', 'amphilophus-citrinellus', 'scleropages-formosus', 'potamotrygon-leopoldi'].map((id) => ({ id, px: dmap[id] && dmap[id].px, bw: dmap[id] && dmap[id].bodyW }));
-check(Object.keys(dmap).length === 24 && dRows[0].px === 20 && dRows[1].px === 40 && dRows[2].px === 40 && dRows[3].px === 40 && dRows[4].px === 40 && dRows[5].px === 80 && dRows[6].px === 80 && dRows[7].px === 80 && dRows.every((r) => Math.abs(r.bw - r.px) <= 2), '水族箱渲染层应报告 24 种鱼的新显示长度（红绿灯 20px；金鱼/熊猫鼠/三间鼠/神仙鱼 40px；红魔鬼/龙鱼/黑白魟 80px）且可见体宽吻合', dRows);
+check(Object.keys(dmap).length === 50 && dRows[0].px === 20 && dRows[1].px === 40 && dRows[2].px === 40 && dRows[3].px === 40 && dRows[4].px === 40 && dRows[5].px === 80 && dRows[6].px === 80 && dRows[7].px === 80 && dRows.every((r) => Math.abs(r.bw - r.px) <= 2), '水族箱渲染层应报告 50 种鱼的新显示长度（红绿灯 20px；金鱼/熊猫鼠/三间鼠/神仙鱼 40px；红魔鬼/龙鱼/黑白魟 80px）且可见体宽吻合', dRows);
 check(tank.barSb && !tank.barSb.off && tank.barSb.trackW >= 200 && tank.barSb.trackH === 6 && tank.barSb.thumbH === 4 && tank.barSb.thumbW >= 16 && tank.barSb.thumbW < tank.barSb.trackW, '水族箱底栏应显示像素风横向滚动条（6px 胶囊轨道 + 4px 按比例滑块）', tank.barSb);
 check(tank.barSb && /^polygon\(2px 0(px)?, calc\(100% - 2px\) 0(px)?/.test(tank.barSb.trackClip || '') && /^polygon\(1px 0(px)?, calc\(100% - 1px\) 0(px)?/.test(tank.barSb.thumbClip || ''), '横向像素滚动条两端应倒圆角（轨道 3 阶胶囊、滑块 1 阶收圆）', { trackClip: tank.barSb && tank.barSb.trackClip, thumbClip: tank.barSb && tank.barSb.thumbClip });
 const spv = tank.speeds ? Object.values(tank.speeds) : [];
@@ -1117,7 +1131,7 @@ check(z0.qLeft === 5 && z0.pipsOn === 5 && !z0.qDisabled, '旧存档迁移后应
 check(/disabled/.test(z0.packCls) && z0.packSubGone === true && !/消耗/.test(z0.panelText), '零卡包时开包按钮应置灰且不再显示「消耗 1 个」文字（点击时 toast 提示先领取）', z0);
 check(z0.packRect[2] === 240 && z0.packRect[3] === 66 && z0.packHit === 'packBtn', '零卡包置灰按钮仍应保持结构尺寸 240×66 并可点击提示', z0);
 check(z0.sPackAlert === true, '零卡包时顶栏「卡包」信息盒应转珊瑚告警（.alert）', z0.sPackAlert);
-check(z0.lv === '2' && z0.xpTxt === '20/30' && z0.dex === '4' && z0.dexTot === '/24' && z0.dexFill === '16.7%', '老存档迁移（opened=5）：等级 Lv2 / 经验 20/30 / 图鉴 4/24', { lv: z0.lv, xp: z0.xpTxt, dex: z0.dex, tot: z0.dexTot, fill: z0.dexFill });
+check(z0.lv === '2' && z0.xpTxt === '20/30' && z0.dex === '4' && z0.dexTot === '/50' && z0.dexFill === pct(4, 50), '老存档迁移（opened=5）：等级 Lv2 / 经验 20/30 / 图鉴 4/50', { lv: z0.lv, xp: z0.xpTxt, dex: z0.dex, tot: z0.dexTot, fill: z0.dexFill });
 check(/need/.test(z0.quotaCls), '零卡包时额度条应高亮引导（need）', z0.quotaCls);
 await zpage.screenshot({ path: 'shots/online-zero.png' });
 await zpage.click('#packBtn');
@@ -1179,7 +1193,7 @@ check(zRev.packN === String(zExpectPacks), '零卡包场景开包即结算：卡
 check(zRev.opened === 6 && zRev.ownedTotal === 5 && zRev.lv === String(zXp.lv) && zRev.xpTxt === zXp.xp + '/' + needFn(zXp.lv), '开包即结算：zero 场景已写入 opened=6 / owned 总数=5 / 等级与经验按稀有度结算（Lv2 20/30 起算）', { opened: zRev.opened, ownedTotal: zRev.ownedTotal, lv: zRev.lv, xp: zRev.xpTxt, zGain, zXp });
 check(zRev.gainXp === '经验 +' + zGain && (zXp.levels > 0 ? (zRev.gainLv === '升级 Lv.' + zXp.lv + ' · 卡包 +' + zXp.levels * XPREW && zRev.gainLvOn) : (zRev.gainLv === '' && !zRev.gainLvOn)), 'zero 场景揭示页应显示经验/升级奖励反馈', { gainXp: zRev.gainXp, gainLv: zRev.gainLv });
 check(zXpAnim && zXpAnim.sawAnim && zXpAnim.widths.length >= 3 && zXpAnim.sawLvup && zXpAnim.sawLvFx && zXpAnim.lvFxWord === '升级！Lv.' + zXp.lv, 'zero 场景：经验条应逐格增长并在涨满时触发升级金光/粒子/字牌', zXpAnim && { n: zXpAnim.widths.length, lvup: zXpAnim.sawLvup, lvFx: zXpAnim.sawLvFx, word: zXpAnim.lvFxWord, expectLv: zXp.lv });
-check(zRev.dexFill === ((zRev.ownedCount / 24) * 100).toFixed(1) + '%', 'zero 场景开包后图鉴进度条应即时刷新', zRev.dexFill);
+check(zRev.dexFill === pct(zRev.ownedCount, 50), 'zero 场景开包后图鉴进度条应即时刷新', zRev.dexFill);
 check(zerrs.length === 0, '零卡包场景存在页面错误', zerrs);
 await zpage.screenshot({ path: 'shots/online-zero-reveal.png' });
 // 揭晓页直接切换到其它界面 → 背景动效停止并清理
@@ -1204,18 +1218,18 @@ async function promptCase(labels, ownedEmpty, expectNew) {
   cpage.on('pageerror', (e) => cerrs.push('pageerror: ' + e.message));
   cpage.on('console', (m) => { if (m.type() === 'error') cerrs.push('console: ' + m.text()); });
   await cpage.addInitScript((empty) => {
-    try { localStorage.setItem('aquarium-blind-box:v1', JSON.stringify({ v: 1, packs: 3, opened: empty ? 1 : 24, owned: {}, tank: {} })); } catch (e) {}
+    try { localStorage.setItem('aquarium-blind-box:v1', JSON.stringify({ v: 1, packs: 3, opened: empty ? 1 : 50, owned: {}, tank: {} })); } catch (e) {}
   }, ownedEmpty);
   await cpage.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await cpage.waitForFunction(() => window.__ready === true, null, { timeout: 30000 }).catch(() => {});
   await cpage.waitForFunction(() => { const l = document.getElementById('loading'); return !l || l.classList.contains('done'); }, null, { timeout: 5000 }).catch(() => {});
   await sleep(400);
   if (!ownedEmpty) {
-    // 全部 24 种鱼均设为已拥有 → 任意抽取都是重复鱼；并放入 1 条鱼到缸
+    // 全部 50 种鱼均设为已拥有 → 任意抽取都是重复鱼；并放入 1 条鱼到缸
     await cpage.evaluate(async () => {
       const m = await import('./data.js');
       for (const f of m.FISH) window.__ui.S.owned[f.id] = 1;
-      window.__ui.S.opened = 24; window.__ui.S.packs = 3;
+      window.__ui.S.opened = 50; window.__ui.S.packs = 3;
       window.__ui.S.tank = { [m.FISH[0].id]: 1 };
     });
     await sleep(150);
@@ -1247,7 +1261,7 @@ const newFishCase = await promptCase('newfish', true, true);
 const oldFishCase = await promptCase('oldfish', false, false);
 out.fishPrompt = { new: newFishCase, old: oldFishCase };
 check(newFishCase.st.isNew === true && newFishCase.st.hasBadge === true && newFishCase.st.badgeText === '获得新鱼' && newFishCase.st.badgeOn === true && newFishCase.st2.badgeOn === true && newFishCase.st2.badgeOp > 0.5 && newFishCase.rv.noNew === false && newFishCase.rv.tagDisplay !== 'none' && newFishCase.rv.tagText === '获得新鱼' && newFishCase.errs.length === 0, '首次抽到新鱼（图鉴为空）：弹出帧应显示「获得新鱼」标签，揭示页 .rv-tag 正常显示', newFishCase);
-check(oldFishCase.st.isNew === false && oldFishCase.st.hasBadge === false && oldFishCase.rv.noNew === true && oldFishCase.rv.tagDisplay === 'none' && oldFishCase.errs.length === 0, '抽到已拥有的重复鱼（24 种全拥有）：动画层不创建「获得新鱼」标签，揭示页 .rv-tag 隐藏（.no-new）', oldFishCase);
+check(oldFishCase.st.isNew === false && oldFishCase.st.hasBadge === false && oldFishCase.rv.noNew === true && oldFishCase.rv.tagDisplay === 'none' && oldFishCase.errs.length === 0, '抽到已拥有的重复鱼（50 种全拥有）：动画层不创建「获得新鱼」标签，揭示页 .rv-tag 隐藏（.no-new）', oldFishCase);
 
 // ── 8) 高屏适配（360×800 @3 = 1080×2400）：保持 9:16 比例整数倍放大居中；上下空余露出暗色水族箱背景 ──
 const tctx = await browser.newContext({ viewport: { width: 360, height: 800 }, deviceScaleFactor: 3 });
@@ -1449,6 +1463,163 @@ check(seamSlowMid.swap && seamSlowMid.swap.hasCanvas && seamSlowMid.swap.vis ===
 check(seamSlowMid.midPainted > 0 && seamSlowMid.midVis === 'hidden' && seamSlowMid.midAnimApi === false, '慢网等待卡面期间动画画布应保持可见的待机姿态（鱼缸与捞网不消失）', seamSlowMid);
 check(seamSlowEnd.gap === 0 && seamSlowEnd.frames >= 10 && seamSlowEnd.state && seamSlowEnd.state.total === 3.06 && serrs.length === 0, '慢网场景全程不应出现「待机隐藏且动画画布为空」的空帧，卡面就绪后动画正常启动', seamSlowEnd);
 await sctx.close();
+
+// ── 11) 数据持久化：新玩家零起点 / 存档自动恢复 / 存档间隔离 / 损坏与旧档规范化 / 存储不可用降级 ──
+const waitReady = async (pg) => {
+  await pg.waitForFunction(() => window.__ready === true, null, { timeout: 30000 }).catch(() => {});
+  await pg.waitForFunction(() => { const l = document.getElementById('loading'); return !l || l.classList.contains('done'); }, null, { timeout: 5000 }).catch(() => {});
+  await sleep(450);
+};
+const uiSnap = (pg) => pg.evaluate(() => {
+  const S = window.__ui.S; const g = (id) => document.getElementById(id);
+  const raw = localStorage.getItem('aquarium-blind-box:v1');
+  let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (e) { saved = 'BAD_JSON'; }
+  return {
+    S: { packs: S.packs, opened: S.opened, owned: { ...S.owned }, tank: { ...S.tank }, qLeft: S.qLeft, qAt: S.qAt, lv: S.lv, xp: S.xp },
+    hud: { packN: g('packN')?.textContent || '', dexN: g('dexN')?.textContent || '', dexTot: g('dexTot')?.textContent || '', dexFill: g('dexFill')?.style.width || '', lv: g('lvN')?.textContent || '', xpTxt: g('xpTxt')?.textContent || '', xpFill: g('xpFill')?.style.width || '' },
+    saved, raw, storageOk: window.__ui.storage ? window.__ui.storage.ok() : null,
+  };
+});
+const SAVE_EQ = (s) => JSON.stringify({ packs: s.packs, opened: s.opened, owned: s.owned, tank: s.tank, lv: s.lv, xp: s.xp });
+
+// 11.1 新玩家首次进入（全新浏览器上下文 / 无任何旧存档）
+const nctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
+const npage = await nctx.newPage();
+const nerrs = [];
+npage.on('pageerror', (e) => nerrs.push('pageerror: ' + e.message));
+npage.on('console', (m) => { if (m.type() === 'error') nerrs.push('console: ' + m.text()); });
+await npage.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await waitReady(npage);
+const np0 = await uiSnap(npage);
+out.newPlayer = { initial: np0 };
+check(np0.S.packs === 3 && np0.S.opened === 0 && Object.keys(np0.S.owned).length === 0 && Object.keys(np0.S.tank).length === 0 && np0.S.qLeft === 5 && np0.S.qAt === 0 && np0.S.lv === 1 && np0.S.xp === 0, '新玩家首次进入应从零开始：卡包 3、已开 0、已拥有 0 种、缸内 0 种、Lv1 / 经验 0、额度 5 且无冷却', np0.S);
+check(np0.hud.packN === '3' && np0.hud.dexN === '0' && np0.hud.dexTot === '/50' && parseFloat(np0.hud.dexFill || '1') === 0 && np0.hud.lv === '1' && np0.hud.xpTxt === '0/20' && parseFloat(np0.hud.xpFill || '1') === 0, '新玩家 HUD 应显示 卡包 3 / 图鉴 0/50 / Lv1 0/20，无任何预置进度', np0.hud);
+check(np0.saved && np0.saved.v === 1 && Object.keys(np0.saved.owned || {}).length === 0 && Object.keys(np0.saved.tank || {}).length === 0 && np0.saved.opened === 0 && np0.saved.packs === 3 && np0.saved.lv === 1 && np0.saved.xp === 0 && np0.raw.includes('"owned":{}'), '新玩家首次进入应落盘一份零起点标准初始档（owned/tank 为空，无任何预置鱼）', np0.saved);
+// 新玩家图鉴 50 格全部未解锁
+await npage.click('#nav button[data-v="dex"]');
+await sleep(450);
+const np0Extra = await npage.evaluate(() => ({
+  dexCells: document.querySelectorAll('#dex .dx').length,
+  dexLocked: document.querySelectorAll('#dex .dx.lock').length,
+  saveKeyExists: window.__ui.storage && window.__ui.storage.ok(),
+}));
+out.newPlayer.extra = np0Extra;
+check(np0Extra.dexCells === 50 && np0Extra.dexLocked === 50 && np0Extra.saveKeyExists === true, '新玩家图鉴应 50 格全部未解锁，且本地存储可用', np0Extra);
+// 新玩家空水族箱视图
+await npage.click('#nav button[data-v="tank"]');
+await sleep(500);
+const npTank0 = await npage.evaluate(() => ({
+  hint: document.querySelector('#tankBar .bar-hint')?.textContent || '',
+  chips: document.querySelectorAll('#tankBar .fishchip').length,
+  fish: (window.__scene && typeof window.__scene.motion === 'function') ? window.__scene.motion().length : -1,
+}));
+out.newPlayer.tank0 = npTank0;
+check(npTank0.chips === 0 && npTank0.hint === '暂无已抽到的鱼种' && npTank0.fish === 0, '新玩家水族箱应为空（提示暂无已抽到的鱼种，缸内 0 条）', npTank0);
+await npage.click('#nav button[data-v="pack"]');
+await sleep(400);
+await npage.screenshot({ path: 'shots/online-newplayer.png' });
+
+// 11.2 游玩后写入存档 → 同一入口重新打开自动恢复（刷新页面）
+await npage.click('#qBtn');
+await sleep(220);
+await npage.click('#packBtn');
+await npage.waitForFunction(() => !!window.__packAnim, null, { timeout: 8000 }).catch(() => {});
+await npage.evaluate(() => window.__packAnim && window.__packAnim.skip());
+await npage.waitForSelector('#v-reveal.on', { timeout: 8000 });
+await sleep(160);
+await npage.click('#btnNext');
+await sleep(320);
+const np1 = await uiSnap(npage);
+const firstId = Object.keys(np1.S.owned)[0];
+const firstRarity = await npage.evaluate(async (id) => { const D = await import('./data.js'); const f = D.FISH.find((x) => x.id === id); return f ? f.rarity : 0; }, firstId);
+const gMap = { 1: 10, 2: 24, 3: 60, 4: 150 };
+const gGain = gMap[firstRarity] || 10;
+let eLv = 1, eXp = gGain, eLevels = 0;
+while (eXp >= needFn(eLv)) { eXp -= needFn(eLv); eLv++; eLevels++; }
+const ePacks = 3 + 5 - 1 + 1 + eLevels * 2;   // 初始 3 + 领取 5 - 开包 1 + 新鱼返 1 + 升级奖励
+out.persistPlay = { afterPlay: np1, first: { id: firstId, rarity: firstRarity }, expect: { lv: eLv, xp: eXp, packs: ePacks, levels: eLevels } };
+check(np1.S.opened === 1 && Object.keys(np1.S.owned).length === 1 && np1.S.owned[firstId] === 1 && np1.S.tank[firstId] === 1, '新玩家首次开包后应只新增这 1 种鱼并自动入缸', { owned: np1.S.owned, tank: np1.S.tank });
+check(np1.S.lv === eLv && np1.S.xp === eXp && np1.S.packs === ePacks, '新玩家开包后的等级/经验/卡包应严格按稀有度经验与升级奖励结算', { got: { lv: np1.S.lv, xp: np1.S.xp, packs: np1.S.packs }, expect: { lv: eLv, xp: eXp, packs: ePacks } });
+check(np1.saved && np1.saved.v === 1 && SAVE_EQ(np1.saved) === SAVE_EQ(np1.S) && np1.saved.qLeft === 0 && np1.saved.qAt > 0, '每次操作后应立即写入 localStorage（卡包/图鉴/入缸/等级/经验/额度与内存态一致）', { saved: np1.saved, live: np1.S });
+const np1SavedStr = SAVE_EQ(np1.S);
+await npage.reload({ waitUntil: 'domcontentloaded' });
+await waitReady(npage);
+const np2 = await uiSnap(npage);
+out.persistPlay.reloaded = np2;
+check(SAVE_EQ(np2.S) === np1SavedStr && np2.S.qLeft === 0 && np2.S.qAt > 0, '重新打开同一入口后应自动恢复：卡包/图鉴/入缸/等级/经验/额度冷却与关闭前完全一致', { before: np1.S, after: np2.S });
+check(np2.hud.dexN === '1' && np2.hud.dexTot === '/50' && np2.hud.packN === String(ePacks) && np2.hud.lv === String(eLv) && np2.hud.xpTxt === eXp + '/' + needFn(eLv), '重开后 HUD（图鉴/卡包/等级/经验）应还原存档数值', np2.hud);
+await npage.click('#nav button[data-v="tank"]');
+await sleep(600);
+const npTank1 = await npage.evaluate(() => {
+  const mo = (window.__scene && typeof window.__scene.motion === 'function') ? window.__scene.motion() : [];
+  return {
+    chips: document.querySelectorAll('#tankBar .fishchip').length,
+    on: document.querySelectorAll('#tankBar .fishchip.on').length,
+    fish: mo.length, ids: [...new Set(mo.map((m) => m.id))],
+  };
+});
+out.persistPlay.tankReload = npTank1;
+check(npTank1.chips === 1 && npTank1.on === 1 && npTank1.fish >= 1 && npTank1.ids.length === 1 && npTank1.ids[0] === firstId, '重开后水族箱应恢复入缸的 1 种鱼（底栏 1 卡选中 + 场景仅有该鱼）', npTank1);
+check(nerrs.length === 0, '新玩家/持久化流程存在页面错误', nerrs);
+await nctx.close();
+
+// 11.3 玩家隔离：另一个全新浏览器上下文（另一玩家）不受前一玩家存档影响
+const ictx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
+const ipage = await ictx.newPage();
+const ierrs = [];
+ipage.on('pageerror', (e) => ierrs.push('pageerror: ' + e.message));
+ipage.on('console', (m) => { if (m.type() === 'error') ierrs.push('console: ' + m.text()); });
+await ipage.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await waitReady(ipage);
+const ip0 = await uiSnap(ipage);
+out.isolation = ip0;
+check(ip0.S.opened === 0 && Object.keys(ip0.S.owned).length === 0 && Object.keys(ip0.S.tank).length === 0 && ip0.hud.dexN === '0' && ip0.hud.dexTot === '/50' && ierrs.length === 0, '另一玩家（全新浏览器上下文）应完全从零开始，不读取上一玩家的本地存档', { owned: ip0.S.owned, dexN: ip0.hud.dexN, opened: ip0.S.opened });
+await ictx.close();
+
+// 11.4 旧档/脏数据规范化：未知鱼种、负数、非法字段被清洗；不崩溃
+const mctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
+const mpage = await mctx.newPage();
+const merrs = [];
+mpage.on('pageerror', (e) => merrs.push('pageerror: ' + e.message));
+mpage.on('console', (m) => { if (m.type() === 'error') merrs.push('console: ' + m.text()); });
+await mpage.addInitScript(() => {
+  try { localStorage.setItem('aquarium-blind-box:v1', JSON.stringify({ v: 1, packs: -5, opened: -3, owned: { 'ghost-fish': 99, 'paracheirodon-innesi': 2, 'hoplisoma-panda': -1, 'betta-splendens': 'bad' }, tank: { 'ghost-fish': 1, 'paracheirodon-innesi': 1, 'hoplisoma-panda': 1 }, qLeft: 99, qAt: -5, lv: 0, xp: 'x' })); } catch (e) {}
+});
+await mpage.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await waitReady(mpage);
+const mp = await uiSnap(mpage);
+out.sanitize = mp;
+check(mp.S.packs === 0 && mp.S.opened === 0 && Object.keys(mp.S.owned).join(',') === 'paracheirodon-innesi' && mp.S.owned['paracheirodon-innesi'] === 2 && Object.keys(mp.S.tank).join(',') === 'paracheirodon-innesi' && mp.S.qLeft === 5 && mp.S.qAt === 0 && mp.S.lv === 1 && mp.S.xp === 0, '脏存档应被规范化：未知鱼 id / 非正数 / 非法字段被丢弃，卡包与等级不出现负数或 NaN，鱼缸只保留已拥有鱼', mp.S);
+check(mp.hud.dexN === '1' && mp.hud.dexTot === '/50' && mp.hud.dexFill === pct(1, 50) && mp.hud.packN === '0' && mp.hud.lv === '1' && mp.hud.xpTxt === '0/20', '脏存档规范化后 HUD 应按清洗结果展示（图鉴只计已知鱼 1/50、卡包 0、Lv1 0/20）', mp.hud);
+check(mp.saved && Object.keys(mp.saved.owned || {}).join(',') === 'paracheirodon-innesi' && !('ghost-fish' in (mp.saved.owned || {})) && Object.keys(mp.saved.tank || {}).join(',') === 'paracheirodon-innesi' && mp.saved.qLeft === 5 && mp.saved.qAt === 0 && merrs.length === 0, 'v1 脏存档应在规范化后回写清洗结果，且页面无报错', { saved: mp.saved, errs: merrs });
+await mctx.close();
+
+// 11.5 存储不可用（隐私模式 / 禁用站点数据）降级：可玩、内存生效、明确提示不保留进度
+const bctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 2 });
+const bpage = await bctx.newPage();
+const berrs = [];
+bpage.on('pageerror', (e) => berrs.push('pageerror: ' + e.message));
+bpage.on('console', (m) => { if (m.type() === 'error') berrs.push('console: ' + m.text()); });
+await bpage.addInitScript(() => {
+  try { const boom = function () { throw new Error('storage blocked'); }; Storage.prototype.setItem = boom; Storage.prototype.getItem = boom; Storage.prototype.removeItem = boom; } catch (e) {}
+});
+await bpage.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await waitReady(bpage);
+await sleep(1000);
+const bp = await bpage.evaluate(() => ({
+  ok: window.__ui.storage ? window.__ui.storage.ok() : null,
+  packs: window.__ui.S.packs, opened: window.__ui.S.opened, owned: Object.keys(window.__ui.S.owned).length, lv: window.__ui.S.lv, xp: window.__ui.S.xp,
+  toast: document.getElementById('toast')?.textContent || '', toastOn: document.getElementById('toast')?.classList.contains('on'),
+  dexN: document.getElementById('dexN')?.textContent || '', dexTot: document.getElementById('dexTot')?.textContent || '',
+}));
+await bpage.click('#qBtn');
+await sleep(250);
+const bp2 = await bpage.evaluate(() => ({ packN: document.getElementById('packN')?.textContent || '', packs: window.__ui.S.packs }));
+out.storageBlocked = { boot: bp, afterClaim: bp2 };
+check(bp.ok === false && bp.packs === 3 && bp.opened === 0 && bp.owned === 0 && bp.lv === 1 && bp.xp === 0 && bp.dexN === '0' && bp.dexTot === '/50', '存储不可用时应降级为内存档并仍以零起点正常运行', bp);
+check(/无法保存进度/.test(bp.toast) && bp.toastOn, '存储不可用时应提示玩家进度无法保存（本次游玩数据不会保留）', { toast: bp.toast, on: bp.toastOn });
+check(bp2.packs === 8 && bp2.packN === '8' && berrs.length === 0, '存储不可用降级后仍可正常操作（领取补给生效于内存态）且无页面报错', { after: bp2, errs: berrs });
+await bctx.close();
 
 out.errs = errs;
 check(errs.length === 0, '页面存在错误', errs);
